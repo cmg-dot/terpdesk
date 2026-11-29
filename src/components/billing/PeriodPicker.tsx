@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatInTimeZone } from "date-fns-tz";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -23,6 +23,8 @@ const optionLabel = (p: PeriodOption): string =>
 /** The pay period the page shows, grouped by year. Changing it keeps the tab and reloads the ledgers for the new dates. */
 export function PeriodPicker({ periods, selected, tab }: { periods: PeriodOption[]; selected: string; tab: string }) {
   const router = useRouter();
+  // The new period shows at once, while the page for it loads; once it arrives, `selected` is the truth again.
+  const [choice, setChoice] = useState({ from: selected, id: selected });
   const options = useMemo<DropdownOption[]>(() => periods.map((p) => ({ value: p.id, label: optionLabel(p), group: p.start.slice(0, 4) })), [periods]);
   return (
     <Dropdown
@@ -32,8 +34,11 @@ export function PeriodPicker({ periods, selected, tab }: { periods: PeriodOption
       variant="form"
       className="w-[19rem] max-w-full max-sm:[&>button]:min-h-11"
       options={options}
-      value={selected}
-      onChange={(id) => router.push(`/billing?tab=${tab}&period=${encodeURIComponent(id)}`)}
+      value={choice.from === selected ? choice.id : selected}
+      onChange={(id) => {
+        setChoice({ from: selected, id });
+        router.push(`/billing?tab=${tab}&period=${encodeURIComponent(id)}`);
+      }}
     />
   );
 }

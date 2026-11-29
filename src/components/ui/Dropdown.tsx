@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useRef, useState, useTransition } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu } from "@/components/ui/DropdownMenu";
@@ -76,14 +76,7 @@ const DropdownField = memo(function DropdownField({
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const keyboardNav = useRef(true);
-  // A pick tells the parent in a transition: the menu closes and the button shows the choice at once, and a heavy form
-  // re-renders afterwards (and can be interrupted) instead of freezing the click. If the parent refuses the change, the
-  // button goes back to the value it passed.
-  const [picking, startPicking] = useTransition();
-  const [picked, setPicked] = useState<string | null>(null);
-  const shown = picking && picked !== null ? picked : value;
-
-  const selectedIndex = options.findIndex((option) => option.value === shown);
+  const selectedIndex = options.findIndex((option) => option.value === value);
   const selected = options[selectedIndex];
   const last = options.length - 1;
 
@@ -99,11 +92,12 @@ const DropdownField = memo(function DropdownField({
     keyboardNav.current = false;
     setActive(index);
   }, []);
+  // The parent hears a pick as an ordinary update, never a transition: React can hold a transition back for seconds behind a
+  // background request, and a Save pressed meanwhile would send the old value while the button already showed the new one.
   const pick = useCallback(
     (option: DropdownOption) => {
       setOpen(false);
-      setPicked(option.value);
-      startPicking(() => onChange(option.value));
+      onChange(option.value);
     },
     [onChange],
   );

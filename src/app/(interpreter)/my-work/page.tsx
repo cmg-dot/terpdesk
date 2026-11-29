@@ -1,3 +1,4 @@
+import { MyWorkTabs } from "@/components/myWork/MyWorkTabs";
 import { PersonalJobsBoard } from "@/components/myWork/PersonalJobsBoard";
 import { loadMyWork } from "@/lib/myWorkData";
 
@@ -10,26 +11,35 @@ const PROBLEMS = {
   error: "We couldn't load your personal jobs. Please refresh the page.",
 } as const;
 
-export default async function MyWorkPage() {
+export default async function MyWorkPage({ searchParams }: { searchParams?: { view?: string | string[] } }) {
   // The middleware requires an interpreter session (and signs an idle one out); the loader reads only that interpreter's own jobs.
+  // The Expenses tab loads its own records when it is opened, so a problem on either tab never breaks the other.
   const data = await loadMyWork();
 
   return (
     <div className="mx-auto w-full max-w-[1000px] space-y-6 p-4 pb-24 antialiased sm:p-6">
       <div className="space-y-2">
         <h1 className="text-[28px] font-semibold tracking-tight text-[var(--ink)]">My work</h1>
-        <p className="max-w-3xl text-[15px] text-[var(--sage)]">
-          Jobs you do on your own, outside any agency: when, how long and how far, for your own records. No rates or earnings are kept. Agencies never see what these are;
-          at most they see that you are unavailable at that time.
-        </p>
+        <p className="max-w-3xl text-[15px] text-[var(--sage)]">Your own records, private to you: the work you do on your own, and what your work costs you.</p>
       </div>
-      {data.status === "ok" ? (
-        <PersonalJobsBoard initialJobs={data.jobs} defaultTimeZone={data.timeZone} generatedAt={data.generatedAt} />
-      ) : (
-        <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-          {PROBLEMS[data.status]}
-        </div>
-      )}
+      <MyWorkTabs
+        initialView={searchParams?.view === "expenses" ? "expenses" : "jobs"}
+        jobs={
+          <div className="space-y-5">
+            <p className="max-w-3xl text-[14px] leading-relaxed text-[var(--sage)]">
+              Jobs you do on your own, outside any agency: when, how long and how far, for your own records. No rates or earnings are kept. Agencies never see what these
+              are; at most they see that you are unavailable at that time.
+            </p>
+            {data.status === "ok" ? (
+              <PersonalJobsBoard initialJobs={data.jobs} defaultTimeZone={data.timeZone} generatedAt={data.generatedAt} />
+            ) : (
+              <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+                {PROBLEMS[data.status]}
+              </div>
+            )}
+          </div>
+        }
+      />
     </div>
   );
 }

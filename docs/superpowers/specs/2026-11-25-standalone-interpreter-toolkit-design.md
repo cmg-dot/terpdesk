@@ -65,7 +65,17 @@ interpreter_glossary_terms
 
 ## Slice F: expenses and tax summary (`0018_expenses.sql`)
 
-`interpreter_expenses` (spent_on, category in parking_tolls, ceu_training, equipment, dues_insurance, other; amount_cents 1 to 10,000,000; description 80 characters, no client names), shown as an Expenses tab on `/my-work`. Annual summary: totals per category plus tax-year miles (agency-approved miles plus personal-job counted miles), no IRS rate hard-coded, a "not tax advice" line, CSV export. Out of scope: income, receipts, recurring items, other currencies.
+**Amended 2026-11-29 (owner approved):** expands the first draft with the points below.
+
+- **Placement:** `/my-work` gains `Jobs | Expenses` tabs (Jobs opens first; `?view=expenses` deep-links; both panels stay mounted). The "No rates or earnings are kept" text moves inside the Jobs tab. Expenses data loads when the tab is opened (and again each time it is reopened, so new personal jobs and approvals show). `/` focuses the search of the visible tab only.
+- **`interpreter_expenses`** (new, `0018_expenses.sql`, needs `0014` first): spent_on (2000-01-01 or later, not in the future), category (`parking_tolls`, `ceu_training`, `equipment`, `dues_insurance`, `other`), amount_cents (1 to 10,000,000), description (required, 80, "No client names or PHI"), optional personal_job_id or request_id (at most one, `ON DELETE SET NULL`). At most 5,000 rows per interpreter. No file uploads.
+- **Related job:** one optional picker of the interpreter's own personal jobs and accepted agency jobs within 7 days of the expense date; the server checks ownership and the window (an unchanged link on an unchanged date is not re-checked).
+- **Tax year:** calendar year, current year by default; choices are years with data plus the current one. A job counts in the year of its local start date. Summary card: category counts and totals (each row filters the list), agency-approved miles, completed personal-job miles (upcoming excluded) and the combined figure, with miles not yet approved shown apart. No mileage rate. Notice: "Not tax advice. terpDESK applies no mileage rate and does not decide what you can deduct. Costs or miles an agency pays back to you may not be deductible." No "paid back to me" field.
+- **Two CSV downloads** from `GET /api/my-work/expenses/export?year=YYYY`: line items (`Export CSV`, carries the category and search; a related job appears only as "Agency job" or "Personal job" plus its date) and `report=summary` (category and mileage totals). Both formula-escaped; `400` for an invalid year, report or category; `503` when `0018` is not applied.
+- **Fallbacks:** without `0018` the tab says "not set up yet" and Jobs is unaffected. When a mileage source cannot be read the card says so (never 0) and shows no combined total.
+- **Privacy:** private to the interpreter; every action starts with `requireInterpreter()` and writes by `id AND interpreter_id`; audit rows carry ids, year and counts only.
+- **Out of scope:** income, receipts, recurring items, other currencies, refunds, reimbursement tracking.
+- **Fixed with this slice (shared `Dropdown`):** a pick used to reach its form in a React transition, which a background request could hold back for seconds, so Save sent the old value while the button showed the new one (the "2 second pick" noted under Slice D). A pick is now an ordinary update; the billing pay-period picker keeps its own shown choice while its page loads. Tab switches rewrite the address without going through the router.
 
 ## Standing constraints
 

@@ -18,7 +18,8 @@ export function useSlashToFocus(input: RefObject<HTMLInputElement>): void {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || isTypingTarget(event.target)) return;
       const field = input.current;
-      if (!field) return;
+      // A search in a hidden tab panel leaves the key alone, so the visible panel's search gets it.
+      if (!field || field.closest("[hidden]")) return;
       event.preventDefault();
       field.focus();
       field.select();

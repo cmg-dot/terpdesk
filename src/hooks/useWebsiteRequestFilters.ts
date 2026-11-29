@@ -13,7 +13,7 @@ export const ADDRESS_SYNC_MS = 400;
  * (a database read) and could end in a full reload that wipes what the person typed. The board renders from its own state, never from
  * the address, so the router does not need to know.
  */
-const writeAddress = (url: string): void => History.prototype.replaceState.call(window.history, window.history.state, "", url);
+export const writeAddress = (url: string): void => History.prototype.replaceState.call(window.history, window.history.state, "", url);
 
 /**
  * The Website requests board's filters. They start from what the page address says (read on the server, so a shared link or a refresh
