@@ -25,6 +25,8 @@ export type EmailOutcome = "sent" | "muted" | "suppressed";
 export interface SendEmailOptions {
   /** "account": self-triggered sign-up verification or a two-step security notice. Skips the per-recipient gate only. */
   purpose?: "operational" | "account";
+  /** Another SES-verified sender for this message; the usual one otherwise. */
+  from?: string;
 }
 
 export const sendEmail = async (to: string, subject: string, html: string, text: string, options: SendEmailOptions = {}): Promise<EmailOutcome> => {
@@ -63,7 +65,7 @@ export const sendEmail = async (to: string, subject: string, html: string, text:
   });
   await ses.send(
     new SendEmailCommand({
-      Source: SENDER,
+      Source: options.from ?? SENDER,
       Destination: { ToAddresses: [to] },
       Message: {
         Subject: { Data: subject, Charset: "UTF-8" },
