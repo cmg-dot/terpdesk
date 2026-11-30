@@ -16,7 +16,7 @@ export default function InterpreterLoginPage() {
       <LoginForm portal="interpreter" />
       <div className="mt-6 space-y-3 text-xs lg:text-sm leading-relaxed text-[var(--sage)]">
         <p>
-          New interpreter? <LoginLink href="/register">Create an interpreter account</LoginLink> — it gives you a profile,
+          New interpreter? <LoginLink href="/signup/interpreter">Create an interpreter account</LoginLink> — it gives you a profile,
           not agency access.
         </p>
         <p>
