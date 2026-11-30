@@ -5,6 +5,7 @@ import { formatInTimeZone } from "date-fns-tz";
 import { db } from "@/db";
 import { availabilityExceptions, availabilityRules, availabilityShares, interpreterProfiles } from "@/db/schema";
 import { DEFAULT_AGENCY_ID } from "@/lib/agency";
+import { isRosterMember } from "@/lib/rosterMember";
 import { td_conflict } from "@/lib/availability/conflict";
 import { ensureAvailabilityTables } from "@/lib/availability/ensureTables";
 import { resolveInterpreterIds } from "@/lib/availability/ids";
@@ -46,6 +47,9 @@ export async function checkInterpreterFit(params: {
   const agencyId = DEFAULT_AGENCY_ID;
 
   const targetIds = await resolveInterpreterIds(interpreterId);
+
+  // Off the roster nothing about the person is read: not their bookings, busy time, sharing or hours.
+  if (!(await isRosterMember(targetIds))) return { fit: "not_shared" };
 
   const jobStartsDate = new Date(jobStartsAtUtc);
   const jobEndsDate = new Date(jobEndsAtUtc);

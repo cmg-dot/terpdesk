@@ -53,6 +53,8 @@ beforeEach(reset);
 const ME = "3d553a0e-d765-42b3-a89a-9ff24274f534";
 const REQ_A = "6908c616-3ea4-477d-ad5c-b0b0cdf643b3";
 const REQ_B = "7a08c616-3ea4-477d-ad5c-b0b0cdf643b4";
+// The fit check answers only for people on the agency roster.
+const rostered = [{ interpreterId: ME }];
 // Monday 2026-12-07, 9:00 to 10:00 in Pacific time.
 const START = "2026-12-07T17:00:00.000Z";
 const END = "2026-12-07T18:00:00.000Z";
@@ -145,17 +147,20 @@ describe("checkInterpreterFit", () => {
 
   it("says unavailable for a booking or busy time, before anything about sharing", async () => {
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     state.rows.offers = [accepted(REQ_A, START, END)];
     assert.deepEqual(await checkFit(params), { fit: "unavailable" });
     assert.ok(!state.ops.includes("select:availability_shares"), "the sharing tier is never reached");
     reset();
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     state.rows.busy_blocks = [{ id: "b" }];
     assert.deepEqual(await checkFit(params), { fit: "unavailable" });
   });
 
   it("does not count the job's own booking against it", async () => {
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     state.rows.offers = [accepted(REQ_A, START, END)];
     assert.deepEqual(await checkFit({ ...params, excludeRequestId: REQ_A }), { fit: "not_shared" });
     assert.deepEqual(await checkFit({ ...params, excludeRequestId: "not-an-id" }), { fit: "unavailable" }, "anything that is not a request id is ignored");
@@ -163,6 +168,7 @@ describe("checkInterpreterFit", () => {
 
   it("says not_shared unless sharing is switched on", async () => {
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     assert.deepEqual(await checkFit(params), { fit: "not_shared" });
     state.rows.availability_shares = [{ enabled: false }];
     assert.deepEqual(await checkFit(params), { fit: "not_shared" });
@@ -170,12 +176,14 @@ describe("checkInterpreterFit", () => {
 
   it("says not_provided when shared but no hours are set for that weekday", async () => {
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     state.rows.availability_shares = shared;
     assert.deepEqual(await checkFit(params), { fit: "not_provided" });
   });
 
   it("compares the job with the weekly hours in the interpreter's own zone", async () => {
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     state.rows.availability_shares = shared;
     state.rows.interpreter_profiles = [{ timeZone: "America/Los_Angeles" }];
     state.rows.availability_rules = [rule(540, 1020)];
@@ -192,6 +200,7 @@ describe("checkInterpreterFit", () => {
 
   it("uses the job's zone only when the interpreter has no profile zone, and Pacific when neither", async () => {
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     state.rows.availability_shares = shared;
     state.rows.availability_rules = [rule(540, 1020)];
     assert.deepEqual(await checkFit(params), { fit: "available" });
@@ -202,6 +211,7 @@ describe("checkInterpreterFit", () => {
 
   it("lets a dated exception override the weekly hours: closed, a window that covers the job, a window that does not, or open all day", async () => {
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     state.rows.availability_shares = shared;
     state.rows.availability_rules = [rule(540, 1020)];
     state.rows.availability_exceptions = [{ available: false }];
@@ -216,6 +226,7 @@ describe("checkInterpreterFit", () => {
 
   it("counts a job that runs past midnight against the day's end", async () => {
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     state.rows.availability_shares = shared;
     state.rows.availability_rules = [rule(0, 1440)];
     // 11:30 PM to 1:00 AM Pacific, starting on Monday evening: a rule that ends at midnight does not cover it.
@@ -234,7 +245,9 @@ describe("getInterpretersFitForJob", () => {
   });
 
   it("answers one status per interpreter id, in the ids it was given", async () => {
+    state.rows.interpreters = [{ id: ME }];
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     state.rows.availability_shares = [{ enabled: true }];
     state.rows.availability_rules = [{ id: "r", interpreterId: ME, weekday: 1, startMinute: 540, endMinute: 1020 }];
     assert.deepEqual(await fitForJob({ interpreterIds: [ME, "terp-new"], ...base }), { [ME]: "available", "terp-new": "available" });
@@ -242,7 +255,9 @@ describe("getInterpretersFitForJob", () => {
   });
 
   it("shows an interpreter whose check fails as unavailable, and still answers the others", async () => {
+    state.rows.interpreters = [{ id: ME }];
     state.session = agency();
+    state.rows.agency_interpreters = rostered;
     state.rows.availability_shares = [{ enabled: true }];
     state.failOnce.add("availability_shares");
     const result = await fitForJob({ interpreterIds: [ME, "terp-new"], ...base });

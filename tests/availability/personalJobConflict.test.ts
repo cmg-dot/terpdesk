@@ -115,6 +115,7 @@ describe("personal jobs in td_conflict", () => {
 
   it("6. checkInterpreterFit says unavailable for a personal job, and neither the label nor anything but the id is read", async () => {
     state.session = agency();
+    state.rows.agency_interpreters = [{ interpreterId: ME }];
     state.rows[PERSONAL] = [{ id: "p1", label: SECRET_LABEL }];
     const result = await checkFit({ interpreterId: ME, jobStartsAtUtc: START, jobEndsAtUtc: END });
     assert.deepEqual(result, { fit: "unavailable" });
@@ -127,6 +128,7 @@ describe("personal jobs in td_conflict", () => {
     assert.deepEqual(await tdConflict(params), { hasConflict: false });
     assert.deepEqual(state.ops, ["select:interpreters", "select:offers", "select:busy_blocks", `select:${PERSONAL}`]);
     state.session = agency();
+    state.rows.agency_interpreters = [{ interpreterId: ME }];
     assert.deepEqual(await checkFit({ interpreterId: ME, jobStartsAtUtc: START, jobEndsAtUtc: END }), { fit: "not_shared" });
     state.rows.availability_shares = [{ enabled: true }];
     assert.deepEqual(await checkFit({ interpreterId: ME, jobStartsAtUtc: START, jobEndsAtUtc: END }), { fit: "not_provided" });

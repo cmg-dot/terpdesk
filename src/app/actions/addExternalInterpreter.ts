@@ -9,6 +9,7 @@ import { DEFAULT_AGENCY_ID } from "@/lib/agency";
 import { ensureAgencyInterpreterColumns } from "@/lib/agencyInterpreterColumns";
 import { ilike } from "drizzle-orm";
 import { logError } from "@/lib/logError";
+import { isRosterMember } from "@/lib/rosterMember";
 
 export interface AddExternalInterpreterInput {
   name: string;
@@ -67,9 +68,13 @@ export async function addExternalInterpreter(
       .limit(1);
 
     if (existing) {
+      // An address in use by someone off this roster (they may only have signed up) never reveals who they are.
+      const onRoster = await isRosterMember(existing.id);
       return {
         success: false,
-        error: `An interpreter with email "${normalizedEmail}" is already on the roster (${existing.name}).`,
+        error: onRoster
+          ? `An interpreter with email "${normalizedEmail}" is already on the roster (${existing.name}).`
+          : "That email is already in use. Ask them to join with your join code.",
       };
     }
 

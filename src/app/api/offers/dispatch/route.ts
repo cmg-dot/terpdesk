@@ -9,6 +9,7 @@ import { emailOrganization } from "@/lib/emailOrganization";
 import { buildOfferEmail } from "@/lib/jobEmails";
 import { summarizeJob } from "@/lib/jobSummary";
 import { generateOfferToken } from "@/lib/jwt";
+import { NOT_ON_ROSTER_MESSAGE, isRosterMember } from "@/lib/rosterMember";
 import { offerDeadlineLabel, offerLinkLifetimeSeconds } from "@/lib/offerDeadline";
 import { sendEmail } from "@/lib/timesheetEmail";
 import { positionIdSchema } from "@/lib/validation/position";
@@ -44,6 +45,11 @@ export async function POST(req: Request) {
   }
 
   try {
+    // Never by id alone: an offer link is only ever emailed to someone on the active roster.
+    if (!(await isRosterMember(body.interpreterId, { activeOnly: true }))) {
+      return NextResponse.json({ success: false, error: NOT_ON_ROSTER_MESSAGE }, { status: 400 });
+    }
+
     const [request] = await db
       .select({ id: requests.id, title: requests.title, createdAt: requests.createdAt, data: requests.data })
       .from(requests)

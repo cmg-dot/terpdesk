@@ -11,6 +11,7 @@ import { logActivity } from "@/lib/requestActivity";
 import { logError } from "@/lib/logError";
 import { offerBlock } from "@/lib/offerAvailability";
 import { offerExpiresAt } from "@/lib/offerExpiry";
+import { NOT_ON_ROSTER_MESSAGE, isRosterMember } from "@/lib/rosterMember";
 import { isActivePosition, positionLabel, positionOfOffer } from "@/lib/positions";
 import type { PositionId } from "@/lib/positions";
 import { createOfferSchema } from "@/lib/validation/createOffer";
@@ -44,6 +45,14 @@ export async function createOffer(input: CreateOfferInput): Promise<CreateOfferR
   if (!parsed.success) return { success: false, error: "That offer isn't valid. Check the interpreter and the response time, then try again." };
   const { requestId, interpreterId, expiresInMinutes } = parsed.data;
   const payload = { requestId, interpreterId, positionIndex: parsed.data.positionIndex };
+
+  // The dropdown only offers the active roster; the id still comes from the browser, so it is checked before anything is read.
+  try {
+    if (!(await isRosterMember(interpreterId, { activeOnly: true }))) return { success: false, error: NOT_ON_ROSTER_MESSAGE };
+  } catch (err) {
+    logError("createOffer roster check", err);
+    return { success: false, error: "We couldn't check the roster, so the offer wasn't sent. Please try again." };
+  }
 
   const [request] = await db.select().from(requests).where(eq(requests.id, payload.requestId));
   if (!request) return { success: false, error: "This request no longer exists." };
