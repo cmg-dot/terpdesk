@@ -89,7 +89,7 @@ function chain(table: string, fields: string[]): Chain {
 }
 
 /** A write that can be awaited as it is, or asked for `.returning()`. */
-type Write = PromiseLike<void> & { returning: (fields?: unknown) => Promise<unknown[]>; onConflictDoNothing: () => Write };
+type Write = PromiseLike<void> & { returning: (fields?: unknown) => Promise<unknown[]>; onConflictDoNothing: () => Write; onConflictDoUpdate: (config?: unknown) => Write };
 
 function write(table: string, fallback: () => unknown[]): Write {
   const answer = (): unknown[] => state.returning[table] ?? fallback();
@@ -102,6 +102,8 @@ function write(table: string, fallback: () => unknown[]): Write {
     },
     // An insert that skips rows the database already has: the fake answers with what a test set in `returning`, else every row.
     onConflictDoNothing: () => self,
+    // An upsert: the fake only records the values it was given.
+    onConflictDoUpdate: () => self,
   };
   return self;
 }

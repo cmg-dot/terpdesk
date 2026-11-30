@@ -7,7 +7,8 @@ import { verificationTokens } from "@/db/schema";
 import { logError } from "@/lib/logError";
 import { hashToken } from "@/lib/timesheetToken";
 
-export const metadata = { title: "Verify your email | terpDESK", robots: { index: false, follow: false } };
+// no-referrer: the link token in this page's address must never leave in a Referer header.
+export const metadata = { title: "Verify your email | terpDESK", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
@@ -37,7 +38,7 @@ async function linkProblem(token: string): Promise<"invalid" | "expired" | null>
   }
 }
 
-export default async function VerifyClaimPage({ searchParams }: { searchParams: { token?: string; error?: string } }) {
+export default async function VerifyClaimPage({ searchParams }: { searchParams: { token?: string; error?: string; retry?: string } }) {
   const token = typeof searchParams.token === "string" ? searchParams.token : "";
   const problem = searchParams.error ? (searchParams.error in ERRORS ? searchParams.error : "invalid") : await linkProblem(token);
   const error = problem ? ERRORS[problem] : null;
@@ -63,8 +64,14 @@ export default async function VerifyClaimPage({ searchParams }: { searchParams: 
         ) : (
           <>
             <p className="mb-6 text-sm leading-relaxed text-[var(--sage)]">
-              Confirm that this is your email to connect your account to your existing interpreter profile.
+              Confirm that this is your email to connect your account to your existing interpreter profile, and choose a password. It replaces
+              any password this account had.
             </p>
+            {searchParams.retry === "password" && (
+              <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                Choose a password that meets the rules, typed the same twice.
+              </p>
+            )}
             {/* Opening this page changes nothing. The button submits the claim, so link scanners cannot use the token up. */}
             <ConfirmClaimForm token={token} />
           </>
