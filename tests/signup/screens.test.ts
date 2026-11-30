@@ -46,6 +46,10 @@ describe("the screens", () => {
       assert.ok(!source.includes("—") && !/:\s*any\b|\bas any\b/.test(source) && source.split("\n").length <= 300, file.join("/"));
     }
   });
+  it("the two sentences this slice edited carry no em-dash", () => {
+    assert.ok(read("app", "(interpreter)", "agencies", "page.tsx").includes("does not give you access: the agency decides."));
+    assert.ok(read("app", "login", "interpreter", "page.tsx").includes("Create an interpreter account</LoginLink>. It gives you a profile,"));
+  });
   it("the confirm page keeps its token out of search engines and Referer headers", () => {
     assert.match(read(...pages[1]), /robots: \{ index: false, follow: false \}, referrer: "no-referrer"/);
   });

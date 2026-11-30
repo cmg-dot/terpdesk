@@ -137,7 +137,20 @@ describe("an interpreter joining", () => {
     assert.ok(!state.ops.includes(`select:${CODES}`));
     const sent = state.wheres.find((w) => w.table === "audit_logs");
     assert.ok(sent);
-    assert.ok((await renderWhere(sent.condition)).params.includes("join_code_failed"));
+    const { sql, params } = await renderWhere(sent.condition);
+    assert.ok(sql.includes('"action" = $1 and "audit_logs"."user_id" = $2 and "audit_logs"."created_at" > $3'), sql);
+    assert.deepEqual(params.slice(0, 2), ["join_code_failed", "login-1"], "this login's tries only");
+    const age = Date.now() - new Date(String(params[2]).replace(" ", "T").replace(/(?<!Z)$/, "Z")).getTime();
+    assert.ok(age > 14.9 * 60_000 && age < 15.1 * 60_000, "within the last 15 minutes: " + age);
+  });
+  it("before 0019, even the old code or junk says unavailable and is not counted against anyone", async () => {
+    for (const typed of ["north123", "junk", "ABCD-EFGH-JKMN"]) {
+      reset();
+      state.session = interpreter(ME);
+      state.errors[CODES] = pgError("42P01");
+      assert.deepEqual(await connect(typed), { success: false, error: NOT_READY }, typed);
+      assert.deepEqual(audits(), [], typed);
+    }
   });
   it("keeps today's answers for an existing connection", async () => {
     const answers = { approved: "You are already connected to this agency.", pending: "You already have a pending request for this agency.", rejected: "This agency declined your earlier request. Contact the agency if this is a mistake." };

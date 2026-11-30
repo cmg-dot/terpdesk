@@ -88,7 +88,7 @@ export default function AgenciesPage() {
           </div>
           
           <p className="text-[13px] text-[var(--sage)] max-w-3xl">
-            Ask the agency for their code. Joining one is optional. Sending a request does not give you access — the agency decides. Until they approve, you cannot see their appointments, clients or roster.
+            Ask the agency for their code. Joining one is optional. Sending a request does not give you access: the agency decides. Until they approve, you cannot see their appointments, clients or roster.
           </p>
         </div>
 

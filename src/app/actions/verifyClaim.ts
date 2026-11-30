@@ -121,6 +121,9 @@ export async function verifyClaim(formData: FormData): Promise<never> {
   if (!outcome.ok) redirect(`/verify-claim?error=${outcome.reason}`);
 
   if (outcome.firstTime) {
+    // A new password was just set by the address's owner, so earlier failed sign-ins stop counting (the sign-in lockout reads this
+    // action, as after a password reset).
+    await writeAuditLog({ userId: outcome.userId, userEmail: outcome.email, action: "password_reset_completed", details: "via=profile_claim" });
     await writeAuditLog({
       userId: outcome.userId,
       userEmail: outcome.email,

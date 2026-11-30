@@ -35,7 +35,9 @@ async function resolveCode(codeInput: unknown, userId: string, userEmail: string
     .where(and(eq(auditLogs.action, "join_code_failed"), eq(auditLogs.userId, userId), gt(auditLogs.createdAt, new Date(Date.now() - WRONG_CODE_WINDOW_MS))));
   if (Number(tries?.total ?? 0) >= MAX_WRONG_CODES) return { error: LOCKED };
   const normalized = normalizeJoinCode(codeInput);
-  const agencyId = normalized ? await agencyForCode(normalized) : null;
+  // Looked up even when it cannot be a code: a database without 0019 must say "not available", not count a wrong try.
+  const found = await agencyForCode(normalized ?? "");
+  const agencyId = normalized ? found : null;
   if (agencyId) return { agencyId };
   await writeAuditLog({ userId, userEmail, action: "join_code_failed", details: "" });
   return { error: INVALID_CODE };

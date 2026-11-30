@@ -54,8 +54,10 @@ describe("a new person", () => {
     assert.deepEqual([profile.email, profile.name, profile.phone], ["sam@example.com", "Sam Rivera", "206-555-0100"]);
     assert.ok(profile.userId);
     assert.equal(inserted("user_terms_acceptances")[0].termsVersion, termsAndConditions.effectiveDate);
-    assert.deepEqual(audits().map((a) => a.action), ["interpreter_signup_completed"]);
+    assert.deepEqual(audits().map((a) => a.action), ["interpreter_signup_completed", "password_reset_completed"]);
     assert.match(audits()[0].details, /^interpreterId=[0-9a-f-]+$/);
+    // Failed sign-ins before the account existed stop counting, so the new owner can sign in at once.
+    assert.equal(audits()[1].details, "via=signup");
   });
   it("spends the token by its hash, and every other link for that address", async () => {
     ready();
@@ -95,7 +97,7 @@ describe("an agency profile waiting to be claimed", () => {
     assert.ok(conditions.some((c) => /"id" = \$1 and "interpreters"\."user_id" is null/.test(c.sql)));
     assert.ok(conditions.some((c) => /"user_id" is null/.test(c.sql) && /interpreter_id/.test(c.sql)));
     assert.ok(updated("agency_interpreters")[0].userId);
-    assert.deepEqual(audits().map((a) => a.action), ["interpreter_signup_completed", "interpreter_profile_claimed"]);
+    assert.deepEqual(audits().map((a) => a.action), ["interpreter_signup_completed", "password_reset_completed", "interpreter_profile_claimed"]);
     assert.ok(!JSON.stringify(audits()).includes("Sam"));
   });
   it("lost to another claim a moment earlier: refused", async () => {

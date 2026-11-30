@@ -66,6 +66,12 @@ describe("the first confirmation of a claim", () => {
     assert.ok(state.inserted.some((i) => i.table === "audit_logs" && (i.values as { action: string }).action === "interpreter_profile_claimed"));
     assert.ok(!JSON.stringify(state.inserted).includes(PASSWORD));
   });
+  it("clears earlier failed sign-ins, as a password reset does, so the owner is not locked out", async () => {
+    ready();
+    await destination(form());
+    const cleared = state.inserted.filter((i) => i.table === "audit_logs").map((i) => i.values as { action: string; userEmail: string; details: string }).filter((a) => a.action === "password_reset_completed");
+    assert.deepEqual(cleared.map((a) => [a.userEmail, a.details]), [["sam@example.com", "via=profile_claim"]]);
+  });
   it("changes the password of that login only", async () => {
     ready();
     await destination(form());
@@ -102,6 +108,7 @@ describe("refusals and replays change no password", () => {
     ready("u-1");
     assert.equal(await destination(form()), "/login/interpreter?claimed=true");
     assert.deepEqual([passwords(), ended(), cookieWrites], [[], [], []]);
+    assert.ok(!state.inserted.some((i) => i.table === "audit_logs" && (i.values as { action: string }).action === "password_reset_completed"), "a replay clears nothing");
   });
   it("a profile on another account", async () => {
     ready("u-9");

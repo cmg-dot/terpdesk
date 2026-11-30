@@ -117,6 +117,9 @@ export async function completeSignup(input: unknown): Promise<CompleteSignupResu
 
     const who = { userId: done.userId, userEmail: done.email };
     await writeAuditLog({ ...who, action: "interpreter_signup_completed", details: `interpreterId=${done.interpreterId}` });
+    // Anyone who tried to sign in with this address before the account existed must not leave its new owner locked out: the sign-in
+    // lockout counts only failures after this action.
+    await writeAuditLog({ ...who, action: "password_reset_completed", details: "via=signup" });
     if (done.claimed) {
       await writeAuditLog({ ...who, action: "interpreter_profile_claimed", details: `interpreterId=${done.interpreterId}; verified by email link` });
       await notifyAgencyAdmins({
