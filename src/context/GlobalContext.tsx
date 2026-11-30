@@ -20,8 +20,6 @@ const SIGNED_OUT_USER: DevUser = { id: '', role: 'agency' };
 export interface Agency {
   id: string;
   name: string;
-  join_code: string;
-  accepts_join_requests: boolean;
 }
 
 export interface Membership {
@@ -77,13 +75,13 @@ export function GlobalProvider({ children }: { children: ReactNode }) {
     try {
       const storedAgencies = localStorage.getItem('terpdesk_agencies');
       if (storedAgencies) {
-        // A list saved by an earlier version still carries the old name for the workspace agency.
+        // A list saved by an earlier version still carries the old name for the workspace agency, and fields no longer used.
         const saved: Agency[] = JSON.parse(storedAgencies);
-        setAgencies(saved.map((a) => (a.id === DEFAULT_AGENCY_ID ? { ...a, name: DEFAULT_AGENCY_NAME } : a)));
+        const cleaned = saved.map(({ id, name }) => ({ id, name: id === DEFAULT_AGENCY_ID ? DEFAULT_AGENCY_NAME : name }));
+        setAgencies(cleaned);
+        localStorage.setItem('terpdesk_agencies', JSON.stringify(cleaned));
       } else {
-        const defaultAgencies: Agency[] = [
-          { id: DEFAULT_AGENCY_ID, name: DEFAULT_AGENCY_NAME, join_code: 'north123', accepts_join_requests: true }
-        ];
+        const defaultAgencies: Agency[] = [{ id: DEFAULT_AGENCY_ID, name: DEFAULT_AGENCY_NAME }];
         setAgencies(defaultAgencies);
         localStorage.setItem('terpdesk_agencies', JSON.stringify(defaultAgencies));
       }
@@ -98,26 +96,10 @@ export function GlobalProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // The server checks the code (nothing about it is known here), stores the request as pending and notifies the agency.
   const requestToJoinAgency = async (inputCode: string): Promise<{ error?: string; success?: boolean }> => {
-    const cleanedCode = inputCode.replace(/\s+/g, '').toLowerCase();
-    const agency = agencies.find(a => a.join_code.replace(/\s+/g, '').toLowerCase() === cleanedCode);
-
-    if (!agency) {
-      return { error: 'Invalid join code.' };
-    }
-
-    if (!agency.accepts_join_requests) {
-      return { error: 'This agency is not currently accepting join requests.' };
-    }
-
-    // The request is stored in the database as a 'pending' connection, and the server notifies the agency.
-    // The server also refuses duplicates ("already connected" / "already pending"), so this cannot be bypassed.
-    const result = await requestAgencyConnection(agency.id);
-    if (!result.success) {
-      return { error: result.error };
-    }
-
-    return { success: true };
+    const result = await requestAgencyConnection(inputCode);
+    return result.success ? { success: true } : { error: result.error };
   };
 
   if (!isLoaded) return null;
