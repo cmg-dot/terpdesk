@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, CalendarClock, Building2, IdCard } from "lucide-react";
+import { ArrowRight, CalendarClock, ClipboardList, Building2, IdCard } from "lucide-react";
 
 interface Step {
-  key: "calendar" | "profile" | "agencies";
+  key: "calendar" | "profile" | "ownWork" | "agencies";
   title: string;
   text: string;
   href: string;
@@ -38,18 +38,35 @@ export const STANDALONE_STEPS: readonly Step[] = [
   },
 ];
 
+/** Home only: the work an interpreter can record without any agency, and joining one as a choice. */
+const OWN_WORK_STEP: Step = {
+  key: "ownWork",
+  title: "Log your own work",
+  text: "Record jobs you do outside an agency, with hours, miles and expenses. Agencies never see them.",
+  href: "/my-work",
+  cta: "Open My work",
+  Icon: ClipboardList,
+};
+const OPTIONAL_CODE_TEXT = "A join code is optional. If an agency gives you one, enter it on Agencies. Nothing is shared until they approve your request.";
+
+const homeSteps = (): Step[] => STANDALONE_STEPS.flatMap((step) => (step.key === "agencies" ? [OWN_WORK_STEP, { ...step, text: OPTIONAL_CODE_TEXT }] : [step]));
+
 interface StandaloneStepsProps {
   /** Leave out "Connect with an agency" for someone who already is connected. */
   connected: boolean;
   /** A tighter layout for use inside an empty list. */
   compact?: boolean;
+  /** The getting-started card on Home: adds "Log your own work". */
+  variant?: "home";
 }
 
 /** The suggested next steps, as links. Used on Home, on Jobs and on Mileage when there is nothing from an agency to show. */
-export function StandaloneSteps({ connected, compact = false }: StandaloneStepsProps) {
-  const steps = STANDALONE_STEPS.filter((step) => !(connected && step.key === "agencies"));
+export function StandaloneSteps({ connected, compact = false, variant }: StandaloneStepsProps) {
+  const all = variant === "home" ? homeSteps() : STANDALONE_STEPS;
+  const steps = all.filter((step) => !(connected && step.key === "agencies"));
+  const columns = compact ? "" : variant === "home" ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3";
   return (
-    <ul data-standalone-steps="" className={`grid gap-3 ${compact ? "" : "md:grid-cols-3"}`}>
+    <ul data-standalone-steps="" className={`grid gap-3 ${columns}`}>
       {steps.map(({ key, title, text, href, cta, Icon }) => (
         <li key={key} className="flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-4">
           <div className="flex items-center gap-2.5">

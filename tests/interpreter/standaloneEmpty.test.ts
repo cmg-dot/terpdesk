@@ -57,12 +57,20 @@ describe("Home's Getting started card", () => {
     return renderToStaticMarkup(React.createElement(GettingStartedCard, { connectedAgencyCount: count }));
   };
 
-  it("shows for an interpreter with no agency, with the three steps and a plain note about outside jobs", async () => {
+  it("shows for an interpreter with no agency, with four steps and a plain note about outside jobs", async () => {
     const html = await card(0);
     assert.ok(html.includes('data-getting-started=""') && html.includes("Getting started"));
-    assert.deepEqual(hrefs(html), ["/interpreter-calendar", "/profile", "/agencies"]);
-    assert.ok(html.includes("not available yet"), "says outside-agency tracking does not exist yet");
+    assert.deepEqual(hrefs(html), ["/interpreter-calendar", "/profile", "/my-work", "/agencies"]);
+    assert.ok(html.includes("Log your own work") && html.includes("goes in My work") && !html.includes("not available yet"));
+    assert.ok(html.includes("A join code is optional."));
     assert.ok(!html.includes(EM_DASH));
+  });
+
+  it("the steps shown on Jobs and Mileage are as before: three, with the original agency wording", async () => {
+    const { StandaloneSteps } = await import("@/components/interpreter/StandaloneSteps");
+    const html = renderToStaticMarkup(React.createElement(StandaloneSteps, { connected: false }));
+    assert.deepEqual(hrefs(html), ["/interpreter-calendar", "/profile", "/agencies"]);
+    assert.ok(html.includes("Ask an agency for its join code.") && !html.includes("Log your own work") && !html.includes("optional"));
   });
 
   it("is not there while the count loads, or once connected", async () => {
