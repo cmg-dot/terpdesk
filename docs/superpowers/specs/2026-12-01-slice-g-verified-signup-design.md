@@ -1,6 +1,11 @@
 # Slice G: verified sign-up and onboarding
 
-Status: **approved by the owner on 2026-12-01, all six calls. No code and no migration exists for it yet.** Plan: `docs/superpowers/plans/2026-12-01-slice-g-verified-signup.md`. Migration number: `0019_signup.sql`.
+Status: **approved by the owner on 2026-12-01, all six calls. Built; `0019_signup.sql` applied to `terpdesk_demo` only, not to production.** Task 1 (section 7) is on `main`; the rest waits on a local branch for the owner's approval of the production migrations. Plan: `docs/superpowers/plans/2026-12-01-slice-g-verified-signup.md`.
+
+## What was built differently from the design below
+- The claim confirmation changes the password only after the profile link is won, inside the same transaction; the first confirmation also drops this browser's session cookie when it belongs to that login.
+- The development stand-in prints only sign-up links; the other two sign-up emails are silent outside production.
+- The read-only owner report is `npm run report:unrostered`.
 
 ## Intent
 

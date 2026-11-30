@@ -21,6 +21,9 @@
   - Events carry no PHI: the only titles are "terpDESK job", "Personal job" and "Busy" (plus, if the interpreter chooses, one generic setting category from `src/lib/genericSetting.ts`). Never a client, organization, address, meeting link, note, busy-block title or personal-job label.
   - The response sets `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Cache-Control: private`. Events a calendar app has already fetched cannot be recalled by revoking; the card says so.
 
+- **Sign-up links (`interpreter_signups`).** Public sign-up creates no login and no profile: the account is made only when the emailed link is confirmed. The link is 32 random bytes stored only as its SHA-256, valid 24 hours and used once; opening it changes nothing. Sign-up answers the same way for every address, sends at most one email, never puts the typed name in it, and is limited per address, per IP (stored as a keyed hash) and per day. Confirming a claim of an agency-made profile also sets a new password and ends that login's sessions.
+- **Documented exception: agency join codes (`agency_join_codes`).** A join code is shared with many people, so it cannot be one-time. It has instead, all required: about 59 random bits; only its SHA-256 and last four characters stored; shown to staff once; expiry after 180 days; revocation and rotation in one click (at most one active code per agency); wrong attempts limited per login and audited without the code. Knowing a code grants nothing by itself: it records a request that agency staff approve, and that approval is the state lock.
+
 ## 4. HIPAA & Logging Hygiene
 - Do NOT output sensitive client, patient, or appointment details to terminal or production logs (`console.log`).
 - Keep outbound email notifications free of Protected Health Information (PHI). Only include appointment time, generic setting (e.g., Medical, Legal, Educational), and format (Virtual / On-site).
