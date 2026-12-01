@@ -1,17 +1,17 @@
-// Migrations 0014 to 0019, one database at a time. The database name is always typed; connection details come from the repo's .env.
-//   npx tsx scripts/cutover-0014-0019.mjs preflight  <database>          read only
-//   npx tsx scripts/cutover-0014-0019.mjs apply      <database> --yes    writes: each file in its own transaction, stops at the first failure
-//   npx tsx scripts/cutover-0014-0019.mjs verify     <database>          read only: a shape fingerprint per new table (compare two databases)
-//   npx tsx scripts/cutover-0014-0019.mjs signup-off <database> --yes    writes: renames interpreter_signups, so sign-up says "not available"
-//   npx tsx scripts/cutover-0014-0019.mjs signup-on  <database> --yes    writes: renames it back
+// Migrations 0014 to 0020, one database at a time. The database name is always typed; connection details come from the repo's .env.
+//   npx tsx scripts/cutover-0014-0020.mjs preflight  <database>          read only
+//   npx tsx scripts/cutover-0014-0020.mjs apply      <database> --yes    writes: each file in its own transaction, stops at the first failure
+//   npx tsx scripts/cutover-0014-0020.mjs verify     <database>          read only: a shape fingerprint per new table (compare two databases)
+//   npx tsx scripts/cutover-0014-0020.mjs signup-off <database> --yes    writes: renames interpreter_signups, so sign-up says "not available"
+//   npx tsx scripts/cutover-0014-0020.mjs signup-on  <database> --yes    writes: renames it back
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 
 const inRepo = (path) => new URL(`../${path}`, import.meta.url);
-const FILES = ["0014_personal_jobs", "0015_glossary", "0016_calendar_feed", "0017_ceu_tracker", "0018_expenses", "0019_signup"];
+const FILES = ["0014_personal_jobs", "0015_glossary", "0016_calendar_feed", "0017_ceu_tracker", "0018_expenses", "0019_signup", "0020_availability_share_links"];
 const NEW = ["interpreter_personal_jobs", "interpreter_glossary_terms", "interpreter_calendar_feeds", "renewal_cycles", "ceu_entries",
-  "interpreter_expenses", "interpreter_signups", "agency_join_codes", "user_terms_acceptances"];
+  "interpreter_expenses", "interpreter_signups", "agency_join_codes", "user_terms_acceptances", "availability_share_links"];
 const NEEDED = ["users", "interpreters", "requests", "offers", "agency_interpreters", "audit_logs", "credentials", "user_mfa_devices", "user_security"];
 
 const [mode, database, confirm] = process.argv.slice(2);

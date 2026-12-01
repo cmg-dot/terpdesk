@@ -138,7 +138,7 @@ Every file under 300 lines, no `any`, no em-dashes in copy.
 
 ## Cutover and limits
 
-- Apply `0020` to production only when asked. Code without the table fails closed in both places, so order with the deploy is safe. `scripts/cutover-0014-0019.mjs` (on the slice G branch) does not cover it; extend it once G is on `main`.
+- Apply `0020` to production only when asked. Code without the table fails closed in both places, so order with the deploy is safe. `scripts/cutover-0014-0020.mjs` covers it (the runner was extended on the combined cutover branch).
 - Built on a branch off `main`, separate from G. Both add to `security.md` 3, so expect a small merge conflict.
 - Known limits: someone who keeps checking can notice that an open time disappeared; a recipient can forward the link; the address appears in the host's access logs, as other emailed links do.
 - Staffing asks for one weekly rule to cover a whole job, while this page (like the agency's interpreter page) joins adjacent hours, so the two can differ for hours entered in pieces.

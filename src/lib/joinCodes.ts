@@ -3,7 +3,7 @@ import { createHash, randomInt } from "node:crypto";
 /**
  * The code an interpreter types to ask to join an agency. Pure apart from the random source. SERVER ONLY (node:crypto). A code is kept
  * only as its SHA-256; approving the request, not knowing the code, is what grants anything. Two kinds: a random one (about 59 bits,
- * shown to staff once) and one the agency chooses (for example ASLPRO-JOIN), which is easier to remember and to guess, so it has a
+ * shown to staff once) and one the agency chooses (a short brand name), which is easier to remember and to guess, so it has a
  * minimum length and a list of codes it may not be. Both are typed, stored and looked up through the same normalization.
  */
 

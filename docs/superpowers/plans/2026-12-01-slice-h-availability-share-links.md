@@ -230,5 +230,5 @@ Copy: "Connect your interpreter profile (use the link we emailed you) before sha
 ## Cutover (owner actions, not part of execution)
 
 1. Apply `0020` to production only when asked (order with the deploy does not matter; both sides fail closed). Personal jobs count only once `0014` is applied.
-2. After Slice G is on `main`, add `0020` to `scripts/cutover-0014-0019.mjs`; expect a small `security.md` merge conflict.
+2. Done on `cutover/slices-g-h`: the runner is now `scripts/cutover-0014-0020.mjs` and includes `0020`; the `security.md` and `GlobalContext` overlaps with Slice G merged without conflict.
 3. Task 1 can ship on its own before the rest if wanted.

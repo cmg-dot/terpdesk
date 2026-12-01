@@ -10,7 +10,7 @@ import { planSeed } from "@/lib/joinCodeSeed";
 
 (globalThis as { React?: typeof React }).React = React;
 
-/** A code the agency chooses (for example ASLPRO-JOIN), beside the random ones: the same typing rules everywhere, and a floor on strength. */
+/** A code the agency chooses (for example ACME-JOIN), beside the random ones: the same typing rules everywhere, and a floor on strength. */
 
 type Fn<A extends unknown[], R> = (...args: A) => Promise<R>;
 type Made = { success: boolean; error?: string; code?: string; hint?: string; expiresAt?: string };
@@ -38,17 +38,17 @@ const read = (...parts: string[]): string => readFileSync(join(process.cwd(), ..
 
 describe("typing a code", () => {
   it("ignores capitals, spaces and hyphens, so the typed and stored forms always meet", () => {
-    for (const typed of ["ASLPRO-JOIN", "aslpro-join", "  aslpro join ", "AslPro--Join", "aslprojoin"]) assert.equal(normalizeJoinCode(typed), "ASLPROJOIN", typed);
-    const made = checkCustomJoinCode("  aslpro join ");
+    for (const typed of ["ACME-JOIN", "acme-join", "  acme join ", "Acme--Join", "acmejoin"]) assert.equal(normalizeJoinCode(typed), "ACMEJOIN", typed);
+    const made = checkCustomJoinCode("  acme join ");
     assert.ok(made.ok);
-    assert.equal(made.ok && made.normalized, "ASLPROJOIN");
-    assert.equal(made.ok && made.display, "ASLPRO-JOIN");
-    assert.equal(normalizeJoinCode(made.ok ? made.display : ""), "ASLPROJOIN", "what staff are shown is what interpreters can type");
+    assert.equal(made.ok && made.normalized, "ACMEJOIN");
+    assert.equal(made.ok && made.display, "ACME-JOIN");
+    assert.equal(normalizeJoinCode(made.ok ? made.display : ""), "ACMEJOIN", "what staff are shown is what interpreters can type");
   });
   it("accepts 8 to 32 letters or numbers, and nothing else", () => {
     assert.equal(normalizeJoinCode("ABCDEFGH"), "ABCDEFGH");
     assert.equal(normalizeJoinCode("A".repeat(32)), "A".repeat(32));
-    for (const bad of ["ABCDEFG", "A-B-C-D-E-F-G", "A".repeat(33), "ASLPRO_JOIN", "ASLPRO.JOIN", "ASLPRO–JOIN", "ÁSLPROJOIN", "", "   ", null, 42, "x".repeat(200)]) {
+    for (const bad of ["ABCDEFG", "A-B-C-D-E-F-G", "A".repeat(33), "ACME_JOIN", "ACME.JOIN", "ACME–JOIN", "ÁSLPROJOIN", "", "   ", null, 42, "x".repeat(200)]) {
       assert.equal(normalizeJoinCode(bad), null, String(bad));
     }
   });
@@ -56,15 +56,15 @@ describe("typing a code", () => {
 
 describe("choosing a code", () => {
   it("accepts a branded code that does not name a year", () => {
-    for (const code of ["ASLPRO-JOIN", "aslpro join", "Seattle-Terps-Welcome", "ASL2-Pro-Join"]) assert.equal(error(code), null, code);
+    for (const code of ["ACME-JOIN", "acme join", "Seattle-Terps-Welcome", "ASL2-Pro-Join"]) assert.equal(error(code), null, code);
   });
   it("needs 8 letters or numbers; hyphens and spaces do not count", () => {
-    assert.equal(error("ASLPRO"), "Use at least 8 letters or numbers.");
+    assert.equal(error("ACME"), "Use at least 8 letters or numbers.");
     assert.equal(error("A-S-L-P-R-O-J"), "Use at least 8 letters or numbers.");
     assert.equal(error("Seattle-Terps-Welcome-To-The-Agency-Portal"), "Use 32 letters or numbers at most.");
   });
   it("uses letters, numbers, spaces and hyphens only", () => {
-    for (const bad of ["ASLPRO_JOIN", "ASLPRO!JOIN", "ASLPRO JOIN?", "ASLPRO–JOIN"]) assert.equal(error(bad), "Use letters, numbers and hyphens only.", bad);
+    for (const bad of ["ACME_JOIN", "ACME!JOIN", "ACME JOIN?", "ACME–JOIN"]) assert.equal(error(bad), "Use letters, numbers and hyphens only.", bad);
   });
   it("needs something to enter", () => {
     for (const bad of ["", "  ", null, undefined, 5]) assert.equal(error(bad), "Enter the code you want to use.", String(bad));
@@ -79,14 +79,14 @@ describe("choosing a code", () => {
 describe("staff making their own code", () => {
   it("stores only its hash and ending, with a longer life, revoking the old code first", async () => {
     state.session = agency();
-    const made = await create("aslpro-join");
+    const made = await create("acme-join");
     assert.ok(made.success);
-    assert.deepEqual([made.code, made.hint], ["ASLPRO-JOIN", "JOIN"]);
+    assert.deepEqual([made.code, made.hint], ["ACME-JOIN", "JOIN"]);
     const row = inserted(CODES)[0];
-    assert.equal(row.codeHash, hashJoinCode("ASLPROJOIN"));
+    assert.equal(row.codeHash, hashJoinCode("ACMEJOIN"));
     assert.equal(row.codeHint, "JOIN");
     assert.equal(row.agencyId, "agency-1");
-    assert.ok(!JSON.stringify(state.inserted).includes("ASLPRO"), "the code itself is never stored");
+    assert.ok(!JSON.stringify(state.inserted).includes("ACME"), "the code itself is never stored");
     const days = (new Date(made.expiresAt ?? "").getTime() - Date.now()) / 86_400_000;
     assert.ok(CUSTOM_JOIN_CODE_TTL_DAYS === 365 && days > 364.9 && days <= 365, String(days));
     assert.ok(state.ops.indexOf(`update:${CODES}`) < state.ops.indexOf(`insert:${CODES}`));
@@ -94,11 +94,11 @@ describe("staff making their own code", () => {
   it("can use the same code again (a renewal, or turning it back on) because a revoked row is reused", async () => {
     state.session = agency();
     assert.match(read("src", "lib", "joinCodeStore.ts"), /onConflictDoUpdate\(\{[\s\S]*target: agencyJoinCodes\.codeHash[\s\S]*revokedAt: null/);
-    assert.ok((await create("ASLPRO-JOIN")).success);
+    assert.ok((await create("ACME-JOIN")).success);
   });
   it("audits that it was chosen, never the code", async () => {
     state.session = agency();
-    await create("ASLPRO-JOIN");
+    await create("ACME-JOIN");
     assert.deepEqual(audits().map((a) => [a.action, a.details]), [["join_code_created", "agencyId=agency-1; kind=custom"]]);
     reset();
     state.session = agency();
@@ -119,7 +119,7 @@ describe("staff making their own code", () => {
     for (const session of [null, interpreter(ME)]) {
       reset();
       state.session = session;
-      assert.equal((await create("ASLPRO-JOIN")).success, false);
+      assert.equal((await create("ACME-JOIN")).success, false);
       assert.deepEqual(state.ops, []);
     }
   });
@@ -135,16 +135,16 @@ describe("an interpreter typing it", () => {
     return { result, params: sent ? (await renderWhere(sent.condition)).params : [] };
   };
   it("finds the same code however it is typed", async () => {
-    for (const typed of ["ASLPRO-JOIN", "aslpro-join", " aslpro join", "AslProJoin"]) {
+    for (const typed of ["ACME-JOIN", "acme-join", " acme join", "AcmeJoin"]) {
       const { result, params } = await joins(typed);
       assert.deepEqual(result, { success: true }, typed);
-      assert.ok(params.includes(hashJoinCode("ASLPROJOIN")), typed);
+      assert.ok(params.includes(hashJoinCode("ACMEJOIN")), typed);
     }
   });
 });
 
 describe("pre-seeding the code at cutover", () => {
-  const HASH = hashJoinCode("ASLPROJOIN");
+  const HASH = hashJoinCode("ACMEJOIN");
   const now = new Date("2027-01-10T00:00:00Z");
   const inDays = (n: number) => new Date(now.getTime() + n * 86_400_000);
 
