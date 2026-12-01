@@ -111,7 +111,8 @@ describe("the personal job form", () => {
 
 describe("the calendar's personal job blocks", () => {
   it("the page links Add a personal job to /my-work, beside Block time", () => {
-    const page = read("src", "app", "(interpreter)", "interpreter-calendar", "page.tsx");
+    // A Windows checkout writes CRLF line endings; the search below is about order, not about them.
+    const page = read("src", "app", "(interpreter)", "interpreter-calendar", "page.tsx").replace(/\r\n/g, "\n");
     const link = page.indexOf('href="/my-work"');
     assert.ok(link > 0 && page.indexOf("Add a personal job") > link);
     assert.ok(page.indexOf("Add a personal job") < page.indexOf(">\n              Block time"), "the link sits before the Block time button");
