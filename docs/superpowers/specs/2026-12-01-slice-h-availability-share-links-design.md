@@ -1,6 +1,6 @@
 # Slice H: shareable open-times links (`0020_availability_share_links.sql`)
 
-Status: **draft for the owner's approval.** No code or migration has been written. Production is not touched by this slice until the owner asks.
+Status: **approved by the owner on 2026-12-01, including all five calls below.** No code or migration has been written yet. Production is not touched by this slice until the owner asks.
 
 ## Intent
 
@@ -137,7 +137,7 @@ Every file under 300 lines, no `any`, no em-dashes in copy.
 - Known limits: someone who keeps checking can notice that an open time disappeared; a recipient can forward the link; the address appears in the host's access logs, as other emailed links do.
 - Staffing asks for one weekly rule to cover a whole job, while this page (like the agency's interpreter page) joins adjacent hours, so the two can differ for hours entered in pieces.
 
-## Calls made in this draft, for you to confirm
+## Calls made in the draft (confirmed)
 
 1. With no preferred name set, viewers see the account name. The card shows exactly what they will see.
 2. A rate-limited view shows a message without times, with status 200 (a Next.js page cannot send 429).
