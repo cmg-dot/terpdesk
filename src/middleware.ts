@@ -6,7 +6,7 @@ import { idleLoginPath, isIdleExpired, isIdleRole } from "@/lib/auth/idle";
 import { homePathForRole, isAppRole, loginPathForRole, requiredRoleForPath } from "@/lib/auth/routes";
 
 /** Public entry pages a signed-in user has no reason to see (the portal chooser and both sign-in portals). */
-const ENTRY_PATHS = ["/", "/login", "/login/agency", "/login/interpreter"];
+const ENTRY_PATHS = ["/", "/login", "/login/agency", "/login/interpreter", "/signup/interpreter"];
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
@@ -56,6 +56,7 @@ export const config = {
     "/login",
     "/login/agency",
     "/login/interpreter",
+    "/signup/interpreter",
     "/dashboard/:path*",
     "/requests/:path*",
     "/calendar/:path*",

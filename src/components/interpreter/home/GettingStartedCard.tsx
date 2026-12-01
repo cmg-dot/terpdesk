@@ -14,10 +14,10 @@ export function GettingStartedCard({ connectedAgencyCount }: { connectedAgencyCo
           You are not connected to an agency yet. Set up your calendar and profile now, and connect with an agency to start receiving offers.
         </p>
       </div>
-      <StandaloneSteps connected={false} />
+      <StandaloneSteps connected={false} variant="home" />
       <p className="text-[13px] text-[var(--sage)]">
         <span className="font-semibold text-[var(--ink)]">About hours and mileage: </span>
-        hours and miles you submit for an agency job appear on Jobs and Mileage. A log for jobs you do outside an agency is not available yet.
+        hours and miles you submit for an agency job appear on Jobs and Mileage. Work you do outside an agency goes in My work.
       </p>
     </section>
   );

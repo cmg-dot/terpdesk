@@ -1,13 +1,14 @@
 "use server";
 
-import { and, count, desc, eq } from "drizzle-orm";
-import { z } from "zod";
+import { and, count, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
-import { agencyInterpreters } from "@/db/schema";
+import { agencyInterpreters, auditLogs } from "@/db/schema";
 import type { ConnectionStatus } from "@/db/schema";
 import { writeAuditLog } from "@/lib/audit";
-import { DEFAULT_AGENCY_ID } from "@/lib/agency";
 import { requireInterpreter, requireRole } from "@/lib/auth/guards";
+import { isMissingTable } from "@/lib/availability/personalJobConflict";
+import { agencyForCode } from "@/lib/joinCodeStore";
+import { MAX_WRONG_CODES, WRONG_CODE_WINDOW_MS, normalizeJoinCode } from "@/lib/joinCodes";
 import { logError } from "@/lib/logError";
 import { notifyAgencyAdmins } from "@/lib/notifications";
 import { getInterpreterDisplayName } from "@/lib/displayName";
@@ -21,7 +22,26 @@ export interface MyConnection {
 
 export type RequestConnectionResult = { success: true } | { success: false; error: string };
 
-const agencyIdSchema = z.string().trim().min(1).max(100);
+const INVALID_CODE = "That code is not valid. Ask the agency for a current one.";
+const LOCKED = "Too many wrong codes. Wait 15 minutes and try again.";
+const NOT_READY = "Joining with a code is not available yet. Please check back soon.";
+const SEND_FAILED = "Could not send your request. Please try again.";
+
+/** The agency a typed code belongs to, or the message to show. Wrong tries are counted per login in the audit log (never the code). */
+async function resolveCode(codeInput: unknown, userId: string, userEmail: string | null): Promise<{ agencyId: string } | { error: string }> {
+  const [tries] = await db
+    .select({ total: count() })
+    .from(auditLogs)
+    .where(and(eq(auditLogs.action, "join_code_failed"), eq(auditLogs.userId, userId), gt(auditLogs.createdAt, new Date(Date.now() - WRONG_CODE_WINDOW_MS))));
+  if (Number(tries?.total ?? 0) >= MAX_WRONG_CODES) return { error: LOCKED };
+  const normalized = normalizeJoinCode(codeInput);
+  // Looked up even when it cannot be a code: a database without 0019 must say "not available", not count a wrong try.
+  const found = await agencyForCode(normalized ?? "");
+  const agencyId = normalized ? found : null;
+  if (agencyId) return { agencyId };
+  await writeAuditLog({ userId, userEmail, action: "join_code_failed", details: "" });
+  return { error: INVALID_CODE };
+}
 
 /** Every connection (approved, pending, rejected) the signed-in interpreter has with an agency. */
 export async function getMyConnections(): Promise<MyConnection[]> {
@@ -35,10 +55,10 @@ export async function getMyConnections(): Promise<MyConnection[]> {
 }
 
 /**
- * "Connect with an agency": records a pending request that the agency's staff approve or reject.
- * The interpreter is always the signed-in one; nothing is granted until the agency approves.
+ * "Connect with an agency": the interpreter types the agency's join code, which records a pending request that the agency's staff
+ * approve or reject. The interpreter is always the signed-in one; nothing is granted until the agency approves.
  */
-export async function requestAgencyConnection(agencyIdInput: string): Promise<RequestConnectionResult> {
+export async function requestAgencyConnection(codeInput: string): Promise<RequestConnectionResult> {
   let interpreterId: string;
   let userId: string;
   let userEmail: string | null;
@@ -53,10 +73,16 @@ export async function requestAgencyConnection(agencyIdInput: string): Promise<Re
     return { success: false, error: "Verify your email before connecting with an agency." };
   }
 
-  const parsed = agencyIdSchema.safeParse(agencyIdInput);
-  // Agencies are not stored in the database yet, so the only agency a request can target is the workspace's own.
-  if (!parsed.success || parsed.data !== DEFAULT_AGENCY_ID) return { success: false, error: "Invalid join code." };
-  const agencyId = parsed.data;
+  let agencyId: string;
+  try {
+    const found = await resolveCode(codeInput, userId, userEmail);
+    if ("error" in found) return { success: false, error: found.error };
+    agencyId = found.agencyId;
+  } catch (err) {
+    if (isMissingTable(err)) return { success: false, error: NOT_READY };
+    logError("requestAgencyConnection code", err);
+    return { success: false, error: SEND_FAILED };
+  }
 
   try {
     await ensureAgencyInterpreterColumns();
@@ -96,7 +122,7 @@ export async function requestAgencyConnection(agencyIdInput: string): Promise<Re
       return { success: false, error: "You already have a pending request for this agency." };
     }
     logError("requestAgencyConnection", err);
-    return { success: false, error: "Could not send your request. Please try again." };
+    return { success: false, error: SEND_FAILED };
   }
 }
 

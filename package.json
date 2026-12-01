@@ -9,6 +9,7 @@
     "lint": "next lint",
     "seed:demo": "tsx scripts/seed-demo-agency.ts",
     "backfill:appointment-notes": "tsx scripts/backfill-appointment-notes.ts",
+    "report:unrostered": "tsx scripts/report-unrostered-accounts.ts",
     "test": "node --import tsx --experimental-test-module-mocks --test \"tests/**/*.test.ts\"",
     "test:billing": "node --import tsx --test \"tests/billing/*.test.ts\""
   },

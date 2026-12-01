@@ -15,6 +15,7 @@ import { applyRosterFilters, countActiveFilters, NO_ROSTER_FILTERS } from "@/lib
 import type { RosterFilters } from "@/lib/rosterFilters";
 import type { RosterItem } from "@/components/interpreters/RosterTab";
 import { WebsiteProfilesTab } from "@/components/interpreters/WebsiteProfilesTab";
+import { JoinCodeCard } from "@/components/interpreters/JoinCodeCard";
 import type { PendingConnection } from "@/app/actions/approvalActions";
 import type { WebsitePermission, WebsiteProfileRequest } from "@/lib/websiteProfile";
 import Link from "next/link";
@@ -275,6 +276,7 @@ export function InterpretersPageClient({
               onAddExternal={() => setIsAddModalOpen(true)}
             />
           )}
+          {activeTab === "requests" && <JoinCodeCard />}
           {activeTab === "requests" && (
             <JoinRequestsTab requests={filteredJoinRequests} onDecided={handleJoinRequestDecided} />
           )}

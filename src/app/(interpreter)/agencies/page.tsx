@@ -68,7 +68,7 @@ export default function AgenciesPage() {
                 type="text" 
                 value={inputCode}
                 onChange={(e) => { setInputCode(e.target.value); setErrorMsg(""); setSuccessMsg(""); }}
-                placeholder="For example ASLPRO-2026"
+                placeholder="Enter your join code"
                 className="w-full sm:w-[320px] rounded-full bg-[#F3F2EE] px-6 py-3.5 text-[15px] text-slate-700 placeholder:text-slate-400 border border-neutral-200/50 outline-none focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.3)]"
               />
               <button 
@@ -88,7 +88,7 @@ export default function AgenciesPage() {
           </div>
           
           <p className="text-[13px] text-[var(--sage)] max-w-3xl">
-            Ask the agency for their code. Sending a request does not give you access — the agency decides. Until they approve, you cannot see their appointments, clients or roster.
+            Ask the agency for their code. Joining one is optional. Sending a request does not give you access: the agency decides. Until they approve, you cannot see their appointments, clients or roster.
           </p>
         </div>
 
