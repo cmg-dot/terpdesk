@@ -21,8 +21,6 @@ export interface DayAvailability {
   dayOff: boolean;
   /** Time zone abbreviation for that day in the interpreter's zone, e.g. "PDT" or "PST" (changes with DST). */
   tzAbbr: string;
-  /** Real length of the local day (1380 or 1500 on DST change days, otherwise 1440). */
-  minutesInDay: number;
 }
 
 export interface AvailabilityInputs {
@@ -59,12 +57,31 @@ const subtract = (windows: DaySpan[], taken: DaySpan[]): DaySpan[] =>
     windows,
   );
 
-/** The part of [startsAt, endsAt) that falls on the local day starting at dayStart, as minutes. */
-const clipToDay = (startsAt: Date, endsAt: Date, dayStart: Date, dayEnd: Date): DaySpan | null => {
+const QUARTER_MS = 15 * 60_000;
+const offsetMinutes = (at: number, zone: string): number => {
+  const [, sign, h, m] = /^([+-])(\d\d):(\d\d)$/.exec(formatInTimeZone(at, zone, "xxx")) ?? ["", "+", "0", "0"];
+  return (sign === "-" ? -1 : 1) * (Number(h) * 60 + Number(m));
+};
+const wallMinute = (at: number, zone: string): number => Number(formatInTimeZone(at, zone, "H")) * 60 + Number(formatInTimeZone(at, zone, "m"));
+
+/** Every wall-clock minute [startsAt, endsAt) touches on this local day. Where the hour repeats, a span across the change covers both. */
+const clipToDay = (startsAt: Date, endsAt: Date, dayStart: Date, dayEnd: Date, zone: string): DaySpan | null => {
   const s = Math.max(startsAt.getTime(), dayStart.getTime());
   const e = Math.min(endsAt.getTime(), dayEnd.getTime());
-  if (e <= s) return null;
-  return { start: Math.round((s - dayStart.getTime()) / 60000), end: Math.round((e - dayStart.getTime()) / 60000) };
+  // Also false for an unreadable time (NaN).
+  if (!(e > s)) return null;
+  let start = wallMinute(s, zone);
+  let end = wallMinute(e - 1, zone) + 1;
+  const before = offsetMinutes(s, zone);
+  const repeated = before - offsetMinutes(e - 1, zone);
+  if (repeated > 0) {
+    let change = Math.floor(s / QUARTER_MS) * QUARTER_MS + QUARTER_MS;
+    while (offsetMinutes(change, zone) === before) change += QUARTER_MS;
+    const repeatsFrom = wallMinute(change, zone);
+    start = Math.min(start, repeatsFrom);
+    end = Math.max(end, repeatsFrom + repeated);
+  }
+  return end > start ? { start, end } : null;
 };
 
 /**
@@ -99,17 +116,18 @@ export function summarizeAvailability(input: AvailabilityInputs, now: Date, days
       windows = input.rules.filter((r) => r.weekday === weekday).map((r) => ({ start: r.startMinute, end: r.endMinute }));
     }
 
-    const busy = merge(input.busy.map((b) => clipToDay(b.startsAt, b.endsAt, dayStart, dayEnd)).filter((s): s is DaySpan => s !== null));
+    const busy = merge(input.busy.map((b) => clipToDay(b.startsAt, b.endsAt, dayStart, dayEnd, zone)).filter((s): s is DaySpan => s !== null));
     const booked = input.booked
       .map((b) => {
-        const span = clipToDay(b.startsAt, b.endsAt, dayStart, dayEnd);
+        const span = clipToDay(b.startsAt, b.endsAt, dayStart, dayEnd, zone);
         return span ? { ...span, requestId: b.requestId } : null;
       })
       .filter((s): s is DaySpan & { requestId: string } => s !== null)
       .sort((a, b) => a.start - b.start);
 
     // Time already past today is not free any more.
-    const pastToday = i === 0 ? [{ start: 0, end: Math.ceil((now.getTime() - dayStart.getTime()) / 60000) }] : [];
+    const gone = i === 0 ? clipToDay(dayStart, now, dayStart, dayEnd, zone) : null;
+    const pastToday = gone ? [gone] : [];
     const free = subtract(merge(windows), merge([...busy, ...booked, ...pastToday]));
 
     result.push({
@@ -121,7 +139,6 @@ export function summarizeAvailability(input: AvailabilityInputs, now: Date, days
       dayOff: Boolean(exception && !exception.available),
       // Taken at midday, so a DST switch at 2 AM still yields that day's prevailing abbreviation.
       tzAbbr: formatInTimeZone(new Date(dayStart.getTime() + 12 * 3_600_000), zone, "zzz"),
-      minutesInDay: Math.round((dayEnd.getTime() - dayStart.getTime()) / 60000),
     });
   }
   return result;
@@ -131,8 +148,8 @@ export function summarizeAvailability(input: AvailabilityInputs, now: Date, days
  * A span as shown to agencies, in the interpreter's zone: "12:30 PM – 5:00 PM (PDT)", or "All day" when it covers
  * the whole local day (midnight to midnight).
  */
-export const formatSpan = (span: DaySpan, day: Pick<DayAvailability, "tzAbbr" | "minutesInDay">): string => {
-  if (span.start <= 0 && span.end >= Math.min(DAY, day.minutesInDay)) return "All day";
+export const formatSpan = (span: DaySpan, day: Pick<DayAvailability, "tzAbbr">): string => {
+  if (span.start <= 0 && span.end >= DAY) return "All day";
   return `${formatMinute(span.start)} – ${formatMinute(span.end)} (${day.tzAbbr})`;
 };
 
