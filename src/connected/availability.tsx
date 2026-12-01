@@ -18,6 +18,7 @@ import { getIanaZone } from "@/utils/timezone";
 import { td_save_availability, td_update_interpreter_timezone } from "@/app/actions/availabilityRules";
 import { td_save_busy, td_delete_busy } from "@/app/actions/busyBlocks";
 import { td_availability_view } from "@/app/actions/availabilityView";
+import { weeklySave } from "@/lib/availability/formGuard";
 import type { AvailabilityRuleInput, AvailabilityExceptionInput } from "@/lib/availability/types";
 
 export interface Rule {
@@ -119,7 +120,10 @@ export default function ConnectedAvailability({
   const [rules, setRules] = useState<Rule[]>([]);
   const [exceptions, setExceptions] = useState<Exception[]>([]);
   const [busyBlocks, setBusyBlocks] = useState<BusyBlock[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Whose saved availability the form is showing. Until it is this interpreter's, nothing here may be saved (see formGuard.ts).
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const ready = loadedFor === activeInterpreterId;
   const [isSaving, startTransition] = useTransition();
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
@@ -151,7 +155,7 @@ export default function ConnectedAvailability({
   useEffect(() => {
     let isCancelled = false;
     async function loadData() {
-      setIsLoading(true);
+      setLoadFailed(false);
       try {
         const data = await td_availability_view(activeInterpreterId);
         if (isCancelled) return;
@@ -196,10 +200,11 @@ export default function ConnectedAvailability({
             }))
           );
         }
+
+        setLoadedFor(activeInterpreterId);
       } catch (err) {
         console.error("Failed to load availability from PostgreSQL:");
-      } finally {
-        if (!isCancelled) setIsLoading(false);
+        if (!isCancelled) setLoadFailed(true);
       }
     }
 
@@ -211,7 +216,7 @@ export default function ConnectedAvailability({
 
   // Sync to local storage for backward-compatible client cache
   useEffect(() => {
-    if (isLoading) return;
+    if (!ready) return;
     try {
       const weeklySchedule: any = {};
       for (const rule of rules) {
@@ -232,23 +237,15 @@ export default function ConnectedAvailability({
     } catch (e) {
       console.error("[connected/availability] operation failed");
     }
-  }, [rules, exceptions, baseTimezone, isLoading]);
+  }, [rules, exceptions, baseTimezone, ready]);
 
   // Save weekly hours and exceptions to PostgreSQL
   const handleSaveAvailability = () => {
+    const request = weeklySave(loadedFor, activeInterpreterId, { timeZone: baseTimezone, rules, exceptions });
+    if (!request) return;
     startTransition(async () => {
       try {
-        await td_save_availability({
-          interpreterId: activeInterpreterId,
-          timeZone: baseTimezone,
-          rules,
-          exceptions: exceptions.map((e) => ({
-            date: e.date,
-            available: e.available,
-            startMinute: e.startMinute,
-            endMinute: e.endMinute,
-          })),
-        });
+        await td_save_availability(request);
         setSaveSuccessMsg("Availability saved to database.");
         setTimeout(() => setSaveSuccessMsg(null), 3500);
         onAvailabilityChanged?.();
@@ -344,6 +341,8 @@ export default function ConnectedAvailability({
 
   // Save or update private busy block in PostgreSQL
   const handleSaveBusyBlock = () => {
+    // The typed times are read in the profile's zone, which is only known once loaded.
+    if (!ready) return;
     startTransition(async () => {
       try {
         await td_save_busy({
@@ -454,7 +453,9 @@ export default function ConnectedAvailability({
             value={baseTimezone}
             options={TIMEZONE_OPTIONS}
             className="w-full sm:w-72"
+            disabled={!ready}
             onChange={(newTz) => {
+              if (!ready) return;
               setBaseTimezone(newTz);
               onTimezoneChanged?.(newTz);
               if (typeof window !== "undefined") {
@@ -497,12 +498,18 @@ export default function ConnectedAvailability({
           <button
             type="button"
             onClick={handleSaveAvailability}
-            disabled={isSaving}
+            disabled={isSaving || !ready}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--forest-soft)] text-white text-xs font-medium hover:bg-[var(--forest-deep)] transition-colors disabled:opacity-60 cursor-pointer"
           >
             {isSaving ? "Saving..." : "Save hours"}
           </button>
         </div>
+
+        {!ready && (
+          <p role={loadFailed ? "alert" : "status"} className={`mb-4 rounded-xl border px-3 py-2.5 text-xs ${loadFailed ? "border-amber-200 bg-amber-50 text-amber-900" : "border-gray-200 text-[var(--sage)]"}`}>
+            {loadFailed ? "We couldn't load your availability, so saving is turned off. Reload the page to try again." : "Loading your saved availability..."}
+          </p>
+        )}
 
         {saveSuccessMsg && (
           <div className="flex items-center gap-2 p-3 mb-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
@@ -783,7 +790,7 @@ export default function ConnectedAvailability({
             <button
               type="button"
               onClick={handleSaveBusyBlock}
-              disabled={isSaving}
+              disabled={isSaving || !ready}
               className="bg-[var(--forest-soft)] text-white rounded-full px-6 py-2.5 text-xs font-medium hover:bg-[var(--forest-deep)] transition-colors disabled:opacity-60 cursor-pointer"
             >
               {isSaving
