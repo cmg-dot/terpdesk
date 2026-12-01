@@ -14,11 +14,16 @@ export interface BookingRow {
   reqCreatedAt: Date | string | null;
 }
 
+/** A cancelled job is never in anyone's way. */
+export function isCancelledStatus(status: unknown): boolean {
+  const text = String(status || "").toLowerCase();
+  return text === "cancelled" || text === "canceled";
+}
+
 /** Whether an accepted booking is in the way of the window. The job being staffed and cancelled jobs never are. */
 export function bookingOverlaps(row: BookingRow, startsAt: Date, endsAt: Date, excludeRequestId?: string): boolean {
   if (excludeRequestId && row.requestId === excludeRequestId) return false;
-  const status = String(row.reqStatus || "").toLowerCase();
-  if (status === "cancelled" || status === "canceled") return false;
+  if (isCancelledStatus(row.reqStatus)) return false;
   const existing = resolveRequestTimes({ createdAt: row.reqCreatedAt, data: row.reqData });
   return new Date(existing.startsAt) < endsAt && new Date(existing.endsAt) > startsAt;
 }
