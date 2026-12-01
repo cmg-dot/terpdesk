@@ -1,6 +1,12 @@
 # Slice H: shareable open-times links (`0020_availability_share_links.sql`)
 
-Status: **approved by the owner on 2026-12-01, including all five calls below.** No code or migration has been written yet. Production is not touched by this slice until the owner asks.
+Status: **approved by the owner on 2026-12-01, including all five calls below.** Built on `feat/slice-h-share-links`; `0020` is on `terpdesk_demo` only. Production is not touched by this slice until the owner asks.
+
+## What was built differently from the design below
+
+- A booking with unreadable times hides the page, except when a time that can be read on it is more than 48 hours past (approved with the plan), so one old broken record cannot disable a link for good.
+- With no weekly hours and links already on, the card says they show no open times "apart from dates you have opened separately", because a date opened on its own still shows.
+- The card reads again when availability is saved on the same page, so the weekly-hours message clears at once.
 
 ## Intent
 

@@ -20,6 +20,7 @@
   - Fetches are rate limited in the database (about 60 an hour per secret, `429` with `Retry-After`), counted in one atomic statement.
   - Events carry no PHI: the only titles are "terpDESK job", "Personal job" and "Busy" (plus, if the interpreter chooses, one generic setting category from `src/lib/genericSetting.ts`). Never a client, organization, address, meeting link, note, busy-block title or personal-job label.
   - The response sets `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex` and `Cache-Control: private`. Events a calendar app has already fetched cannot be recalled by revoking; the card says so.
+- **Documented exception: open-times share links (`availability_share_links`).** The recipient reopens the link, so it is not one-time. All required: 256-bit secret shown once and stored only as SHA-256; a required expiry of at most 90 days; revocation per link; at most five active per interpreter; views rate limited in one atomic statement; one identical 404 for unknown, revoked or expired; read only, showing open times and a display name, with no job, setting, place, note or contact detail; no-referrer and noindex.
 
 ## 4. HIPAA & Logging Hygiene
 - Do NOT output sensitive client, patient, or appointment details to terminal or production logs (`console.log`).
