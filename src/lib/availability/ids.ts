@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { interpreters } from "@/db/schema";
+import { MOCK_EMAIL_BY_ID, aliasesFor } from "@/lib/availability/mockIds";
 
 /**
  * Interpreter ids. Plain server code (not a Server Action), so it is not an endpoint the browser can call.
@@ -18,13 +19,7 @@ export function isUuid(value: string): boolean {
  */
 export async function resolveInterpreterIds(interpreterId: string): Promise<string[]> {
   const ids = new Set<string>([interpreterId]);
-  const mockEmailMap: Record<string, string> = {
-    "terp-1": "dale.fictional@example.com",
-    "terp-new": "new.terp@example.com",
-    "active-terp": "dale.fictional@example.com",
-  };
-
-  const email = mockEmailMap[interpreterId];
+  const email = MOCK_EMAIL_BY_ID[interpreterId];
   if (email) {
     try {
       const [row] = await db
@@ -42,12 +37,7 @@ export async function resolveInterpreterIds(interpreterId: string): Promise<stri
         .select({ id: interpreters.id, email: interpreters.email })
         .from(interpreters)
         .limit(50);
-      for (const row of rows) {
-        if (row.id === interpreterId) {
-          if (row.email === "dale.fictional@example.com") ids.add("terp-1");
-          if (row.email === "new.terp@example.com") ids.add("terp-new");
-        }
-      }
+      for (const alias of aliasesFor(interpreterId, rows)) ids.add(alias);
     } catch (e) {}
   }
 

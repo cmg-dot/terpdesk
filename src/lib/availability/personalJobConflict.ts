@@ -29,27 +29,44 @@ export function isMissingTable(err: unknown): boolean {
 
 let reportedMissing = false;
 
+/** Overlap is strict on both ends. */
+const overlapping = (interpreterIds: readonly string[], startsAt: Date, endsAt: Date) =>
+  and(inArray(interpreterPersonalJobs.interpreterId, [...interpreterIds]), lt(interpreterPersonalJobs.startsAt, endsAt), gt(interpreterPersonalJobs.endsAt, startsAt));
+
+/** Returns only for a missing table (said once in the log); every other failure is thrown on. */
+function forgiveMissingTable(err: unknown): void {
+  if (!isMissingTable(err)) throw err;
+  if (reportedMissing) return;
+  reportedMissing = true;
+  console.error("[availability] interpreter_personal_jobs does not exist yet; personal jobs are not counted until migration 0014 is applied");
+}
+
 export async function hasPersonalJobConflict(interpreterIds: readonly string[], startsAt: Date, endsAt: Date): Promise<boolean> {
   if (interpreterIds.length === 0) return false;
   try {
     const rows = await db
       .select({ id: interpreterPersonalJobs.id })
       .from(interpreterPersonalJobs)
-      .where(
-        and(
-          inArray(interpreterPersonalJobs.interpreterId, [...interpreterIds]),
-          lt(interpreterPersonalJobs.startsAt, endsAt),
-          gt(interpreterPersonalJobs.endsAt, startsAt),
-        ),
-      )
+      .where(overlapping(interpreterIds, startsAt, endsAt))
       .limit(1);
     return rows.length > 0;
   } catch (err) {
-    if (!isMissingTable(err)) throw err;
-    if (!reportedMissing) {
-      reportedMissing = true;
-      console.error("[availability] interpreter_personal_jobs does not exist yet; personal jobs are not counted until migration 0014 is applied");
-    }
+    forgiveMissingTable(err);
     return false;
+  }
+}
+
+/** Which of these interpreters have a personal job overlapping the window, in one read: the same rule as above. */
+export async function interpretersWithPersonalJob(interpreterIds: readonly string[], startsAt: Date, endsAt: Date): Promise<Set<string>> {
+  if (interpreterIds.length === 0) return new Set();
+  try {
+    const rows = await db
+      .select({ interpreterId: interpreterPersonalJobs.interpreterId })
+      .from(interpreterPersonalJobs)
+      .where(overlapping(interpreterIds, startsAt, endsAt));
+    return new Set(rows.map((row) => row.interpreterId));
+  } catch (err) {
+    forgiveMissingTable(err);
+    return new Set();
   }
 }

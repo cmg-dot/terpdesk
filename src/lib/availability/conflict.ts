@@ -2,10 +2,10 @@ import { and, gt, inArray, lt, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { busyBlocks, offers, requests } from "@/db/schema";
 import { ensureAvailabilityTables } from "@/lib/availability/ensureTables";
+import { bookingOverlaps } from "@/lib/availability/fitRules";
 import { isUuid, resolveInterpreterIds } from "@/lib/availability/ids";
 import { hasPersonalJobConflict } from "@/lib/availability/personalJobConflict";
 import { logError } from "@/lib/logError";
-import { resolveRequestTimes } from "@/utils/timezone";
 
 /**
  * Plain server code (not a Server Action): every caller is on the server, and as a public action it answered "is this interpreter
@@ -50,21 +50,8 @@ export async function td_conflict(params: {
           )
         );
 
-      for (const row of acceptedOffers) {
-        if (excludeRequestId && row.requestId === excludeRequestId) continue;
-        const reqStat = String(row.reqStatus || "").toLowerCase();
-        if (reqStat === "cancelled" || reqStat === "canceled") continue;
-
-        const { startsAt: existingStartStr, endsAt: existingEndStr } = resolveRequestTimes({
-          createdAt: row.reqCreatedAt,
-          data: row.reqData,
-        });
-        const exStart = new Date(existingStartStr);
-        const exEnd = new Date(existingEndStr);
-
-        if (exStart < endTarget && exEnd > startTarget) {
-          return { hasConflict: true, reason: "job" };
-        }
+      if (acceptedOffers.some((row) => bookingOverlaps(row, startTarget, endTarget, excludeRequestId))) {
+        return { hasConflict: true, reason: "job" };
       }
     }
 

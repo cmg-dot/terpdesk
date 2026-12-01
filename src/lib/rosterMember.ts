@@ -23,3 +23,15 @@ export async function isRosterMember(ids: string | readonly string[], opts: { ac
   const rows = await db.select({ interpreterId: agencyInterpreters.interpreterId }).from(agencyInterpreters).where(and(...conditions)).limit(1);
   return rows.length > 0;
 }
+
+/** Which of these ids have an approved roster entry (archived or not), in one read. A failed read throws. */
+export async function rosterMemberIds(ids: readonly string[]): Promise<Set<string>> {
+  const wanted = ids.filter(isUuid);
+  if (wanted.length === 0) return new Set();
+  await ensureAgencyInterpreterColumns();
+  const rows = await db
+    .select({ interpreterId: agencyInterpreters.interpreterId })
+    .from(agencyInterpreters)
+    .where(and(eq(agencyInterpreters.agencyId, DEFAULT_AGENCY_ID), eq(agencyInterpreters.status, "approved"), inArray(agencyInterpreters.interpreterId, wanted)));
+  return new Set(rows.map((row) => row.interpreterId));
+}

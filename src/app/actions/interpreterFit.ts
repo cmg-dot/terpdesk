@@ -1,13 +1,14 @@
 "use server";
 
 import { and, eq, inArray } from "drizzle-orm";
-import { formatInTimeZone } from "date-fns-tz";
 import { db } from "@/db";
 import { availabilityExceptions, availabilityRules, availabilityShares, interpreterProfiles } from "@/db/schema";
 import { DEFAULT_AGENCY_ID } from "@/lib/agency";
 import { isRosterMember } from "@/lib/rosterMember";
+import { bulkInterpreterFits } from "@/lib/availability/batchFit";
 import { td_conflict } from "@/lib/availability/conflict";
 import { ensureAvailabilityTables } from "@/lib/availability/ensureTables";
+import { fitFromException, fitFromRules, localWindow } from "@/lib/availability/fitRules";
 import { resolveInterpreterIds } from "@/lib/availability/ids";
 import { requireRole } from "@/lib/auth/guards";
 import { cleanRequestId, hasScheduleConflict } from "@/lib/fitConflict";
@@ -82,27 +83,7 @@ export async function checkInterpreterFit(params: {
     profiles[0]?.timeZone || params.jobTimeZone || "America/Los_Angeles"
   );
 
-  // Derive the weekday from the interpreter-local calendar date. Parsing that
-  // date at UTC noon makes this a pure Gregorian-date calculation, independent
-  // of the server or browser timezone.
-  const localStartDateStr = formatInTimeZone(jobStartsDate, profileZone, "yyyy-MM-dd");
-  const weekday = new Date(`${localStartDateStr}T12:00:00.000Z`).getUTCDay();
-
-  const startHour = parseInt(formatInTimeZone(jobStartsDate, profileZone, "H"), 10);
-  const startMinute = parseInt(formatInTimeZone(jobStartsDate, profileZone, "m"), 10);
-  const jobStartMin = startHour * 60 + startMinute;
-
-  const localEndDateStr = formatInTimeZone(jobEndsDate, profileZone, "yyyy-MM-dd");
-  const endHour = parseInt(formatInTimeZone(jobEndsDate, profileZone, "H"), 10);
-  const endMinute = parseInt(formatInTimeZone(jobEndsDate, profileZone, "m"), 10);
-  let jobEndMin = endHour * 60 + endMinute;
-
-  if (localEndDateStr !== localStartDateStr) {
-    const sDateOnly = new Date(localStartDateStr + "T00:00:00Z").getTime();
-    const eDateOnly = new Date(localEndDateStr + "T00:00:00Z").getTime();
-    const dayDiff = Math.max(1, Math.round((eDateOnly - sDateOnly) / 86400000));
-    jobEndMin += dayDiff * 1440;
-  }
+  const window = localWindow(jobStartsDate, jobEndsDate, profileZone);
 
   // Check exceptions first
   const exceptions = await db
@@ -111,23 +92,11 @@ export async function checkInterpreterFit(params: {
     .where(
       and(
         inArray(availabilityExceptions.interpreterId, targetIds),
-        eq(availabilityExceptions.onDate, localStartDateStr)
+        eq(availabilityExceptions.onDate, window.date)
       )
     );
 
-  if (exceptions.length > 0) {
-    const exception = exceptions[0];
-    if (!exception.available) {
-      return { fit: "outside_hours" };
-    }
-    if (exception.startMinute != null && exception.endMinute != null) {
-      if (exception.startMinute <= jobStartMin && jobEndMin <= exception.endMinute) {
-        return { fit: "available" };
-      }
-      return { fit: "outside_hours" };
-    }
-    return { fit: "available" };
-  }
+  if (exceptions.length > 0) return { fit: fitFromException(exceptions[0], window) };
 
   // Check weekly rules in profile timezone
   const rules = await db
@@ -136,30 +105,17 @@ export async function checkInterpreterFit(params: {
     .where(
       and(
         inArray(availabilityRules.interpreterId, targetIds),
-        eq(availabilityRules.weekday, weekday)
+        eq(availabilityRules.weekday, window.weekday)
       )
     );
 
-  // --- Tier 4: Not provided ---
-  if (rules.length === 0) {
-    return { fit: "not_provided" };
-  }
-
-  // --- Tier 5: Outside hours ---
-  const coversJob = rules.some(
-    (r) => r.startMinute <= jobStartMin && jobEndMin <= r.endMinute
-  );
-
-  if (!coversJob) {
-    return { fit: "outside_hours" };
-  }
-
-  // --- Tier 6: Available ---
-  return { fit: "available" };
+  // --- Tiers 4 to 6: not provided, outside hours, available ---
+  return { fit: fitFromRules(rules, window) };
 }
 
 /**
- * Batch fit evaluation for agency staffing cards.
+ * Batch fit evaluation for agency staffing cards: the database ids are answered together (lib/availability/batchFit.ts); anything that
+ * leaves unanswered is checked one person at a time.
  */
 export async function getInterpretersFitForJob(params: {
   interpreterIds: string[];
@@ -171,8 +127,19 @@ export async function getInterpretersFitForJob(params: {
   excludeRequestId?: string;
 }): Promise<Record<string, InterpreterFitStatus>> {
   await requireRole("agency");
+  const together = await bulkInterpreterFits(params.interpreterIds, {
+    startsAt: new Date(params.jobStartsAtUtc),
+    endsAt: new Date(params.jobEndsAtUtc),
+    jobTimeZone: params.jobTimeZone,
+    excludeRequestId: cleanRequestId(params.excludeRequestId),
+  });
   const result: Record<string, InterpreterFitStatus> = {};
   for (const interpreterId of params.interpreterIds) {
+    const known = together.get(interpreterId);
+    if (known) {
+      result[interpreterId] = known;
+      continue;
+    }
     try {
       const { fit } = await checkInterpreterFit({
         interpreterId,
