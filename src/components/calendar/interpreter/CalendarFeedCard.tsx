@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CalendarCheck, Check, Copy } from "lucide-react";
+import { CARD_BUTTON as BUTTON, CARD_OUTLINE as OUTLINE } from "@/components/calendar/interpreter/cardStyles";
 import { useCalendarFeed } from "@/hooks/useCalendarFeed";
 import type { FeedBusy } from "@/hooks/useCalendarFeed";
 import type { FeedDetailLevel } from "@/lib/calendarFeed/events";
@@ -10,9 +11,6 @@ const LEVELS: { value: FeedDetailLevel; label: string; hint: string }[] = [
   { value: "busy", label: "Busy only", hint: 'Every event is titled just "terpDESK job", "Personal job" or "Busy".' },
   { value: "generic", label: "With setting", hint: "A job also names one general setting, such as Medical or Legal. Never a client, place or your own notes." },
 ];
-
-const BUTTON = "min-h-11 rounded-full px-5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] disabled:opacity-50 sm:min-h-10";
-const OUTLINE = `${BUTTON} border border-[var(--banner-edge)] bg-white text-[var(--ink)] hover:bg-[var(--surface)]`;
 
 const syncedText = (iso: string | null): string => {
   if (!iso) return "Not synced yet";

@@ -485,7 +485,7 @@ export default function ConnectedAvailability({
       </div>
 
       {/* Card 1: Usual weekly hours */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-6">
+      <div id="weekly-hours" className="scroll-mt-6 bg-white rounded-2xl border border-gray-200 p-4 sm:p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="font-semibold text-[var(--ink)] text-base">

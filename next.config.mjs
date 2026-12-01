@@ -1,5 +1,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // A share link's address holds its secret: never send it on as a Referer, and keep it out of search engines.
+  async headers() {
+    return [
+      {
+        source: "/open-times/:token*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ];
+  },
   experimental: {
     // Next 14 runs src/instrumentation.ts only with this flag. It installs the HIPAA log scrubber (src/lib/logScrub.ts).
     instrumentationHook: true,

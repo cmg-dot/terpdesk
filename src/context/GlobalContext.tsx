@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo } from "react";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { getMyRosterAgencyIds } from "@/app/actions/getMyAgencies";
 import { requestAgencyConnection } from "@/app/actions/agencyConnections";
@@ -47,6 +48,9 @@ export function GlobalProvider({ children }: { children: ReactNode }) {
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [rosterAgencyIds, setRosterAgencyIds] = useState<string[]>([]);
+  // A shared open-times page is read signed out and uses nothing from this context. It is drawn on the server too, so that a missing
+  // link answers 404: with nothing drawn, "not found" would only be reached after the 200 had been sent.
+  const isSharedPage = usePathname()?.startsWith("/open-times/") ?? false;
   // The signed-in user comes from the NextAuth session (provided by the root layout).
   const { data: session } = useSession();
   const currentUser: DevUser = useMemo(() => {
@@ -102,7 +106,7 @@ export function GlobalProvider({ children }: { children: ReactNode }) {
     return result.success ? { success: true } : { error: result.error };
   };
 
-  if (!isLoaded) return null;
+  if (!isLoaded && !isSharedPage) return null;
 
   return (
     <GlobalContext.Provider value={{

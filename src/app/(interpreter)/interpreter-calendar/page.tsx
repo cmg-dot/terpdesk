@@ -11,6 +11,7 @@ import { CalendarWeekView } from "@/components/calendar/interpreter/CalendarWeek
 import { CalendarNav } from "@/components/calendar/CalendarNav";
 import { CalendarTransition } from "@/components/calendar/CalendarTransition";
 import { CalendarFeedCard } from "@/components/calendar/interpreter/CalendarFeedCard";
+import { ShareLinksCard } from "@/components/calendar/interpreter/ShareLinksCard";
 import ConnectedAvailability from "@/connected/availability";
 import { useInterpreterCalendar } from "@/hooks/useInterpreterCalendar";
 import { formatBadgeDate, rangeKeyFor, weekStartKey } from "@/lib/calendarNav";
@@ -24,6 +25,8 @@ export default function InterpreterCalendarPage() {
   const { nav, safeBaseTimezone: zone, currentTime } = cal;
   const { view, goToDate } = nav;
   const currentDate = nav.date;
+  // Counts saves of the availability below, so the share-links card learns at once that weekly hours exist.
+  const [hoursSaved, setHoursSaved] = React.useState(0);
   const openJob = (id: string) => router.push(`/jobs/${id}`);
   const views = { currentDate, appointments: cal.acceptedAppointments, busyBlocks: cal.busyBlocks, personalJobs: cal.personalJobs, zone, currentTime, onOpenJob: openJob };
 
@@ -92,6 +95,7 @@ export default function InterpreterCalendarPage() {
       </CalendarTransition>
 
       <CalendarFeedCard />
+      <ShareLinksCard refreshKey={hoursSaved} />
 
       {/* Manage availability & Private busy time Section */}
       <div className="mt-12">
@@ -104,7 +108,10 @@ export default function InterpreterCalendarPage() {
           interpreterId={cal.interpreterId}
           currentTimezone={cal.baseTimezone}
           onTimezoneChanged={cal.handleTimezoneChange}
-          onAvailabilityChanged={cal.reloadAvailability}
+          onAvailabilityChanged={() => {
+            void cal.reloadAvailability();
+            setHoursSaved((n) => n + 1);
+          }}
         />
       </div>
     </motion.div>
