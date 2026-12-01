@@ -85,6 +85,37 @@ describe("time already past today", () => {
   it("part of a minute counts as gone", () => assert.equal(free({ date: "2027-03-07", now: "2027-03-07T20:00:30Z" }), "721-1020"));
 });
 
+/** Chile and Cuba change their clocks at midnight, so a day can start at 1 AM, or midnight can come twice. */
+describe("where the clocks change at midnight", () => {
+  const days = (zone: string, now: string, count: number, from: string, to: string) =>
+    summarizeAvailability({ timeZone: zone, rules: everyDay(0, 1440), exceptions: [], busy: [span(from, to)], booked: [] }, new Date(now), count);
+  const shown = (list: DayAvailability[]) => list.map((d) => `${d.date} ${d.free.map((s) => `${s.start}-${s.end}`).join(",") || "none"}`);
+
+  it("Santiago, midnight skipped: busy time overnight is taken from both days", () => {
+    // September 5, 8 PM to September 6, 10 AM local.
+    const list = days("America/Santiago", "2026-09-05T04:00:00Z", 2, "2026-09-06T00:00:00Z", "2026-09-06T13:00:00Z");
+    assert.deepEqual(shown(list), ["2026-09-05 0-1200", "2026-09-06 600-1440"]);
+    assert.deepEqual(list.map((d) => d.label), ["Sat, Sep 5", "Sun, Sep 6"]);
+  });
+  it("Santiago, midnight skipped: the hours already gone today are gone", () => {
+    const list = days("America/Santiago", "2026-09-06T13:00:00Z", 1, "2026-09-01T00:00:00Z", "2026-09-01T01:00:00Z");
+    assert.deepEqual(shown(list), ["2026-09-06 600-1440"]);
+  });
+  it("Havana, midnight skipped: an all-day block takes its own day only", () => {
+    const list = days("America/Havana", "2026-03-07T05:00:00Z", 2, "2026-03-08T05:00:00Z", "2026-03-09T04:00:00Z");
+    assert.deepEqual(shown(list), ["2026-03-07 0-1440", "2026-03-08 none"]);
+  });
+  it("Havana, midnight twice: busy time overnight is taken from both days", () => {
+    // October 31, 10 PM to November 1, 2 AM local.
+    const list = days("America/Havana", "2026-10-31T04:00:00Z", 2, "2026-11-01T02:00:00Z", "2026-11-01T07:00:00Z");
+    assert.deepEqual(shown(list), ["2026-10-31 0-1320", "2026-11-01 120-1440"]);
+  });
+  it("Havana, midnight twice: the first pass of the hour belongs to the new day", () => {
+    const list = days("America/Havana", "2026-10-31T04:00:00Z", 2, "2026-11-01T04:00:00Z", "2026-11-01T04:45:00Z");
+    assert.deepEqual(shown(list), ["2026-10-31 0-1440", "2026-11-01 45-1440"]);
+  });
+});
+
 describe("a commitment with an unreadable time", () => {
   it("is ignored here, as before, and never throws (callers that must hide times check first)", () => {
     for (const bad of [["nonsense", "2027-03-07T18:00:00Z"], ["2027-03-07T17:00:00Z", "nonsense"]] as [string, string][]) {

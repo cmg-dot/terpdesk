@@ -4,7 +4,7 @@ Status: **approved by the owner on 2026-12-01, including all five calls below.**
 
 ## What was built differently from the design below
 
-- A booking with unreadable times hides the page, except when a time that can be read on it is more than 48 hours past (approved with the plan), so one old broken record cannot disable a link for good.
+- A booking with unreadable times hides the page, except when every time that can be read on it is more than 48 hours past (approved with the plan as "a time"; tightened after review, so an upcoming booking with a mistyped past date still hides the page), so one old broken record cannot disable a link for good.
 - With no weekly hours and links already on, the card says they show no open times "apart from dates you have opened separately", because a date opened on its own still shows.
 - The card reads again when availability is saved on the same page, so the weekly-hours message clears at once.
 

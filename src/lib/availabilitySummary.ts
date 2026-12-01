@@ -64,13 +64,21 @@ const offsetMinutes = (at: number, zone: string): number => {
 };
 const wallMinute = (at: number, zone: string): number => Number(formatInTimeZone(at, zone, "H")) * 60 + Number(formatInTimeZone(at, zone, "m"));
 
+/** The first instant showing this local date: midnight, except where the clocks skip it (the day starts later) or show it twice. */
+const startOfDay = (date: string, zone: string): Date => {
+  let at = fromZonedTime(`${date}T00:00:00`, zone).getTime() - 2 * 3_600_000;
+  while (formatInTimeZone(at, zone, "yyyy-MM-dd") < date) at += QUARTER_MS;
+  return new Date(at);
+};
+
 /** Every wall-clock minute [startsAt, endsAt) touches on this local day. Where the hour repeats, a span across the change covers both. */
 const clipToDay = (startsAt: Date, endsAt: Date, dayStart: Date, dayEnd: Date, zone: string): DaySpan | null => {
   const s = Math.max(startsAt.getTime(), dayStart.getTime());
   const e = Math.min(endsAt.getTime(), dayEnd.getTime());
   // Also false for an unreadable time (NaN).
   if (!(e > s)) return null;
-  let start = wallMinute(s, zone);
+  // What starts with the day starts at 0, even where the day's first hour is skipped.
+  let start = s === dayStart.getTime() ? 0 : wallMinute(s, zone);
   let end = wallMinute(e - 1, zone) + 1;
   const before = offsetMinutes(s, zone);
   const repeated = before - offsetMinutes(e - 1, zone);
@@ -99,10 +107,10 @@ export function summarizeAvailability(input: AvailabilityInputs, now: Date, days
     anchor.setUTCDate(anchor.getUTCDate() + i);
     const date = anchor.toISOString().slice(0, 10);
     const weekday = anchor.getUTCDay();
-    const dayStart = fromZonedTime(`${date}T00:00:00`, zone);
+    const dayStart = startOfDay(date, zone);
     const next = new Date(anchor);
     next.setUTCDate(next.getUTCDate() + 1);
-    const dayEnd = fromZonedTime(`${next.toISOString().slice(0, 10)}T00:00:00`, zone);
+    const dayEnd = startOfDay(next.toISOString().slice(0, 10), zone);
 
     const exception = input.exceptions.find((e) => e.onDate === date);
     let windows: DaySpan[];

@@ -110,7 +110,16 @@ describe("when something cannot be read, no day is returned", () => {
       await fails();
     }
   });
-  it("but not one whose readable time is more than 48 hours past", async () => {
+  it("an upcoming booking whose other time is mistyped into the past", async () => {
+    for (const data of [{ startsAt: at(10).toISOString(), endsAt: "2026-01-11T19:00:00Z" }, { startsAt: "2026-01-11T18:00:00Z", endsAt: "2026-01-11T17:00:00Z", note: "both old" }]) {
+      reset();
+      state.rows.availability_rules = [monday];
+      state.rows.offers = [booking(data)];
+      if ("note" in data) assert.equal(hours((await firstDay()).open), "540-1020", "every time old: ignored");
+      else await fails();
+    }
+  });
+  it("but not one whose readable times are all more than 48 hours past", async () => {
     const past = "2027-01-08T10:00:00Z";
     for (const data of [{ startsAt: "soon", endsAt: past }, { startsAt: past, endsAt: "2027-01-08T09:00:00Z" }]) {
       reset();

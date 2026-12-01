@@ -19,7 +19,7 @@ import { getIanaZone, resolveRequestTimes } from "@/utils/timezone";
 
 export const SHARE_WINDOW_DAYS = 28;
 const DAY_MS = 86_400_000;
-/** A booking with an unreadable time is only ignored when a time that can be read on it is at least this far back. */
+/** A booking with an unreadable time is only ignored when every time that can be read on it is at least this far back. */
 const CLEARLY_PAST_MS = 48 * 3_600_000;
 
 export interface OpenDay {
@@ -63,7 +63,9 @@ function bookedWindows(rows: readonly BookingRow[], now: Date): { requestId: str
     // False for an unreadable (NaN) time and for an end that is not after the start.
     if (endsAt.getTime() > startsAt.getTime()) return [{ requestId: row.requestId, startsAt, endsAt }];
     const longAgo = now.getTime() - CLEARLY_PAST_MS;
-    if ([startsAt, endsAt].some((time) => time.getTime() < longAgo)) return [];
+    const readable = [startsAt.getTime(), endsAt.getTime()].filter((time) => !Number.isNaN(time));
+    // One recent or upcoming time means it may still matter (a mistyped year must not open up a booked day).
+    if (readable.length > 0 && readable.every((time) => time < longAgo)) return [];
     throw new Error("a booking's time cannot be worked out");
   });
 }
