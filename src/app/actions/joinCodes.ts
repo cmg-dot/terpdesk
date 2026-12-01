@@ -6,6 +6,7 @@ import { NOT_ALLOWED_MESSAGE, requireRole } from "@/lib/auth/guards";
 import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { readActiveJoinCode, replaceJoinCode, revokeJoinCodes } from "@/lib/joinCodeStore";
 import type { ActiveJoinCode } from "@/lib/joinCodeStore";
+import { checkCustomJoinCode } from "@/lib/joinCodes";
 import { logError } from "@/lib/logError";
 
 /** The agency staff's join code: see which one is active, make a new one (revoking the old), or turn it off. Agency staff only. */
@@ -41,12 +42,15 @@ export async function getJoinCodeStatus(): Promise<JoinCodeStatus> {
   }
 }
 
-export async function createJoinCode(): Promise<CreateJoinCodeResult> {
+/** A new random code, or, when staff typed one, that code (checked here, not only in the browser). The audit row says which, never the code. */
+export async function createJoinCode(customCode?: string): Promise<CreateJoinCodeResult> {
   const session = await staff();
   if (!session) return { success: false, error: NOT_ALLOWED_MESSAGE };
+  const chosen = customCode === undefined ? null : checkCustomJoinCode(customCode);
+  if (chosen && !chosen.ok) return { success: false, error: chosen.error };
   try {
-    const made = await replaceJoinCode(DEFAULT_AGENCY_ID, session.user.id);
-    await writeAuditLog({ userId: session.user.id, userEmail: session.user.email ?? null, action: "join_code_created", details: `agencyId=${DEFAULT_AGENCY_ID}` });
+    const made = await replaceJoinCode(DEFAULT_AGENCY_ID, session.user.id, chosen ?? undefined);
+    await writeAuditLog({ userId: session.user.id, userEmail: session.user.email ?? null, action: "join_code_created", details: `agencyId=${DEFAULT_AGENCY_ID}; kind=${chosen ? "custom" : "random"}` });
     return { success: true, ...made };
   } catch (err) {
     return failure("createJoinCode", err);

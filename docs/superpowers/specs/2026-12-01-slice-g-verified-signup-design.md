@@ -6,6 +6,7 @@ Status: **approved by the owner on 2026-12-01, all six calls. Built; `0019_signu
 - The claim confirmation changes the password only after the profile link is won, inside the same transaction; the first confirmation also drops this browser's session cookie when it belongs to that login.
 - The development stand-in prints only sign-up links; the other two sign-up emails are silent outside production.
 - The read-only owner report is `npm run report:unrostered`.
+- **A join code the agency chooses (added 2026-12-02, owner request).** Besides the random code, staff can type their own (for example `ASLPRO-JOIN`, with no year, so it stays valid), on the Join requests card. It is typed, stored and looked up in one normalization (capitals, spaces and hyphens ignored), must be 8 to 32 letters or numbers, and may not be the old browser code, `password`, number runs and similar. It lasts 365 days instead of 180, because it is meant to be handed out for a long time. It is far easier to guess than a random code, so approval by staff remains the only real gate (security.md 3). The entry box on Agencies no longer shows a random-code pattern. `scripts/seed-join-code.ts` puts the chosen code in place at cutover.
 
 ## Intent
 

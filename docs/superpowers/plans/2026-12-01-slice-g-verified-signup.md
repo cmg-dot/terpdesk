@@ -221,5 +221,5 @@ Transaction in `completeSignup` (hash the password with bcrypt cost 12 before it
 
 1. Apply `0014` to `0019` to production in order (the onboarding step links to My work, which needs `0014`).
 2. Confirm SES can send to any address, `EMAIL_SILENT_MODE` is off, and the host overwrites `x-real-ip` / `x-forwarded-for`.
-3. Tell the agency `north123` stops working, then deploy, then create the first code.
+3. Tell the agency `north123` stops working. Right after the migrations, and before or at the deploy, put the chosen code in place with `npx tsx scripts/seed-join-code.ts postgres ASLPRO-JOIN` (a dry run, then again with `--yes`); running it again changes nothing, and it renews the code in its last 30 days. It refuses to replace a code staff already made unless `--replace` is given. Then deploy. Without it, staff make a code on Interpreters, Join requests.
 4. Legal review of Terms and Privacy before public launch.

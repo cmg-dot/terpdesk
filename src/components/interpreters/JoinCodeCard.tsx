@@ -13,7 +13,8 @@ const day = (iso: string): string => new Date(iso).toLocaleDateString("en-US", {
 export function JoinCodeCard() {
   const [status, setStatus] = useState<JoinCodeStatus | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState<"new" | "off" | null>(null);
+  const [confirming, setConfirming] = useState<"new" | "custom" | "off" | null>(null);
+  const [own, setOwn] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,13 +25,15 @@ export function JoinCodeCard() {
 
   const active = status?.status === "ok" ? status.active : null;
 
-  const make = async () => {
+  /** A random code, or the one staff typed. */
+  const make = async (custom?: string) => {
     setBusy(true);
     setError(null);
     setCopied(false);
-    const result = await createJoinCode().catch(() => ({ success: false as const, error: "Something went wrong. Please try again." }));
+    const result = await createJoinCode(custom).catch(() => ({ success: false as const, error: "Something went wrong. Please try again." }));
     if (result.success) {
       setFresh(result.code);
+      if (custom !== undefined) setOwn("");
       setStatus({ status: "ok", active: { hint: result.hint, expiresAt: result.expiresAt } });
     } else setError(result.error);
     setConfirming(null);
@@ -91,9 +94,9 @@ export function JoinCodeCard() {
         <div className="flex flex-wrap items-center gap-3">
           {confirming ? (
             <>
-              <span className="text-[13px] text-[var(--sage)]">{confirming === "new" ? "The current code will stop working." : "Nobody will be able to join with a code."}</span>
-              <button type="button" onClick={confirming === "new" ? make : off} disabled={busy} className={SOLID}>
-                {confirming === "new" ? "Yes, create a new code" : "Yes, turn it off"}
+              <span className="text-[13px] text-[var(--sage)]">{confirming === "off" ? "Nobody will be able to join with a code." : "The current code will stop working."}</span>
+              <button type="button" onClick={confirming === "off" ? off : () => make(confirming === "custom" ? own : undefined)} disabled={busy} className={SOLID}>
+                {confirming === "new" ? "Yes, create a new code" : confirming === "custom" ? "Yes, use this code" : "Yes, turn it off"}
               </button>
               <button type="button" onClick={() => setConfirming(null)} disabled={busy} className={QUIET}>Keep it</button>
             </>
@@ -104,6 +107,34 @@ export function JoinCodeCard() {
             </>
           )}
         </div>
+      )}
+      {status?.status === "ok" && !confirming && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (active) setConfirming("custom");
+            else void make(own);
+          }}
+          className="space-y-2 border-t border-gray-100 pt-3"
+        >
+          <label htmlFor="join-code-own" className="text-[13px] font-medium text-[var(--ink)]">Or choose your own code</label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="join-code-own"
+              value={own}
+              onChange={(e) => setOwn(e.target.value)}
+              maxLength={40}
+              autoComplete="off"
+              placeholder="A name that is easy to share"
+              aria-describedby="join-code-own-hint"
+              className="h-11 w-full min-w-0 rounded-xl border border-gray-300 bg-white px-3 text-[14px] text-[var(--ink)] sm:h-10 sm:flex-1"
+            />
+            <button type="submit" disabled={busy || own.trim() === ""} className={QUIET}>Use this code</button>
+          </div>
+          <p id="join-code-own-hint" className="text-[12px] text-[var(--sage)]">
+            At least 8 letters or numbers. Capital letters, spaces and hyphens do not matter. Avoid anything easy to guess: whoever enters it still waits for your approval.
+          </p>
+        </form>
       )}
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-[13px] text-red-800">{error}</p>}
     </section>

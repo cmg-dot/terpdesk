@@ -50,8 +50,11 @@ describe("the code itself", () => {
   it("accepts it typed in lower case, spaced or without hyphens", () => {
     for (const typed of ["abcd efgh-jkmn", "ABCDEFGHJKMN", "  abcd-efgh-jkmn  "]) assert.equal(normalizeJoinCode(typed), "ABCDEFGHJKMN", typed);
   });
-  it("refuses the old browser code, wrong lengths and look-alike characters", () => {
-    for (const bad of ["north123", "ABCDEFGHJKM", "ABCDEFGHJKMNP", "ABCDEFGHJKM0", "ABCDEFGHJKMO", "", "   ", null, 42]) assert.equal(normalizeJoinCode(bad), null, String(bad));
+  it("refuses what cannot be a code: too short or long, odd characters, not text", () => {
+    // A code the agency chooses may use any letters and numbers, so look-alike characters are fine; the old browser code simply
+    // matches nothing (it is not stored), and can never be created (customJoinCode.test.ts).
+    for (const bad of ["ABCDEFG", "A".repeat(33), "ABCDEFGHJKM_", "ABCDEFGH!", "", "   ", null, 42]) assert.equal(normalizeJoinCode(bad), null, String(bad));
+    assert.equal(normalizeJoinCode("north123"), "NORTH123");
   });
   it("is hashed as SHA-256", () => {
     assert.equal(hashJoinCode("ABCDEFGHJKMN"), createHash("sha256").update("ABCDEFGHJKMN").digest("hex"));

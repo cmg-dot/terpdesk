@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { agencyJoinCodes } from "@/db/signupSchema";
-import { JOIN_CODE_TTL_DAYS, generateJoinCode, hashJoinCode, normalizeJoinCode } from "@/lib/joinCodes";
+import { CUSTOM_JOIN_CODE_TTL_DAYS, JOIN_CODE_TTL_DAYS, generateJoinCode, hashJoinCode, normalizeJoinCode } from "@/lib/joinCodes";
 
 /**
  * Reads and writes of agency join codes. Plain server code (not a Server Action): the callers check who is asking. At most one code
@@ -26,14 +26,28 @@ export async function readActiveJoinCode(agencyId: string): Promise<ActiveJoinCo
   return row ? { hint: row.hint, expiresAt: row.expiresAt.toISOString() } : null;
 }
 
-/** Makes a new code and returns it. This is the only moment the code exists in readable form. */
-export async function replaceJoinCode(agencyId: string, userId: string): Promise<ActiveJoinCode & { code: string }> {
-  const code = generateJoinCode();
-  const hint = code.slice(-4);
-  const expiresAt = new Date(Date.now() + JOIN_CODE_TTL_DAYS * 86_400_000);
+/** A code staff chose: the form they are shown, and the form that is stored (see checkCustomJoinCode). */
+export interface ChosenCode {
+  display: string;
+  normalized: string;
+}
+
+/**
+ * Makes a new code (a random one, or the one staff chose) and returns it. This is the only moment the code exists in readable form.
+ * The same chosen code can be made again, to renew it or to turn it back on: its old row, revoked or run out, is reused.
+ */
+export async function replaceJoinCode(agencyId: string, userId: string, chosen?: ChosenCode): Promise<ActiveJoinCode & { code: string }> {
+  const code = chosen?.display ?? generateJoinCode();
+  const normalized = chosen?.normalized ?? (normalizeJoinCode(code) as string);
+  const hint = normalized.slice(-4);
+  const expiresAt = new Date(Date.now() + (chosen ? CUSTOM_JOIN_CODE_TTL_DAYS : JOIN_CODE_TTL_DAYS) * 86_400_000);
+  const row = { agencyId, codeHash: hashJoinCode(normalized), codeHint: hint, createdByUserId: userId, expiresAt };
   await db.transaction(async (tx) => {
     await tx.update(agencyJoinCodes).set({ revokedAt: new Date() }).where(unrevoked(agencyId));
-    await tx.insert(agencyJoinCodes).values({ agencyId, codeHash: hashJoinCode(normalizeJoinCode(code) as string), codeHint: hint, createdByUserId: userId, expiresAt });
+    await tx
+      .insert(agencyJoinCodes)
+      .values(row)
+      .onConflictDoUpdate({ target: agencyJoinCodes.codeHash, set: { agencyId, codeHint: hint, createdByUserId: userId, createdAt: new Date(), expiresAt, revokedAt: null } });
   });
   return { code, hint, expiresAt: expiresAt.toISOString() };
 }
