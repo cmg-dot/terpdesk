@@ -22,9 +22,9 @@ describe("scripts/cutover-0014-0020.mjs", () => {
     assert.ok(existsSync(RUNNER));
     assert.equal(existsSync(join(root, "scripts", "cutover-0014-0019.mjs")), false);
   });
-  const migrations = readdirSync(MIGRATIONS).filter((f) => /^00(1[4-9]|2\d)_.*\.sql$/.test(f)).sort();
+  const migrations = readdirSync(MIGRATIONS).filter((f) => /^00(1[4-9]|20)_.*\.sql$/.test(f)).sort();
 
-  it("applies every migration from 0014 on, in order, and nothing else", () => {
+  it("applies every migration from 0014 to 0020, in order, and nothing else (0021 on has scripts/apply-migration.mjs)", () => {
     assert.deepEqual(listed(read(RUNNER), "FILES"), migrations.map((f) => f.replace(/\.sql$/, "")));
     assert.equal(migrations.length, 7);
     assert.ok(migrations.some((f) => f.startsWith("0020_")));
