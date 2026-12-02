@@ -2,6 +2,7 @@ import { closedJobKind } from "@/lib/closedJob";
 import { matchesClientRequest } from "@/lib/clientRequestMatch";
 import { positionOfOffer, readPositions } from "@/lib/positions";
 import { isStateJobRequest } from "@/lib/stateJob";
+import { isTravelTimeEligible } from "@/lib/travelEligibility";
 import { formatDob } from "@/lib/validation/billingFields";
 import { requestReference } from "@/utils/statusEngine";
 import { resolveJobZone, resolveRequestTimes } from "@/utils/timezone";
@@ -176,6 +177,7 @@ export function jobFacts(req: RawRequest, offers: readonly RawOffer[], sheets: r
     timeZone: zone,
     category,
     inPerson,
+    travelEligible: isTravelTimeEligible({ data }),
     placeLabel: inPerson ? addressCity(addressTexts[0] || addressTexts[1]) || "In person" : "Virtual",
     kingCounty: typeof override === "boolean" ? { value: override, source: "staff", matched: detected.matched } : { value: detected.kingCounty, source: "auto", matched: detected.matched },
     ...outcome,

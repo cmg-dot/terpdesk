@@ -82,9 +82,10 @@ export async function submitTimesheet(input: SubmitTimesheetInput): Promise<Subm
   let travelEnd: Date | null = null;
 
   if (appointment.isOdhh) {
-    // ODHH: travel is reported instead of an unpaid break. Both or neither.
-    const ts = parsed.data.travelStartsAt || null;
-    const te = parsed.data.travelEndsAt || null;
+    // ODHH: travel is reported instead of an unpaid break. Both or neither. Only an in-person or hybrid job allows it: on a virtual job a
+    // posted window is dropped, whatever the browser sent (lib/travelEligibility.ts).
+    const ts = appointment.travelEligible ? parsed.data.travelStartsAt || null : null;
+    const te = appointment.travelEligible ? parsed.data.travelEndsAt || null : null;
     if (Boolean(ts) !== Boolean(te)) {
       return { success: false, error: "Enter both travel start and travel end, or leave both empty." };
     }

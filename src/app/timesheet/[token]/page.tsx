@@ -84,6 +84,7 @@ export default async function TimesheetPage({ params }: PageProps) {
         defaultEnd={appointment.defaultEnd}
         timeZoneLabel={zone.replace(/_/g, " ")}
         isOdhh={appointment.isOdhh}
+        travelEligible={appointment.travelEligible}
         odhhPortalUrl={appointment.odhhPortalUrl}
         onsiteSignatureRequired={appointment.onsiteSignatureRequired}
       />

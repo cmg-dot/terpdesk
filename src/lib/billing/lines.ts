@@ -72,6 +72,9 @@ const mileageLine = (miles: number, rateCents: number): LineItem => ({
   amountCents: unitsAmount(miles, rateCents),
 });
 
+/** Not blocking: staff approved the minutes, so they are paid; the warning asks for a second look because only ODHH in-person or hybrid jobs allow travel time. */
+const NO_TRAVEL_WARNING = "This job does not allow travel time (only ODHH in-person or hybrid jobs do). Check the approved travel before paying.";
+
 const AWAITING: Record<PositionFacts["hoursState"], string> = {
   approved: "",
   awaiting_review: "Hours are awaiting review in Hours review.",
@@ -103,6 +106,7 @@ export function positionLedger(job: JobFacts, position: PositionFacts, settings:
     endMinute: settings.eveningEndMinute,
     rateSet: position.rates.eveningCents !== null,
   });
+  if (!job.travelEligible && travel.dayMinutes + travel.eveningMinutes > 0) warnings.push(NO_TRAVEL_WARNING);
   const miles = completed ? Math.max(0, position.approvedMiles) : 0;
 
   const pay: LineItem[] = [];

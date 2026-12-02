@@ -51,11 +51,14 @@ describe("one shell for all three magic-link screens", () => {
     assert.ok(/\.btn:focus-visible \{[^}]*outline: 3px/.test(css), "a visible keyboard focus ring");
     assert.ok(/\.btn-secondary \{[^}]*border: 2px solid #0B3B32/.test(css));
   });
-  it("the accept gate uses the same shell and the primary button, and still asks the travel question", async () => {
+  it("the accept gate uses the same shell and the primary button; the travel question is only for an ODHH in-person job (see tests/travel)", async () => {
+    const inPerson = { ...row, data: { ...row.data, details: { ...row.data.details, format: "In person" } } };
+    const asks = await renderOfferConfirmPage({ token: "t.o.k", action: "accept", summary: { ...summarizeJob(inPerson), offerPlace: offerPlaceOf(inPerson) }, expiresAt: new Date("2026-11-25T17:00:00Z") }).text();
+    assert.ok(asks.includes("Do you need travel time?"));
     const html = await gate("accept");
+    assert.ok(!html.includes("Do you need travel time?"), "this row is a virtual job");
     assert.ok(html.includes('<h1 class="title">Accept this job offer?</h1>'));
     assert.ok(/class="btn btn-primary">Yes, accept this job<\/button>/.test(html));
-    assert.ok(html.includes("Do you need travel time?"));
   });
   it("the page is mobile-ready and kept out of search", async () => {
     const html = await receipt("expired");

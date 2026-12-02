@@ -91,6 +91,8 @@ export interface JobFacts {
   timeZone: string;
   category: BillingCategory;
   inPerson: boolean;
+  /** The job allows travel time (ODHH in person or hybrid: lib/travelEligibility.ts). Travel on any other job still pays when staff approve it, with a warning. */
+  travelEligible: boolean;
   /** City (or "Virtual"): the only place detail payroll shows. */
   placeLabel: string;
   kingCounty: { value: boolean; source: "auto" | "staff"; matched: string | null };

@@ -98,10 +98,10 @@ export function useInterpreterHome() {
   const [actingOfferId, setActingOfferId] = React.useState<string | null>(null);
 
   // Accept first asks "Do you need travel time?" (AcceptOfferDialog); the offer is accepted with the answers.
-  const [acceptingOffer, setAcceptingOffer] = React.useState<{ id: string; title: string } | null>(null);
+  const [acceptingOffer, setAcceptingOffer] = React.useState<{ id: string; title: string; askTravel: boolean } | null>(null);
   const handleAcceptOffer = (offer: HomeOffer) => {
     setAcceptError(null);
-    setAcceptingOffer({ id: String(offer.id), title: String(offer.title || "this job") });
+    setAcceptingOffer({ id: String(offer.id), title: String(offer.title || "this job"), askTravel: offer.travelEligible === true });
   };
   // Decline (after the card's own "Decline this offer?" confirmation): declineOffer tells the agency and closes the offer; the card
   // then leaves the list. A refusal (expired, withdrawn) rejects, the card shows it, and the list is reloaded to match the database.

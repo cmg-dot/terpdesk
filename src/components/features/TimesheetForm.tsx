@@ -17,6 +17,7 @@ interface TimesheetFormProps {
   defaultEnd: string;
   timeZoneLabel: string;
   isOdhh: boolean;
+  travelEligible: boolean;
   odhhPortalUrl: string | null;
   /** The job needs the on-site contact's printed name and signature too (the server checks this again on submit). */
   onsiteSignatureRequired: boolean;
@@ -39,6 +40,7 @@ export const TimesheetForm = ({
   defaultEnd,
   timeZoneLabel,
   isOdhh,
+  travelEligible,
   odhhPortalUrl,
   onsiteSignatureRequired,
 }: TimesheetFormProps) => {
@@ -100,8 +102,7 @@ export const TimesheetForm = ({
         ...(onsiteSignatureRequired ? { onsiteSignoff: onsiteSignoff.input } : {}),
         ...(isOdhh
           ? {
-              travelStartsAt: travelStart,
-              travelEndsAt: travelEnd,
+              ...(travelEligible ? { travelStartsAt: travelStart, travelEndsAt: travelEnd } : {}),
               serviceCompleted: serviceCompleted !== "no",
               cancellationReason: serviceCompleted === "no" ? cancellationReason : undefined,
             }
@@ -135,6 +136,7 @@ export const TimesheetForm = ({
         isFutureAppointment={false}
         isSubmitting={isPending}
         isOdhh={isOdhh}
+        travelEligible={travelEligible}
         timeZoneLabel={timeZoneLabel}
         odhhPortalUrl={odhhPortalUrl ?? ""}
         actualStart={start}

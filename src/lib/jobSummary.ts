@@ -3,6 +3,7 @@ import { formatInTimeZone } from "date-fns-tz";
 import { formatHoursMinutes } from "@/lib/durationFormat";
 import { genericSetting } from "@/lib/genericSetting";
 import { hasPhysicalPlace } from "@/lib/jobPlace";
+import { isTravelTimeEligible } from "@/lib/travelEligibility";
 import { readInterpreterNotes } from "@/lib/interpreterNotes";
 import type { InterpreterNotes } from "@/lib/interpreterNotes";
 import { formatReference, interpreterReference, srnOf } from "@/utils/statusEngine";
@@ -50,6 +51,8 @@ export interface JobSummary {
   program: string;
   /** IANA zone the times above are shown in (not rendered in emails). */
   timeZone: string;
+  /** Whether accepting asks "Do you need travel time?": ODHH in person or hybrid only (lib/travelEligibility.ts). A yes/no, so safe for an email's data. */
+  travelEligible: boolean;
 }
 
 export interface JobDetails extends JobSummary {
@@ -121,6 +124,7 @@ export function summarizeJob(request: JobRequestRow, positionNumber?: number): J
     // Mapped to a fixed label so a free-text program value can never leak client detail into an email.
     program: /odhh/i.test(rawProgram) ? "WA ODHH" : /apple/i.test(rawProgram) ? "WA Apple Health" : "Agency (general)",
     timeZone: zone,
+    travelEligible: isTravelTimeEligible(request),
   };
 }
 

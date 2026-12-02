@@ -33,6 +33,8 @@ export interface Job {
   serviceRecordState?: 'not_started' | 'submitted' | 'approved';
   program?: string;
   isStateJob?: boolean;
+  /** Travel time may be asked for and logged on this job (ODHH in person or hybrid; decided on the server, lib/travelEligibility.ts). */
+  travelEligible?: boolean;
   /** The job needs the on-site contact's printed name and signature when hours are submitted (never for a state job). */
   onsiteSignatureRequired?: boolean;
   timeZone?: string;
@@ -115,6 +117,7 @@ export function InterpreterJobsProvider({ children }: { children: ReactNode }) {
           offerExpiresAt: o.offerExpiresAt,
           program: o.program,
           isStateJob: (o as any).isStateJob === true,
+          travelEligible: (o as any).travelEligible === true,
           onsiteSignatureRequired: (o as any).onsiteSignatureRequired === true,
           timeZone: o.timeZone,
           hoursSubmission: (o as any).hoursSubmission,

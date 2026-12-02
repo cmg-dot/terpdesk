@@ -31,6 +31,8 @@ export function CancellationFormPanel({ job }: { job: Job }) {
   const zone = getIanaZone(typeof job.details?.timeZone === "string" ? job.details.timeZone : job.timeZone);
   const { startsAt, endsAt } = resolveRequestTimes(job);
   const local = (iso: string): string => (iso ? formatInTimeZone(iso, zone, LOCAL) : "");
+  // Travel is asked only on a job that allows it (ODHH in person or hybrid: lib/travelEligibility.ts); the server drops it otherwise.
+  const travelEligible = job.travelEligible === true;
 
   const [editing, setEditing] = useState(!filed);
   const [travelStart, setTravelStart] = useState(local(filed?.travelStart ?? ""));
@@ -47,8 +49,8 @@ export function CancellationFormPanel({ job }: { job: Job }) {
     startTransition(async () => {
       try {
         await submitInterpreterHours(job.requestId, startsAt, endsAt, 0, {
-          travelStartTime: travelStart ? fromZonedTime(travelStart, zone).toISOString() : null,
-          travelEndTime: travelEnd ? fromZonedTime(travelEnd, zone).toISOString() : null,
+          travelStartTime: travelEligible && travelStart ? fromZonedTime(travelStart, zone).toISOString() : null,
+          travelEndTime: travelEligible && travelEnd ? fromZonedTime(travelEnd, zone).toISOString() : null,
           cancellationReason: reason.trim(),
           note,
           version: filed ? filed.version + 1 : 1,
@@ -92,6 +94,7 @@ export function CancellationFormPanel({ job }: { job: Job }) {
         isFutureAppointment={false}
         isSubmitting={pending}
         isOdhh={false}
+        travelEligible={travelEligible}
         timeZoneLabel={String(zone).replace(/_/g, " ")}
         odhhPortalUrl=""
         actualStart={local(startsAt)}

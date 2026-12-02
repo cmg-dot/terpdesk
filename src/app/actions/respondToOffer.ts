@@ -17,6 +17,7 @@ import { staffingFacts, statusAfterBooking, statusAfterDecline } from "@/lib/sta
 import { logActivity } from "@/lib/requestActivity";
 import { offerAnswerColumns, parseAcceptAnswers } from "@/lib/acceptAnswers";
 import type { AcceptAnswersInput } from "@/lib/acceptAnswers";
+import { isTravelTimeEligible } from "@/lib/travelEligibility";
 
 type OfferRecord = typeof offers.$inferSelect;
 
@@ -34,10 +35,6 @@ export async function respondToOffer(
 ): Promise<RespondToOfferResult> {
   const { interpreterId: sessionInterpreterId } = await requireInterpreter();
   const normResponse = (response === 'accept' || response === 'accepted') ? 'accepted' : 'declined';
-  // Checked before anything is read or written: an accept without a travel-time answer changes nothing.
-  const answers = normResponse === 'accepted' ? parseAcceptAnswers(answersInput) : null;
-  if (answers && !answers.ok) return { success: false, error: answers.error };
-
   // 1. Fetch offer
   const [offer] = await db.select().from(offers).where(eq(offers.id, offerId));
   if (!offer) {
@@ -50,6 +47,11 @@ export async function respondToOffer(
   if (!parentReq) {
     return { success: false, error: "The request for this offer no longer exists." };
   }
+
+  // Checked before anything is written: an accept that needs a travel-time answer and has none changes nothing. Only an ODHH in-person or
+  // hybrid job asks (lib/travelEligibility.ts); on any other job the travel fields are ignored and the answer is saved as "not asked".
+  const answers = normResponse === 'accepted' ? parseAcceptAnswers(answersInput, { askTravel: isTravelTimeEligible(parentReq) }) : null;
+  if (answers && !answers.ok) return { success: false, error: answers.error };
 
   const { endsAt } = resolveRequestTimes(parentReq);
   const endsAtDate = new Date(endsAt);

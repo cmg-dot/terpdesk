@@ -23,6 +23,8 @@ interface InterpreterSubmitFormProps {
   isFutureAppointment: boolean;
   isSubmitting: boolean;
   isOdhh: boolean;
+  /** Travel start and end are asked only on an ODHH in-person or hybrid job (lib/travelEligibility.ts, decided on the server). */
+  travelEligible: boolean;
   timeZoneLabel: string;
   odhhPortalUrl: string;
 
@@ -35,7 +37,7 @@ interface InterpreterSubmitFormProps {
   breakMinutes: string;
   onBreakMinutesChange: (value: string) => void;
 
-  /** ODHH jobs only (and every job in cancellation mode). */
+  /** Only when `travelEligible`. */
   travelStart: string;
   travelEnd: string;
   onTravelStartChange: (value: string) => void;
@@ -119,19 +121,23 @@ export const InterpreterSubmitForm = (p: InterpreterSubmitFormProps) => {
 
       {showTravel ? (
         <>
-          <div className={twoCol}>
-            <div>
-              <label className={label}>Travel start</label>
-              <input type="datetime-local" disabled={locked} value={p.travelStart} onChange={(e) => p.onTravelStartChange(e.target.value)} aria-invalid={Boolean(errs.travelStart)} className={`${input} ${errs.travelStart ? invalid : ""}`} />
-          {fieldError(errs.travelStart)}
+          {p.travelEligible && (
+            <>
+            <div className={twoCol}>
+              <div>
+                <label className={label}>Travel start</label>
+                <input type="datetime-local" disabled={locked} value={p.travelStart} onChange={(e) => p.onTravelStartChange(e.target.value)} aria-invalid={Boolean(errs.travelStart)} className={`${input} ${errs.travelStart ? invalid : ""}`} />
+            {fieldError(errs.travelStart)}
+              </div>
+              <div>
+                <label className={label}>Travel end</label>
+                <input type="datetime-local" disabled={locked} value={p.travelEnd} onChange={(e) => p.onTravelEndChange(e.target.value)} aria-invalid={Boolean(errs.travelEnd)} className={`${input} ${errs.travelEnd ? invalid : ""}`} />
+            {fieldError(errs.travelEnd)}
+              </div>
             </div>
-            <div>
-              <label className={label}>Travel end</label>
-              <input type="datetime-local" disabled={locked} value={p.travelEnd} onChange={(e) => p.onTravelEndChange(e.target.value)} aria-invalid={Boolean(errs.travelEnd)} className={`${input} ${errs.travelEnd ? invalid : ""}`} />
-          {fieldError(errs.travelEnd)}
-            </div>
-          </div>
-          {cancellation && <p className="-mt-3 mb-6 text-[12px] text-[var(--sage)]">Only if you had already started travelling when the appointment was cancelled. Leave both empty if not.</p>}
+            {cancellation && <p className="-mt-3 mb-6 text-[12px] text-[var(--sage)]">Only if you had already started travelling when the appointment was cancelled. Leave both empty if not.</p>}
+            </>
+          )}
 
           {cancellation ? (
             <div className="mb-6">

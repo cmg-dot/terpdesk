@@ -380,6 +380,7 @@ function BookedServiceTime({ job }: { job: any }) {
   const onsiteSignoff = useOnsiteSignoff();
 
   const isOdhh = job.program === 'wa_odhh' || job.program === 'WA ODHH' || (job as any).data?.intake?.program === 'WA ODHH' || (job as any).data?.intake?.program === 'wa_odhh';
+  const travelEligible = (job as any).travelEligible === true;
   const [travelStart, setTravelStart] = useState(() => toLocalInput(job.startsAt));
   const [travelEnd, setTravelEnd] = useState(() => toLocalInput(job.endsAt));
   const [serviceCompleted, setServiceCompleted] = useState<string>("yes");
@@ -551,8 +552,9 @@ function BookedServiceTime({ job }: { job: any }) {
 
     const startIso = getIsoString(actualStart || job.startsAt) || job.startsAt;
     const endIso = getIsoString(actualEnd || job.endsAt) || job.endsAt;
-    const travelStartIso = isOdhh ? (getIsoString(travelStart || job.startsAt) || job.startsAt) : null;
-    const travelEndIso = isOdhh ? (getIsoString(travelEnd || job.endsAt) || job.endsAt) : null;
+    // Travel time is only asked on an ODHH in-person or hybrid job (lib/travelEligibility.ts); the server drops it for any other.
+    const travelStartIso = travelEligible ? (getIsoString(travelStart || job.startsAt) || job.startsAt) : null;
+    const travelEndIso = travelEligible ? (getIsoString(travelEnd || job.endsAt) || job.endsAt) : null;
 
     const currentHistory = Array.isArray(serviceRecord?.history) && serviceRecord.history.length > 0
       ? serviceRecord.history
@@ -777,6 +779,7 @@ function BookedServiceTime({ job }: { job: any }) {
                isFutureAppointment={isFutureAppointment}
                isSubmitting={isSubmitting}
                isOdhh={isOdhh}
+               travelEligible={travelEligible}
                timeZoneLabel={String((job as any).details?.timeZone || job.timeZone || "the appointment time zone")}
                odhhPortalUrl={ODHH_VERIFICATION_FORM_URL}
                actualStart={actualStart}
@@ -1361,6 +1364,7 @@ export default function JobDetailPage() {
         {askingToAccept && job.status === 'pending' && (
           <AcceptOfferDialog
             title={job.title || "this job"}
+            askTravel={job.travelEligible === true}
             pending={actingAction === 'accept'}
             error={actionError}
             onCancel={() => { setAskingToAccept(false); setActionError(null); }}

@@ -19,7 +19,7 @@ import { resolveOfferLinkState } from "@/lib/offerLinkState";
 import { offerCardTitle } from "@/lib/offerPlace";
 import { offerAnswerColumns } from "@/lib/acceptAnswers";
 import type { AcceptAnswers } from "@/lib/acceptAnswers";
-import { confirmPageWithProblem, readAcceptAnswers } from "@/lib/offerLinkAnswers";
+import { confirmPageWithProblem, readAcceptAnswers, travelAskedFor } from "@/lib/offerLinkAnswers";
 import { isActivePosition, positionIdOf, positionLabel, positionOfOffer as positionOfOfferIn, positionRole, readPositions } from "@/lib/positions";
 import { assignmentFields, assignedInterpreterIdAt, clearedAssignmentFields, rebuildSlots, staffingFacts, statusAfterBooking, statusAfterDecline } from "@/lib/staffing";
 
@@ -683,8 +683,9 @@ export async function POST(request: NextRequest) {
     return expiredLinkCard();
   }
   if (action !== "accept") return processResponse(token, action, null);
-  // Accepting needs the travel-time answer: a missing or bad one changes nothing, and the confirm page comes back with the problem.
-  const answers = readAcceptAnswers(form);
+  // Accepting on an ODHH in-person or hybrid job needs the travel-time answer: a missing or bad one changes nothing, and the confirm page comes
+  // back with the problem. On any other job the travel fields are ignored.
+  const answers = readAcceptAnswers(form, await travelAskedFor(token));
   if (!answers.ok) return (token ? await confirmPageWithProblem(token, answers.error) : null) ?? expiredLinkCard();
   return processResponse(token, action, answers.answers);
 }

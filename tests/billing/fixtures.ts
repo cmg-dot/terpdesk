@@ -37,6 +37,7 @@ export const job = (overrides: Partial<JobFacts> = {}): JobFacts => ({
   timeZone: "America/Los_Angeles",
   category: "state",
   inPerson: false,
+  travelEligible: true,
   placeLabel: "Virtual",
   kingCounty: { value: false, source: "auto", matched: null },
   outcome: "completed",

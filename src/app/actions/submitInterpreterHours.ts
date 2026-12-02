@@ -11,6 +11,7 @@ import { revalidatePath } from "next/cache";
 import { resolveRequestTimes } from "@/utils/timezone";
 import { z } from "zod";
 import { isStateJobRequest } from "@/lib/stateJob";
+import { isTravelTimeEligible, withoutIneligibleTravel } from "@/lib/travelEligibility";
 import { legacyPosition1Hours } from "@/utils/hoursState";
 import { MAX_TOTAL_MILES, countLegs, sumCountedMiles, travelLegsSchema } from "@/lib/timesheetSchemas";
 import type { TravelLeg } from "@/lib/timesheetSchemas";
@@ -80,6 +81,8 @@ export async function submitInterpreterHours(
     .where(eq(requests.id, requestId))
     .limit(1);
   if (jobRow && isStateJobRequest(jobRow)) throw new Error("Cannot submit internal timesheets for State Jobs.");
+  // Travel time is recorded only on a job that allows it (ODHH in person or hybrid): a window posted for any other job is dropped.
+  extra = withoutIneligibleTravel(extra, jobRow ? isTravelTimeEligible(jobRow) : false);
 
   // Whether the job needs the facility contact's sign-off is decided here from the job, never from the browser. The picture is
   // stored first; if the submission then fails, the unused object is removed again below.

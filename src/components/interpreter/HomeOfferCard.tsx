@@ -21,6 +21,8 @@ export type HomeOffer = DatedJob &
     offerNotes?: string;
     offerNotesRemoved?: boolean;
     offerExpiresAt?: string | null;
+    /** Whether accepting asks "Do you need travel time?" (ODHH in person or hybrid only). */
+    travelEligible?: boolean;
   };
 
 interface Props {

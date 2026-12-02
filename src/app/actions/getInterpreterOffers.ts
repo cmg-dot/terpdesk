@@ -8,6 +8,7 @@ import { requests, offers, interpreters } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { resolveRequestTimes } from "@/utils/timezone";
 import { isStateJobRequest } from "@/lib/stateJob";
+import { isTravelTimeEligible } from "@/lib/travelEligibility";
 import { interpreterJobView } from "@/lib/interpreterJobData";
 import { latestSheetsByRequest, resolveOwnHours } from "@/lib/ownHours";
 import { DEFAULT_AGENCY_NAME } from "@/lib/agency";
@@ -145,6 +146,8 @@ export async function fetchInterpreterOffers(_interpreterEmail?: string) {
       interpreterId: row.offer.interpreterId,
       program: textOf(asLoose(rowData.intake).program) || "General",
       isStateJob: isStateJobRequest(row.request),
+      // Whether the accept dialog and the hours forms may ask about travel time: ODHH in person or hybrid only (lib/travelEligibility.ts).
+      travelEligible: isTravelTimeEligible(row.request),
       // Whether the form must collect the on-site contact's sign-off (always false for a state job); the server checks it again on submit.
       onsiteSignatureRequired: isOnsiteSignatureRequired(row.request),
       timeZone: textOf(details.timeZone) || "America/Los_Angeles",

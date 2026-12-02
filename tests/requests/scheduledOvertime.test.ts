@@ -125,7 +125,7 @@ describe("Phase 32.3: the interpreter's hours form", () => {
   const form = async (over: { workedMinutes?: number; note?: string }) => {
     const { InterpreterSubmitForm } = await import("@/components/features/InterpreterSubmitForm");
     return renderToStaticMarkup(React.createElement(InterpreterSubmitForm, {
-      isFutureAppointment: false, isSubmitting: false, isOdhh: false, timeZoneLabel: "Pacific Time", odhhPortalUrl: "",
+      isFutureAppointment: false, isSubmitting: false, isOdhh: false, travelEligible: false, timeZoneLabel: "Pacific Time", odhhPortalUrl: "",
       actualStart: "2026-11-24T08:00", actualEnd: "2026-11-24T16:00", onActualStartChange: noop, onActualEndChange: noop,
       breakMinutes: "0", onBreakMinutesChange: noop, travelStart: "", travelEnd: "", onTravelStartChange: noop, onTravelEndChange: noop,
       serviceCompleted: "yes", onServiceCompletedChange: noop, serviceTimeHours: "8 hr 0 min", scheduledMinutes: 240,

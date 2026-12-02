@@ -11,6 +11,8 @@ interface Props {
   pending: boolean;
   /** The server's refusal, if the last try failed. */
   error: string | null;
+  /** Whether to ask "Do you need travel time?": only an ODHH in-person or hybrid job does (lib/travelEligibility.ts, decided on the server). */
+  askTravel: boolean;
   onCancel: () => void;
   onConfirm: (answers: AcceptAnswersInput) => void;
 }
@@ -18,10 +20,10 @@ interface Props {
 const INPUT = "w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-[var(--ink)] outline-none focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.2)]";
 
 /**
- * Asked before an offer is accepted in the app: "Do you need travel time?" (required; hours and minutes when yes) and an optional
- * partial-availability note. The same questions are on the email link's confirm page; the server checks the answers either way.
+ * Asked before an offer is accepted in the app: "Do you need travel time?" (ODHH in-person or hybrid jobs only; required, with hours and
+ * minutes when yes) and an optional partial-availability note. The same questions are on the email link's confirm page; the server checks the answers either way.
  */
-export function AcceptOfferDialog({ title, pending, error, onCancel, onConfirm }: Props) {
+export function AcceptOfferDialog({ title, pending, error, askTravel, onCancel, onConfirm }: Props) {
   const [travel, setTravel] = useState<"" | "yes" | "no">("");
   const [hours, setHours] = useState("");
   const [minutes, setMinutes] = useState("");
@@ -30,8 +32,10 @@ export function AcceptOfferDialog({ title, pending, error, onCancel, onConfirm }
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const answers: AcceptAnswersInput = { travel: travel || undefined, travelHours: hours, travelMinutes: minutes, availabilityNote: note };
-    const check = parseAcceptAnswers(answers);
+    const answers: AcceptAnswersInput = askTravel
+      ? { travel: travel || undefined, travelHours: hours, travelMinutes: minutes, availabilityNote: note }
+      : { availabilityNote: note };
+    const check = parseAcceptAnswers(answers, { askTravel });
     if (!check.ok) return setProblem(check.error);
     setProblem(null);
     onConfirm(answers);
@@ -43,7 +47,7 @@ export function AcceptOfferDialog({ title, pending, error, onCancel, onConfirm }
       <form onSubmit={submit} className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl">
         <h2 id="accept-offer-title" className="text-lg font-semibold text-[var(--ink)]">Accept {title}?</h2>
 
-        <fieldset className="space-y-2">
+        {askTravel && <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-[var(--ink)]">Do you need travel time?</legend>
           <div className="flex gap-2">
             {(["yes", "no"] as const).map((value) => (
@@ -63,7 +67,7 @@ export function AcceptOfferDialog({ title, pending, error, onCancel, onConfirm }
               </label>
             </div>
           )}
-        </fieldset>
+        </fieldset>}
 
         <label className="block text-sm font-medium text-[var(--ink)]">
           Availability note <span className="font-normal text-[var(--sage)]">(optional)</span>

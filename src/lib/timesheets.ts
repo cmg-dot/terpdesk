@@ -5,6 +5,7 @@ import { getIanaZone, resolveRequestTimes, utcToWallClock } from '@/utils/timezo
 import { hashToken, TOKEN_PATTERN } from '@/lib/timesheetToken';
 import { ODHH_VERIFICATION_FORM_URL } from '@/lib/odhhPortal';
 import { isStateJobRequest } from '@/lib/stateJob';
+import { isTravelTimeEligible } from '@/lib/travelEligibility';
 import { isOnsiteSignatureRequired } from '@/lib/onsiteSignature';
 
 export interface TimesheetAppointment {
@@ -20,6 +21,8 @@ export interface TimesheetAppointment {
   format: string;
   location: string | null;
   isOdhh: boolean;
+  /** Travel start and end are asked and accepted only on an ODHH in-person or hybrid job (lib/travelEligibility.ts). */
+  travelEligible: boolean;
   /** Link-out to the state ODHH portal; only set for ODHH assignments. */
   odhhPortalUrl: string | null;
   /** The job needs the on-site contact's printed name and signature next to the interpreter's (decided from the job, see onsiteSignature.ts). */
@@ -85,6 +88,7 @@ export async function getPendingTimesheetByToken(token: string): Promise<Timeshe
     format: asText(details.format) ?? asText(data.format) ?? 'In person',
     location: asText(details.location) ?? asText(details.address) ?? asText(data.location),
     isOdhh,
+    travelEligible: isTravelTimeEligible(row),
     odhhPortalUrl: isOdhh ? ODHH_VERIFICATION_FORM_URL : null,
     onsiteSignatureRequired: isOnsiteSignatureRequired(row),
   };

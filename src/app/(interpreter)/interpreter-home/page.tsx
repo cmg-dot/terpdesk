@@ -58,6 +58,7 @@ export default function InterpreterHomePage() {
       {acceptingOffer && (
         <AcceptOfferDialog
           title={acceptingOffer.title}
+          askTravel={acceptingOffer.askTravel}
           pending={home.isPending && home.actingOfferId === acceptingOffer.id}
           error={acceptError}
           onCancel={() => { home.setAcceptingOffer(null); setAcceptError(null); }}
