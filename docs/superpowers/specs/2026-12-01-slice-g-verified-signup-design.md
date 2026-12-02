@@ -8,6 +8,8 @@ Status: **approved by the owner on 2026-12-01, all six calls. Built; `0019_signu
 - The read-only owner report is `npm run report:unrostered`.
 - **A join code the agency chooses (added 2026-12-02, owner request).** Besides the random code, staff can type their own (a short brand name with no year, so it stays valid), on the Join requests card. It is typed, stored and looked up in one normalization (capitals, spaces and hyphens ignored), must be 8 to 32 letters or numbers, and may not be the old browser code, `password`, number runs and similar. It lasts 365 days instead of 180, because it is meant to be handed out for a long time. It is far easier to guess than a random code, so approval by staff remains the only real gate (security.md 3). The entry box on Agencies no longer shows a random-code pattern. `scripts/seed-join-code.ts` puts the chosen code in place at cutover.
 
+- **Silent Mode and account mail (2026-12-02).** Production runs with `EMAIL_SILENT_MODE=true`, which also stopped sign-up and password reset. `sendEmail` now lets `purpose: "account"` through; everything else stays muted. `/register` is a real `308` from the middleware, not a page that redirects once scripts run.
+
 ## Intent
 
 Public sign-up has to be safe before a landing page sends strangers to it. An independent interpreter creates an account with no agency, proves they own the email address, and later connects to the agency with a code the agency controls. Nothing that works today for an existing account stops working.
@@ -28,7 +30,7 @@ Anti-goals: a second login, reset or onboarding system; a forced migration of ex
 | Sign-in | `authorize()` links an interpreter only through `interpreters.user_id`. Two-step verification is asked of **agency** logins only. |
 | Password reset | Hashed single-use token, GET changes nothing, throttled per address from `audit_logs`, same answer for every address. |
 | Onboarding | `GettingStartedCard` (Home, no approved agency) with `StandaloneSteps`. One sentence on it is out of date ("A log for jobs you do outside an agency is not available yet"). |
-| Email | `sendEmail(..., { purpose: "account" })` skips the agency's per-interpreter switch and `EMAIL_ALLOWLIST`. `EMAIL_SILENT_MODE`, demo mode without `EMAIL_FROM_ADDRESS`, and placeholder addresses still suppress it. |
+| Email | `sendEmail(..., { purpose: "account" })` skips the agency's per-interpreter switch and `EMAIL_ALLOWLIST`. Demo mode without `EMAIL_FROM_ADDRESS` and placeholder addresses still suppress it; `EMAIL_SILENT_MODE` does not (changed 2026-12-02, below). |
 
 ## Approaches considered
 
@@ -122,8 +124,8 @@ How this stays compatible with what works today:
 
 ### 9. Email behaviour
 - All sign-up mail uses `purpose: "account"`, which skips `checkRecipient` in `emailGate.ts`: never muted by the roster switch or `EMAIL_ALLOWLIST`. `emailGate.ts` is not changed, so a new unconnected interpreter stays muted for all operational mail.
-- `EMAIL_SILENT_MODE` is checked in `sendEmail` before any of that, so it blocks account mail too.
-- If the environment cannot send at all (`EMAIL_SILENT_MODE=true`, or demo mode without a sender), the page says "Sign-up is not available right now" and the action refuses. This depends on the server, never the address.
+- `EMAIL_SILENT_MODE` mutes everything the system sends on its own, but **not account mail** (changed 2026-12-02, owner request): sign-up, password reset and security notices are sent because the recipient just asked for them. Every account-category sender is triggered by the person's own action (sign-up, resend, reset, password change, two-step changes), never by a bulk job.
+- If the environment cannot send account mail (demo mode without a sender), the page says "Sign-up is not available right now" and the action refuses. This depends on the server, never the address.
 - Sender: new optional `EMAIL_ACCOUNT_FROM_ADDRESS` for sign-up mail only, falling back to today's sender. Reset and operational mail are unchanged.
 - The development link printed to the console keeps its existing rule (never in production).
 
@@ -154,7 +156,7 @@ Every new file under 300 lines, no `any`, no em-dashes in copy.
 
 ## Before public launch (not code)
 - Legal review of Terms and Privacy for individual subscribers (today's text is written for agencies).
-- Confirm production email can reach any address (SES out of sandbox) and that silent mode is off.
+- Confirm production email can reach any address (SES out of sandbox) (silent mode may stay on: it no longer stops account mail).
 - Confirm which header the host sets for the client IP.
 - Migrations `0014` to `0018` in production.
 

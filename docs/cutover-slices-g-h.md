@@ -2,12 +2,12 @@
 
 Everything here is an owner action on **production** (database `postgres`) and waits for the owner's go-ahead at each stop. The code is on branch `cutover/slices-g-h`. The agreed join code is not written in this repository: the owner has it, and it is passed as `<CODE>` below.
 
-Decisions already made: production email stays on (`EMAIL_SILENT_MODE` must not be `true`); sign-up mail uses the existing sender (`EMAIL_ACCOUNT_FROM_ADDRESS` unset); the agency join code is chosen by the owner and lasts 365 days.
+Decisions already made: `EMAIL_SILENT_MODE` may stay `true` (it mutes the system's own mail: offers, reminders, timesheet links) because sign-up, password reset and security notices are account mail and are always sent; sign-up mail uses the existing sender (`EMAIL_ACCOUNT_FROM_ADDRESS` unset); the agency join code is chosen by the owner and lasts 365 days.
 
 ## 0. Before anything
 1. Kari and Josie have seen the heads-up: the old code `north123` stops working at deploy.
 2. Vercel, Production environment (names with `npx vercel env ls production`, values in the dashboard; never `env pull`):
-   - `EMAIL_SILENT_MODE` unset or `false`; `AWS_ENDPOINT_URL` and `AWS_ENDPOINT_URL_SES` **absent**; `NEXT_PUBLIC_DEMO_MODE` not `true`.
+   - `EMAIL_SILENT_MODE` may be `true` (account mail still goes out); `AWS_ENDPOINT_URL` and `AWS_ENDPOINT_URL_SES` **absent**; `NEXT_PUBLIC_DEMO_MODE` not `true`.
    - `NEXT_PUBLIC_APP_URL` / `NEXTAUTH_URL` are the production address; `NEXTAUTH_SECRET` unchanged; `AWS_REGION` and the AWS keys set.
    - Optional: `SIGNUP_DAILY_CAP=50` for the first week (default 200).
    - If a proxy such as Cloudflare sits in front, the client IP header must still reach the app (the sign-up limit is per IP).

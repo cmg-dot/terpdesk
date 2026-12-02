@@ -166,10 +166,10 @@ describe("when something is wrong", () => {
     assert.deepEqual(result, { success: true });
     assert.deepEqual([calls, state.ops], [[], []]);
   });
-  it("refuses when this server cannot send, whatever the address", async () => {
+  it("refuses when this server cannot send, whatever the address (Silent Mode does not stop account mail)", async () => {
     env.EMAIL_SILENT_MODE = "true";
-    assert.deepEqual((await run()).result, { success: false, error: "Sign-up is not available right now." });
-    env.EMAIL_SILENT_MODE = "false";
+    assert.deepEqual((await run()).result, { success: true }, "Silent Mode mutes the system's own mail, not mail the person asked for");
+    reset();
     env.NEXT_PUBLIC_DEMO_MODE = "true";
     delete env.EMAIL_FROM_ADDRESS;
     assert.equal((await run()).result.success, false);

@@ -30,8 +30,10 @@ export interface SendEmailOptions {
 }
 
 export const sendEmail = async (to: string, subject: string, html: string, text: string, options: SendEmailOptions = {}): Promise<EmailOutcome> => {
-  // Global Silent Mode: a server-only switch (read at call time) that suppresses every outbound email, e.g. during a bulk import.
-  if (process.env.EMAIL_SILENT_MODE === "true") {
+  // Global Silent Mode: a server-only switch (read at call time) that mutes everything the system sends on its own (offers, updates,
+  // reminders, timesheet links), e.g. during a bulk import. Account mail is the exception: sign-up, password reset and security notices
+  // are sent because the recipient just asked for them, and are useless (or, for a reset, broken) if muted.
+  if (process.env.EMAIL_SILENT_MODE === "true" && options.purpose !== "account") {
     console.log("Silent mode active: Email suppressed");
     return "suppressed";
   }

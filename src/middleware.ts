@@ -10,6 +10,8 @@ const ENTRY_PATHS = ["/", "/login", "/login/agency", "/login/interpreter", "/sig
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  // The old sign-up address: a real redirect, so it works for browsers and for anything that does not run scripts. 308 keeps the method.
+  if (pathname === "/register") return NextResponse.redirect(new URL(`/signup/interpreter${search}`, req.url), 308);
   const isEntryPage = ENTRY_PATHS.includes(pathname);
   const requiredRole = requiredRoleForPath(pathname);
   if (!requiredRole && !isEntryPage) return NextResponse.next();
@@ -57,6 +59,7 @@ export const config = {
     "/login/agency",
     "/login/interpreter",
     "/signup/interpreter",
+    "/register",
     "/dashboard/:path*",
     "/requests/:path*",
     "/calendar/:path*",

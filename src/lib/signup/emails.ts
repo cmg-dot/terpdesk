@@ -16,9 +16,11 @@ export interface SignupMailer {
   profileElsewhere(to: string): Promise<void>;
 }
 
-/** Whether this server can send account mail at all. It depends on the server only, never on the address. */
+/**
+ * Whether this server can send account mail at all. It depends on the server only, never on the address. Silent Mode does not stop
+ * it (see sendEmail): a demo without a sender of its own does.
+ */
 export function canSendAccountEmail(): boolean {
-  if (process.env.EMAIL_SILENT_MODE === "true") return false;
   return !(process.env.NEXT_PUBLIC_DEMO_MODE === "true" && !process.env.EMAIL_FROM_ADDRESS?.trim());
 }
 
