@@ -80,5 +80,6 @@ export const config = {
     "/prep/:path*",
     "/mileage/:path*",
     "/my-work/:path*",
+    "/upgrade/:path*",
   ],
 };

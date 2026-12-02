@@ -30,6 +30,7 @@ export const INTERPRETER_PREFIXES = [
   "/prep",
   "/mileage",
   "/my-work",
+  "/upgrade",
 ] as const;
 
 const matchesPrefix = (path: string, prefix: string): boolean => path === prefix || path.startsWith(`${prefix}/`);

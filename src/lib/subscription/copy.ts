@@ -1,3 +1,5 @@
+import type { ProView } from "@/lib/subscription/entitlement";
+
 /** Everything an interpreter reads about Interpreter Pro, in one place. No em-dashes. */
 
 export const PRO_LOCK_MESSAGE = "This needs Interpreter Pro, and your free trial has ended. You can still view and export your records. Upgrade to add or change them.";
@@ -27,3 +29,59 @@ export const CHECKOUT_PROBLEMS = {
   no_account: "There is no billing account to manage yet.",
   failed: "We could not reach the payment page. Please try again.",
 } as const;
+
+export interface UpgradeCopy {
+  heading: string;
+  lines: string[];
+  showUpgrade: boolean;
+  showManage: boolean;
+}
+
+const longDate = (iso: string | null): string | null => {
+  const date = iso ? new Date(iso) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : null;
+};
+
+const AGENCY_FREE = "Agency jobs, hours, mileage and your profile stay free.";
+
+/**
+ * What the /upgrade page says, per state. `status` is what Stripe's return address carried: after a Checkout the page only CONFIRMS until
+ * the webhook has actually made the interpreter a subscriber, because the redirect alone never grants Pro.
+ */
+export function upgradeCopy(view: ProView, status: "success" | "cancelled" | null): UpgradeCopy {
+  if (!view.enforced) return { heading: "Interpreter Pro is not switched on yet", lines: ["Everything in terpDESK is available to you for now."], showUpgrade: false, showManage: false };
+  const date = longDate(view.periodEnd);
+  const paying = view.state === "active" || view.state === "canceling" || view.state === "past_due";
+  if (status === "success" && !paying) {
+    return { heading: "Almost there", lines: ["Confirming your payment. This usually takes a few seconds. Refresh this page in a moment."], showUpgrade: false, showManage: false };
+  }
+  const thanks = status === "success" ? ["Thank you. Interpreter Pro is on."] : [];
+  const noCharge = status === "cancelled" ? ["No charge was made."] : [];
+  switch (view.state) {
+    case "trialing":
+      return {
+        heading: "You are on the free trial",
+        lines: [...noCharge, daysLeftNote(view.trialDaysLeft ?? 0), "Upgrade for $9 a month. If you upgrade with more than 2 days left, your first charge waits until the trial ends.", AGENCY_FREE],
+        showUpgrade: true,
+        showManage: false,
+      };
+    case "active":
+      return { heading: "You have Interpreter Pro", lines: [...thanks, date ? `Renews on ${date}.` : "Renews monthly.", "Use Manage billing to change your card or cancel."], showUpgrade: false, showManage: true };
+    case "canceling":
+      return { heading: date ? `Interpreter Pro ends on ${date}` : "Interpreter Pro is ending", lines: [...thanks, "You keep Interpreter Pro until then. Use Manage billing to keep it going."], showUpgrade: false, showManage: true };
+    case "past_due":
+      return { heading: "Your last payment did not go through", lines: ["Update your card in the billing portal to keep Interpreter Pro. Your records and your agency work are safe either way."], showUpgrade: false, showManage: true };
+    default:
+      return {
+        heading: "Your free trial has ended",
+        lines: [
+          ...noCharge,
+          "Interpreter Pro is $9 a month.",
+          "Your personal jobs, expenses, glossary and renewal records are kept. You can view and export them. Upgrade to add or change them, and to turn your calendar feed and open-times links back on.",
+          AGENCY_FREE,
+        ],
+        showUpgrade: true,
+        showManage: false,
+      };
+  }
+}
