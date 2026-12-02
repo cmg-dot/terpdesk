@@ -3,7 +3,7 @@ import type { LegalDocument } from "@/components/legal/LegalPage";
 /** Approved Terms & Conditions text. Edit the wording here; the page layout lives in LegalPage. */
 export const termsAndConditions: LegalDocument = {
   title: "terpDESK Terms & Conditions",
-  effectiveDate: "October 27, 2026",
+  effectiveDate: "December 3, 2026",
   sections: [
     {
       heading: "Agreement and operator",
@@ -81,7 +81,7 @@ export const termsAndConditions: LegalDocument = {
       blocks: [
         {
           kind: "p",
-          text: "Interpreter subscriptions cost $9 per month following a 30-day free trial. The trial automatically converts to a paid subscription billed monthly via Stripe. The subscription renews monthly until canceled. Users may cancel anytime directly through their account dashboard prior to the next billing cycle. We do not offer refunds for partial months; access will be retained through the end of the paid period.",
+          text: "Every interpreter gets a free 30-day trial of Interpreter Pro. No credit card is needed to start it, and nothing is charged when it ends. After the trial you can upgrade for $9 per month, billed monthly through Stripe, but only if you choose to. The subscription renews monthly until you cancel. You can cancel at any time in the billing portal, and access continues to the end of the period you paid for. We do not offer refunds for partial months. Agency job features stay free whether or not you subscribe. If your trial ends or your subscription lapses, your existing personal jobs, expenses, glossary terms and CEU records are kept: you can still view and export them, but you cannot add or change them, and your calendar feed and open-times links stop working until you subscribe again.",
         },
       ],
     },

@@ -3,7 +3,7 @@ import type { LegalDocument } from "@/components/legal/LegalPage";
 /** Approved Privacy Policy text. Edit the wording here; the page layout lives in LegalPage. */
 export const privacyPolicy: LegalDocument = {
   title: "terpDESK Privacy Policy",
-  effectiveDate: "October 27, 2026",
+  effectiveDate: "December 3, 2026",
   sections: [
     {
       heading: "Who we are",
@@ -91,7 +91,7 @@ export const privacyPolicy: LegalDocument = {
           kind: "list",
           items: [
             { label: "Authorized agency users and interpreters:", text: "Access depends on account roles, agency relationships, assignments, and permissions. An interpreter’s connection to multiple agencies does not authorize one agency to access another agency’s private records." },
-            { label: "Service providers:", text: "Providers process information as needed to support platform functions. Current providers include: Vercel (application hosting), Neon (PostgreSQL database hosting), Amazon Web Services (SES and Lambda for email processing, S3 for file storage and backups), and Stripe (subscription payments)." },
+            { label: "Service providers:", text: "Providers process information as needed to support platform functions. Current providers include: Vercel (application hosting), Amazon Web Services (RDS PostgreSQL database hosting, SES and Lambda for email processing, S3 for file storage and backups), and Stripe (subscription payments)." },
             { label: "Legal and security recipients:", text: "We may disclose information when legally required or permitted, including to respond to valid legal process or address fraud, security incidents, or threats to rights and safety, subject to applicable restrictions." },
             { label: "Business successors:", text: "Information may be transferred in connection with a merger, acquisition, or transfer of the business, subject to applicable law and contractual restrictions." },
           ],
