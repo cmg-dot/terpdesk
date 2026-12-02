@@ -164,3 +164,12 @@ describe("the calendar feed and open-times links", () => {
     assert.ok(locked.includes("Revoke"));
   });
 });
+
+describe("the Calendar page's shortcut", () => {
+  it("offers Add a personal job only to someone who may use Pro", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync("src/app/(interpreter)/interpreter-calendar/page.tsx", "utf8");
+    assert.ok(/\{!lockedOf\(pro\) && \(\s*<Link href="\/my-work"/.test(source));
+    assert.ok(source.includes("useProView()"));
+  });
+});

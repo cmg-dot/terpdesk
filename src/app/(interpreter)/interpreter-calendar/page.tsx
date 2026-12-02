@@ -13,7 +13,9 @@ import { CalendarTransition } from "@/components/calendar/CalendarTransition";
 import { CalendarFeedCard } from "@/components/calendar/interpreter/CalendarFeedCard";
 import { ShareLinksCard } from "@/components/calendar/interpreter/ShareLinksCard";
 import ConnectedAvailability from "@/connected/availability";
+import { lockedOf } from "@/components/subscription/ProContext";
 import { useInterpreterCalendar } from "@/hooks/useInterpreterCalendar";
+import { useProView } from "@/hooks/useProView";
 import { formatBadgeDate, rangeKeyFor, weekStartKey } from "@/lib/calendarNav";
 
 const scrollToBusyTime = () => document.getElementById("private-busy-time")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -22,6 +24,8 @@ const scrollToFeed = () => document.getElementById("calendar-feed")?.scrollIntoV
 export default function InterpreterCalendarPage() {
   const router = useRouter();
   const cal = useInterpreterCalendar();
+  // A lapsed interpreter cannot add personal jobs (Interpreter Pro), so the shortcut to the form steps aside.
+  const pro = useProView();
   const { nav, safeBaseTimezone: zone, currentTime } = cal;
   const { view, goToDate } = nav;
   const currentDate = nav.date;
@@ -55,9 +59,11 @@ export default function InterpreterCalendarPage() {
         onPick={goToDate}
         extra={
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/my-work" className="px-4 py-2 rounded-full border border-gray-200 bg-white text-gray-700 text-[13px] font-medium hover:bg-[var(--surface)] transition-colors">
-              Add a personal job
-            </Link>
+            {!lockedOf(pro) && (
+              <Link href="/my-work" className="px-4 py-2 rounded-full border border-gray-200 bg-white text-gray-700 text-[13px] font-medium hover:bg-[var(--surface)] transition-colors">
+                Add a personal job
+              </Link>
+            )}
             <button onClick={scrollToBusyTime} className="px-4 py-2 rounded-full bg-[var(--forest-soft)] text-white text-[13px] font-medium hover:bg-[var(--forest-deep)] transition-colors">
               Block time
             </button>
