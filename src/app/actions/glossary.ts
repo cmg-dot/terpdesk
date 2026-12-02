@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { interpreterGlossaryTerms } from "@/db/glossarySchema";
 import { writeAuditLog } from "@/lib/audit";
 import { requireInterpreter } from "@/lib/auth/guards";
+import { proLockMessage } from "@/lib/subscription/service";
 import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { toGlossaryTermView } from "@/lib/glossary";
 import type { GlossaryTermView } from "@/lib/glossary";
@@ -65,6 +66,8 @@ export async function listMyGlossaryTerms(): Promise<GlossaryTermView[]> {
 export async function saveGlossaryTerm(input: GlossaryTermInput & { id?: string }): Promise<SaveGlossaryTermResult> {
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
+  const locked = await proLockMessage(own.interpreterId);
+  if (locked) return { success: false, error: locked };
   const { interpreterId, session } = own;
 
   const parsed = parseGlossaryTerm(input);
@@ -130,6 +133,8 @@ export async function deleteGlossaryTerm(id: string): Promise<DeleteGlossaryTerm
 export async function importGlossaryCsv(text: string): Promise<ImportGlossaryResult> {
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
+  const locked = await proLockMessage(own.interpreterId);
+  if (locked) return { success: false, error: locked };
   const read = parseGlossaryCsv(typeof text === "string" ? text : "");
   if (read.problem) return { success: false, error: read.problem };
 

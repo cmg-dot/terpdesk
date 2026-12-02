@@ -2,6 +2,7 @@
 
 import { writeAuditLog } from "@/lib/audit";
 import { requireInterpreter } from "@/lib/auth/guards";
+import { proLockMessage } from "@/lib/subscription/service";
 import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { getBaseUrl } from "@/lib/baseUrl";
 import { isFeedDetailLevel } from "@/lib/calendarFeed/events";
@@ -68,6 +69,8 @@ export async function getMyCalendarFeed(): Promise<FeedState> {
 export async function createCalendarFeed(level: FeedDetailLevel): Promise<FeedChange> {
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
+  const locked = await proLockMessage(own.interpreterId);
+  if (locked) return { success: false, error: locked };
   if (!isFeedDetailLevel(level)) return { success: false, error: "Choose how much each event says." };
   const token = generateFeedToken();
   try {
@@ -85,6 +88,8 @@ export async function createCalendarFeed(level: FeedDetailLevel): Promise<FeedCh
 export async function rotateCalendarFeed(): Promise<FeedChange> {
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
+  const locked = await proLockMessage(own.interpreterId);
+  if (locked) return { success: false, error: locked };
   const token = generateFeedToken();
   try {
     const row = await rotateActiveFeed(own.interpreterId, hashFeedToken(token));
@@ -114,6 +119,8 @@ export async function revokeCalendarFeed(): Promise<FeedChange> {
 export async function setCalendarFeedDetail(level: FeedDetailLevel): Promise<FeedChange> {
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
+  const locked = await proLockMessage(own.interpreterId);
+  if (locked) return { success: false, error: locked };
   if (!isFeedDetailLevel(level)) return { success: false, error: "Choose how much each event says." };
   try {
     const row = await setActiveFeedDetail(own.interpreterId, level);

@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { interpreterExpenses } from "@/db/expenseSchema";
 import { writeAuditLog } from "@/lib/audit";
 import { requireInterpreter } from "@/lib/auth/guards";
+import { proLockMessage } from "@/lib/subscription/service";
 import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { linkOf, toExpenseView } from "@/lib/expenses";
 import type { ExpenseView } from "@/lib/expenses";
@@ -56,6 +57,8 @@ export async function loadMyExpenses(): Promise<ExpensesData> {
 export async function saveExpense(input: ExpenseInput & { id?: string }): Promise<SaveExpenseResult> {
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
+  const locked = await proLockMessage(own.interpreterId);
+  if (locked) return { success: false, error: locked };
   const parsed = parseExpense(input);
   if (!parsed.ok) return { success: false, error: parsed.error, fieldErrors: parsed.fieldErrors };
   const values = parsed.data;

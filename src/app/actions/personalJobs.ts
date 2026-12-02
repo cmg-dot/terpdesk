@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { interpreterPersonalJobs } from "@/db/personalJobsSchema";
 import { writeAuditLog } from "@/lib/audit";
 import { requireInterpreter } from "@/lib/auth/guards";
+import { proLockMessage } from "@/lib/subscription/service";
 import { logError } from "@/lib/logError";
 import { toPersonalJobView } from "@/lib/personalJobs";
 import type { PersonalJobView } from "@/lib/personalJobs";
@@ -55,6 +56,8 @@ export async function listMyPersonalJobs(): Promise<PersonalJobView[]> {
 export async function savePersonalJob(input: PersonalJobInput & { id?: string }): Promise<SavePersonalJobResult> {
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
+  const locked = await proLockMessage(own.interpreterId);
+  if (locked) return { success: false, error: locked };
   const { interpreterId, session } = own;
 
   const parsed = parsePersonalJob(input);

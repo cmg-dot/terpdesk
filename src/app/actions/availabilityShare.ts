@@ -2,6 +2,7 @@
 
 import { writeAuditLog } from "@/lib/audit";
 import { requireInterpreter } from "@/lib/auth/guards";
+import { proLockMessage } from "@/lib/subscription/service";
 import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { hasWeeklyHours, readViewerIdentity } from "@/lib/availabilityShare/publicView";
 import { createLink, listActiveLinks, revokeLink } from "@/lib/availabilityShare/store";
@@ -66,6 +67,8 @@ export async function getMyShareLinks(): Promise<ShareLinksState> {
 export async function createShareLink(input: { label: string; days: number }): Promise<ShareLinkChange> {
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
+  const locked = await proLockMessage(own.interpreterId);
+  if (locked) return { success: false, error: locked };
   const parsed = createShareLinkSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
   const { label, days } = parsed.data;

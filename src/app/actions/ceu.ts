@@ -7,6 +7,7 @@ import { ceuEntries, renewalCycles } from "@/db/ceuSchema";
 import { credentials } from "@/db/schema";
 import { writeAuditLog } from "@/lib/audit";
 import { requireInterpreter } from "@/lib/auth/guards";
+import { proLockMessage } from "@/lib/subscription/service";
 import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { toCycleView, toEntryView } from "@/lib/ceu";
 import type { CycleView, EntryView } from "@/lib/ceu";
@@ -59,6 +60,8 @@ export async function loadMyCeu(): Promise<CeuData> {
 export async function saveCycle(input: CycleInput & { id?: string }): Promise<SaveCycleResult> {
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
+  const locked = await proLockMessage(own.interpreterId);
+  if (locked) return { success: false, error: locked };
   const parsed = parseCycle(input);
   if (!parsed.ok) return { success: false, error: parsed.error, fieldErrors: parsed.fieldErrors };
   const v = parsed.data;
@@ -122,6 +125,8 @@ export async function deleteCycle(id: string): Promise<DeleteResult> {
 export async function saveEntry(input: EntryInput & { id?: string }): Promise<SaveEntryResult> {
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
+  const locked = await proLockMessage(own.interpreterId);
+  if (locked) return { success: false, error: locked };
   const parsed = parseEntry(input);
   if (!parsed.ok) return { success: false, error: parsed.error, fieldErrors: parsed.fieldErrors };
   const v = parsed.data;
