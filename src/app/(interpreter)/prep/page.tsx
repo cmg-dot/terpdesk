@@ -1,5 +1,7 @@
 import { getMyPrepMaterials } from "@/app/actions/fileAccess";
+import { getMyProView } from "@/app/actions/subscription";
 import { PrepTabs } from "@/components/prep/PrepTabs";
+import { ProProvider } from "@/components/subscription/ProContext";
 import { loadGlossary } from "@/lib/glossaryData";
 import { logError } from "@/lib/logError";
 import type { InterpreterPrepFile } from "@/lib/validation/file";
@@ -12,6 +14,7 @@ export default async function PrepPage() {
   let files: InterpreterPrepFile[] = [];
   let unavailable = false;
   const glossary = loadGlossary();
+  const pro = getMyProView();
   try {
     files = await getMyPrepMaterials();
   } catch (err) {
@@ -31,7 +34,9 @@ export default async function PrepPage() {
           We couldn&apos;t load your prep materials. If you just signed up, confirm your email first, then refresh.
         </div>
       ) : (
-        <PrepTabs files={files} glossary={await glossary} />
+        <ProProvider pro={await pro}>
+          <PrepTabs files={files} glossary={await glossary} />
+        </ProProvider>
       )}
     </div>
   );

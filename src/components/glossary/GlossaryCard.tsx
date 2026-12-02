@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { GlossaryForm } from "@/components/glossary/GlossaryForm";
 import { Reveal } from "@/components/myWork/Reveal";
+import { useProLocked } from "@/components/subscription/ProContext";
 import { glossaryFormValues, pairLabel } from "@/lib/glossary";
 import type { GlossaryTermView } from "@/lib/glossary";
 
@@ -29,6 +30,7 @@ export function GlossaryCard({ term, editing = false, onEdit, onSaved, onCancelE
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const locked = useProLocked();
 
   const remove = async () => {
     setDeleting(true);
@@ -73,9 +75,11 @@ export function GlossaryCard({ term, editing = false, onEdit, onSaved, onCancelE
               </>
             ) : (
               <>
-                <button type="button" onClick={() => onEdit(term)} className={`${BUTTON} border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--canvas)]`}>
-                  Edit
-                </button>
+                {!locked && (
+                  <button type="button" onClick={() => onEdit(term)} className={`${BUTTON} border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--canvas)]`}>
+                    Edit
+                  </button>
+                )}
                 <button type="button" onClick={() => setConfirming(true)} className={`${BUTTON} border border-[var(--banner-edge)] text-red-700 hover:bg-red-50`}>
                   Delete
                 </button>

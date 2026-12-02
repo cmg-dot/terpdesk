@@ -10,6 +10,8 @@ import { ExpenseToolbar } from "@/components/myWork/expenses/ExpenseToolbar";
 import { TaxSummaryCard } from "@/components/myWork/expenses/TaxSummaryCard";
 import { MyWorkPager } from "@/components/myWork/MyWorkPager";
 import { Reveal } from "@/components/myWork/Reveal";
+import { useProLocked } from "@/components/subscription/ProContext";
+import { ProNotice } from "@/components/subscription/ProNotice";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { useHoursMotion } from "@/hooks/useHoursMotion";
 import { DEFAULT_EXPENSE_FILTERS, applyExpenseFilters, expenseExportHref } from "@/lib/expenseFilters";
@@ -41,6 +43,7 @@ export function ExpensesBoard({ expenses, jobs, miles, today, onExpenses }: Prop
   const [notice, setNotice] = useState<string | null>(null);
   const listTop = useRef<HTMLDivElement>(null);
   const { reduce } = useHoursMotion();
+  const locked = useProLocked();
 
   const years = useMemo(() => taxYears(expenses, miles, yearOf(today)), [expenses, miles, today]);
   const summary = useMemo(() => summarizeYear(expenses, miles, year), [expenses, miles, year]);
@@ -81,15 +84,18 @@ export function ExpensesBoard({ expenses, jobs, miles, today, onExpenses }: Prop
 
   return (
     <div className="space-y-5">
+      <ProNotice what="expenses" />
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
           <label htmlFor="ex-year" className="text-[13px] font-medium text-[var(--ink)]">Tax year</label>
           <Dropdown id="ex-year" variant="pill" value={String(year)} options={years.map((y) => ({ value: String(y), label: String(y) }))} onChange={(next) => { setNotice(null); setEditingId(null); setYear(Number(next)); }} />
         </div>
-        <button type="button" onClick={() => { setNotice(null); setAdding(emptyExpenseForm(today, year, filters.category || undefined)); }} className={`${TOP} bg-[var(--forest)] text-white hover:opacity-90`}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add expense
-        </button>
+        {!locked && (
+          <button type="button" onClick={() => { setNotice(null); setAdding(emptyExpenseForm(today, year, filters.category || undefined)); }} className={`${TOP} bg-[var(--forest)] text-white hover:opacity-90`}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add expense
+          </button>
+        )}
         {matching.length > 0 && (
           <a href={expenseExportHref(year, "lines", filters)} download aria-label={`Export CSV, ${matching.length} ${matching.length === 1 ? "expense" : "expenses"} shown`} data-export="lines" className={OUTLINE}>
             <Download className="h-4 w-4" aria-hidden="true" />

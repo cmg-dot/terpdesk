@@ -11,6 +11,8 @@ import { MyWorkToolbar } from "@/components/myWork/MyWorkToolbar";
 import { MyWorkTotals } from "@/components/myWork/MyWorkTotals";
 import { PersonalJobForm } from "@/components/myWork/PersonalJobForm";
 import { Reveal } from "@/components/myWork/Reveal";
+import { useProLocked } from "@/components/subscription/ProContext";
+import { ProNotice } from "@/components/subscription/ProNotice";
 import { useClockFrom } from "@/hooks/useClockFrom";
 import { useHoursMotion } from "@/hooks/useHoursMotion";
 import type { MileageRange } from "@/lib/mileageSummary";
@@ -39,6 +41,7 @@ export function PersonalJobsBoard({ initialJobs, defaultTimeZone, generatedAt }:
   const [editingId, setEditingId] = useState<string | null>(null);
   const listTop = useRef<HTMLDivElement>(null);
   const { reduce } = useHoursMotion();
+  const locked = useProLocked();
   const [notice, setNotice] = useState<string | null>(null);
   // Starts at the moment the server read the jobs (so the first render matches the server's HTML), then follows the real time, so an upcoming job turns into a completed one when it ends.
   const serverNow = useMemo(() => new Date(generatedAt).getTime(), [generatedAt]);
@@ -92,11 +95,14 @@ export function PersonalJobsBoard({ initialJobs, defaultTimeZone, generatedAt }:
 
   return (
     <div className="space-y-5" data-my-work="">
+      <ProNotice what="personal jobs" />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={openNew} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--forest)] px-5 text-[14px] font-medium text-white transition-colors hover:opacity-90">
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add a personal job
-        </button>
+        {!locked && (
+          <button type="button" onClick={openNew} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--forest)] px-5 text-[14px] font-medium text-white transition-colors hover:opacity-90">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add a personal job
+          </button>
+        )}
         {matching.length > 0 && (
           <a
             href={`/api/my-work/export?${exportQuery(range, filters)}`}

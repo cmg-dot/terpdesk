@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useProLocked } from "@/components/subscription/ProContext";
 
 const BUTTON = "min-h-11 rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] disabled:opacity-50 sm:min-h-9";
 
@@ -19,6 +20,8 @@ export function CardActions({ question, onEdit, onDelete, children }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A lapsed interpreter keeps Delete only: changing a record, or logging against it, is part of Interpreter Pro.
+  const locked = useProLocked();
 
   const remove = async () => {
     setDeleting(true);
@@ -46,10 +49,14 @@ export function CardActions({ question, onEdit, onDelete, children }: Props) {
           </>
         ) : (
           <>
-            {children}
-            <button type="button" onClick={onEdit} className={`${BUTTON} border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--canvas)]`}>
-              Edit
-            </button>
+            {!locked && (
+              <>
+                {children}
+                <button type="button" onClick={onEdit} className={`${BUTTON} border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--canvas)]`}>
+                  Edit
+                </button>
+              </>
+            )}
             <button type="button" onClick={() => setConfirming(true)} className={`${BUTTON} border border-[var(--banner-edge)] text-red-700 hover:bg-red-50`}>
               Delete
             </button>

@@ -10,6 +10,8 @@ import { GlossaryList } from "@/components/glossary/GlossaryList";
 import { GlossaryToolbar } from "@/components/glossary/GlossaryToolbar";
 import { MyWorkPager } from "@/components/myWork/MyWorkPager";
 import { Reveal } from "@/components/myWork/Reveal";
+import { useProLocked } from "@/components/subscription/ProContext";
+import { ProNotice } from "@/components/subscription/ProNotice";
 import { useHoursMotion } from "@/hooks/useHoursMotion";
 import { emptyGlossaryForm } from "@/lib/glossary";
 import type { GlossaryFormValues, GlossaryTermView } from "@/lib/glossary";
@@ -36,6 +38,7 @@ export function GlossaryBoard({ initialTerms }: GlossaryBoardProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const listTop = useRef<HTMLDivElement>(null);
   const { reduce } = useHoursMotion();
+  const locked = useProLocked();
 
   const pairs = useMemo(() => glossaryPairOptions(terms), [terms]);
   const settings = useMemo(() => glossarySettingOptions(terms), [terms]);
@@ -88,15 +91,20 @@ export function GlossaryBoard({ initialTerms }: GlossaryBoardProps) {
 
   return (
     <div className="space-y-5" data-glossary="">
+      <ProNotice what="glossary" />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={openNew} className={`${topButton} bg-[var(--forest)] text-white hover:opacity-90`}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add a term
-        </button>
-        <button type="button" onClick={() => setImporting((open) => !open)} aria-expanded={importing} className={`${topButton} border border-[var(--banner-edge)] bg-white text-[var(--ink)] hover:bg-[var(--surface)]`}>
-          <Upload className="h-4 w-4" aria-hidden="true" />
-          Import CSV
-        </button>
+        {!locked && (
+          <>
+            <button type="button" onClick={openNew} className={`${topButton} bg-[var(--forest)] text-white hover:opacity-90`}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add a term
+            </button>
+            <button type="button" onClick={() => setImporting((open) => !open)} aria-expanded={importing} className={`${topButton} border border-[var(--banner-edge)] bg-white text-[var(--ink)] hover:bg-[var(--surface)]`}>
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              Import CSV
+            </button>
+          </>
+        )}
         {matching.length > 0 && (
           <a
             href={`/api/glossary/export${glossaryExportQuery(filters) ? `?${glossaryExportQuery(filters)}` : ""}`}

@@ -1,4 +1,6 @@
+import { getMyProView } from "@/app/actions/subscription";
 import { MyWorkTabs } from "@/components/myWork/MyWorkTabs";
+import { ProProvider } from "@/components/subscription/ProContext";
 import { PersonalJobsBoard } from "@/components/myWork/PersonalJobsBoard";
 import { loadMyWork } from "@/lib/myWorkData";
 
@@ -14,7 +16,7 @@ const PROBLEMS = {
 export default async function MyWorkPage({ searchParams }: { searchParams?: { view?: string | string[] } }) {
   // The middleware requires an interpreter session (and signs an idle one out); the loader reads only that interpreter's own jobs.
   // The Expenses tab loads its own records when it is opened, so a problem on either tab never breaks the other.
-  const data = await loadMyWork();
+  const [data, pro] = await Promise.all([loadMyWork(), getMyProView()]);
 
   return (
     <div className="mx-auto w-full max-w-[1000px] space-y-6 p-4 pb-24 antialiased sm:p-6">
@@ -22,6 +24,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams?: { vi
         <h1 className="text-[28px] font-semibold tracking-tight text-[var(--ink)]">My work</h1>
         <p className="max-w-3xl text-[15px] text-[var(--sage)]">Your own records, private to you: the work you do on your own, and what your work costs you.</p>
       </div>
+      <ProProvider pro={pro}>
       <MyWorkTabs
         initialView={searchParams?.view === "expenses" ? "expenses" : "jobs"}
         jobs={
@@ -40,6 +43,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams?: { vi
           </div>
         }
       />
+      </ProProvider>
     </div>
   );
 }

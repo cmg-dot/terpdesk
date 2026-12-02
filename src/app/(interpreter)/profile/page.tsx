@@ -2,7 +2,9 @@ import { getCredentials } from "@/app/actions/credentials";
 import { getMyInsurance } from "@/app/actions/insurance";
 import type { MyInsurance } from "@/lib/insurance";
 import { getMyProfile } from "@/app/actions/interpreterProfile";
+import { getMyProView } from "@/app/actions/subscription";
 import { ProfileTabs } from "@/components/profile/ProfileTabs";
+import { ProProvider } from "@/components/subscription/ProContext";
 import { logError } from "@/lib/logError";
 import { getMyWebsiteSharing } from "@/app/actions/websiteSharing";
 import type { MyCredential } from "@/lib/validation/credential";
@@ -13,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function MyProfilePage() {
   // The middleware requires an interpreter session; the actions scope everything to it.
-  const result = await getMyProfile();
+  const [result, pro] = await Promise.all([getMyProfile(), getMyProView()]);
 
   let credentials: MyCredential[] = [];
   let insurance: MyInsurance = { liability: null, commercial_auto: null };
@@ -39,12 +41,14 @@ export default async function MyProfilePage() {
       </div>
 
       {result.success ? (
-        <ProfileTabs
-          initialProfile={result.profile}
-          initialCredentials={credentials}
-          initialInsurance={insurance}
-          initialWebsiteSharing={websiteSharing}
-        />
+        <ProProvider pro={pro}>
+          <ProfileTabs
+            initialProfile={result.profile}
+            initialCredentials={credentials}
+            initialInsurance={insurance}
+            initialWebsiteSharing={websiteSharing}
+          />
+        </ProProvider>
       ) : (
         <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
           {result.error}

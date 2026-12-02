@@ -20,7 +20,7 @@ describe("the Calendar page's subscription card", () => {
   });
 
   it("has every control the card promises: create, one-time copy, detail level, last synced, rotate and revoke", () => {
-    const source = read("src", "components", "calendar", "interpreter", "CalendarFeedCard.tsx");
+    const source = read("src", "components", "calendar", "interpreter", "CalendarFeedCard.tsx") + read("src", "components", "calendar", "interpreter", "CalendarFeedBody.tsx");
     for (const text of ["Create feed link", "Copy link", "shown only once", "Busy only", "With setting", "Last synced:", "Not synced yet", "Rotate link", "Revoke", "Yes, rotate", "Yes, revoke", "Keep it"]) assert.ok(source.includes(text), text);
   });
 
@@ -35,7 +35,7 @@ describe("the files of the calendar feed", () => {
   const files = [
     ["src", "db", "calendarFeedSchema.ts"], ["src", "lib", "calendarFeed", "token.ts"], ["src", "lib", "calendarFeed", "ics.ts"], ["src", "lib", "calendarFeed", "events.ts"], ["src", "lib", "calendarFeed", "bookedRule.ts"],
     ["src", "lib", "calendarFeed", "sources.ts"], ["src", "lib", "calendarFeed", "feed.ts"], ["src", "lib", "calendarFeed", "store.ts"], ["src", "app", "actions", "calendarFeed.ts"],
-    ["src", "app", "api", "calendar", "feed", "[token]", "route.ts"], ["src", "hooks", "useCalendarFeed.ts"], ["src", "components", "calendar", "interpreter", "CalendarFeedCard.tsx"], ["src", "app", "(interpreter)", "interpreter-calendar", "page.tsx"],
+    ["src", "app", "api", "calendar", "feed", "[token]", "route.ts"], ["src", "hooks", "useCalendarFeed.ts"], ["src", "components", "calendar", "interpreter", "CalendarFeedCard.tsx"], ["src", "components", "calendar", "interpreter", "CalendarFeedBody.tsx"], ["src", "app", "(interpreter)", "interpreter-calendar", "page.tsx"],
   ];
 
   it("are each under 300 lines, hold no any and no em-dash", () => {

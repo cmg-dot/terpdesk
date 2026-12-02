@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { PersonalJobForm } from "@/components/myWork/PersonalJobForm";
 import { Reveal } from "@/components/myWork/Reveal";
+import { useProLocked } from "@/components/subscription/ProContext";
 import { hoursLabel, personalJobDateTile, personalJobFormValues, personalJobWhen } from "@/lib/personalJobs";
 import type { PersonalJobView } from "@/lib/personalJobs";
 
@@ -34,6 +35,7 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, onEdit,
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const tile = personalJobDateTile(job);
+  const locked = useProLocked();
 
   const remove = async () => {
     setDeleting(true);
@@ -93,9 +95,11 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, onEdit,
               </>
             ) : (
               <>
-                <button type="button" onClick={() => onEdit(job)} className={`${BUTTON} border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--canvas)]`}>
-                  Edit
-                </button>
+                {!locked && (
+                  <button type="button" onClick={() => onEdit(job)} className={`${BUTTON} border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--canvas)]`}>
+                    Edit
+                  </button>
+                )}
                 <button type="button" onClick={() => setConfirming(true)} className={`${BUTTON} border border-[var(--banner-edge)] text-red-700 hover:bg-red-50`}>
                   Delete
                 </button>

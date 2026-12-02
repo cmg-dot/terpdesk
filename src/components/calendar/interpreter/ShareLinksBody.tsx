@@ -19,6 +19,8 @@ export interface ShareLinksBodyProps {
   error: string | null;
   create: (label: string, days: ShareDays) => Promise<boolean>;
   revoke: (linkId: string) => Promise<void>;
+  /** A lapsed interpreter (Interpreter Pro): no new links, but the ones they have can still be revoked. */
+  locked?: boolean;
 }
 
 const PROBLEMS = {
@@ -86,7 +88,7 @@ function NewLinkForm({ full, busy, create }: { full: boolean; busy: ShareBusy; c
   );
 }
 
-export function ShareLinksBody({ state, url, busy, error, create, revoke }: ShareLinksBodyProps) {
+export function ShareLinksBody({ state, url, busy, error, create, revoke, locked = false }: ShareLinksBodyProps) {
   return (
     <div className="space-y-4">
       {state === "loading" && <p className="text-[13px] text-[var(--sage)]" role="status">Loading...</p>}
@@ -98,7 +100,7 @@ export function ShareLinksBody({ state, url, busy, error, create, revoke }: Shar
             <p className="text-[13px] text-[var(--ink)]">{`Viewers see: ${state.viewerName}, your time zone, and open times for the next 4 weeks.`}</p>
             <p className="text-[12px] font-medium text-[var(--sage)]">{`${state.links.length} of ${MAX_ACTIVE_LINKS} links`}</p>
           </div>
-          {state.hasWeeklyHours ? (
+          {locked ? null : state.hasWeeklyHours ? (
             <NewLinkForm full={state.links.length >= MAX_ACTIVE_LINKS} busy={busy} create={create} />
           ) : (
             <p className={WARNING}>

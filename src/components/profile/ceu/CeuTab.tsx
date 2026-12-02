@@ -13,6 +13,8 @@ import { EntryForm } from "@/components/profile/ceu/EntryForm";
 import { EntryList } from "@/components/profile/ceu/EntryList";
 import { MyWorkPager } from "@/components/myWork/MyWorkPager";
 import { Reveal } from "@/components/myWork/Reveal";
+import { useProLocked } from "@/components/subscription/ProContext";
+import { ProNotice } from "@/components/subscription/ProNotice";
 import { useHoursMotion } from "@/hooks/useHoursMotion";
 import { emptyCycleForm, emptyEntryForm, orderCycles, todayIn } from "@/lib/ceu";
 import type { CeuView, CycleView, EntryFormValues, EntryView } from "@/lib/ceu";
@@ -54,6 +56,7 @@ export function CeuTab({ data, onData, credentials, timeZone }: CeuTabProps) {
   return (
     <div className="space-y-6" data-ceu-tab="">
       <CeuPrivateBanner />
+      <ProNotice what="renewals" />
       {data === null && <p role="status" className={BOX}>Loading your renewals...</p>}
       {data !== null && data.status !== "ok" && (
         <div role="alert" className={BOX}>
@@ -91,6 +94,7 @@ function CeuBoard({ view, onView, credentials, timeZone }: BoardProps) {
   const logTop = useRef<HTMLDivElement>(null);
   const listTop = useRef<HTMLDivElement>(null);
   const { reduce } = useHoursMotion();
+  const locked = useProLocked();
 
   const ordered = useMemo(() => orderCycles(cycles, today), [cycles, today]);
   const matching = useMemo(() => applyCeuFilters(entries, filters), [entries, filters]);
@@ -156,10 +160,12 @@ function CeuBoard({ view, onView, credentials, timeZone }: BoardProps) {
       <section aria-labelledby="ceu-cycles" className="space-y-4" data-ceu-cycles="">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="ceu-cycles" className="text-lg font-semibold text-[var(--ink)]">Renewal cycles</h2>
-          <button type="button" onClick={() => { setNotice(null); setNewCycle(true); }} className={SOLID}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            New cycle
-          </button>
+          {!locked && (
+            <button type="button" onClick={() => { setNotice(null); setNewCycle(true); }} className={SOLID}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New cycle
+            </button>
+          )}
         </div>
         <AnimatePresence initial={false}>
           {newCycle && (
@@ -201,10 +207,12 @@ function CeuBoard({ view, onView, credentials, timeZone }: BoardProps) {
         <div ref={logTop} className="scroll-mt-4 space-y-4">
           <h2 id="ceu-log" className="text-lg font-semibold text-[var(--ink)]">CEU log</h2>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={() => openAdd()} className={SOLID}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Log a training
-            </button>
+            {!locked && (
+              <button type="button" onClick={() => openAdd()} className={SOLID}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Log a training
+              </button>
+            )}
             {matching.length > 0 && (
               <a
                 href={`/api/profile/ceu/export${exportQuery ? `?${exportQuery}` : ""}`}

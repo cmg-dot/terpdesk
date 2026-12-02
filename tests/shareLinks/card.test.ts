@@ -100,7 +100,8 @@ describe("on the page", () => {
   it("has the subscription card's frame, and shares its button styles with it", () => {
     const card = read(...NEW[1]);
     for (const part of ['id="share-links"', "data-share-links", "aria-labelledby", "Share your open times", "rounded-2xl border border-gray-200 bg-white p-5 sm:p-6", "bg-[var(--tint)]"]) assert.ok(card.includes(part), part);
-    assert.ok(read("src", "components", "calendar", "interpreter", "CalendarFeedCard.tsx").includes('from "@/components/calendar/interpreter/cardStyles"'));
+    // The feed card's controls live in CalendarFeedBody (so a lapsed interpreter's view can be tested); it holds the shared button styles.
+    assert.ok(read("src", "components", "calendar", "interpreter", "CalendarFeedBody.tsx").includes('from "@/components/calendar/interpreter/cardStyles"'));
   });
   it("asks before revoking", () => {
     const row = read(...NEW[3]);
