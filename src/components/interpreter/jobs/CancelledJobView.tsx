@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { CancellationFormPanel } from "@/components/interpreter/jobs/CancellationFormPanel";
+import { cancellationIntro } from "@/lib/interpreterCancellation";
 import { CancellationPill } from "@/components/interpreter/jobs/CancellationPill";
 import type { Job } from "@/context/InterpreterJobsContext";
 import { jobDateLine } from "@/lib/interpreterJobDate";
@@ -52,7 +53,7 @@ export function CancelledJobView({ job }: { job: Job }) {
 
         {billable && !job.isStateJob && (
           <div className="mb-8 space-y-4">
-            <p className="text-left text-[var(--sage)]">The agency cancelled this appointment with short notice, so the cancellation is billable. Tell the agency about any travel you had already started and add a note. The booked times are filled in, and no mileage is recorded.</p>
+            <p className="text-left text-[var(--sage)]">{cancellationIntro(job.travelEligible === true)}</p>
             <CancellationFormPanel job={job} />
           </div>
         )}

@@ -71,3 +71,13 @@ describe("withoutIneligibleTravel", () => {
     assert.equal(withoutIneligibleTravel(undefined, false), undefined);
   });
 });
+
+describe("cancellationIntro", () => {
+  it("mentions travel only on a job that allows travel time", async () => {
+    const { cancellationIntro } = await import("@/lib/interpreterCancellation");
+    assert.match(cancellationIntro(true), /travel you had already started/);
+    assert.ok(!/travel/i.test(cancellationIntro(false)));
+    assert.match(cancellationIntro(false), /Add a note for the agency\./);
+    for (const eligible of [true, false]) assert.match(cancellationIntro(eligible), /no mileage is recorded\.$/);
+  });
+});

@@ -85,3 +85,9 @@ export function cancellationOf(req: CancelledRequest, rules: CancellationRules =
   const judged = judgeCancellation(cancelledAt, startsAt, calendarFrom(rules.settings, holidays), rules.settings.cancelNoticeBusinessDays);
   return { billable: judged.suggested === "cancelled_billable", cancelledAt: iso };
 }
+
+/** The line above the cancellation form. Travel is mentioned only where it can be reported (ODHH in person or hybrid: lib/travelEligibility.ts). */
+export function cancellationIntro(travelEligible: boolean): string {
+  const ask = travelEligible ? "Tell the agency about any travel you had already started and add a note." : "Add a note for the agency.";
+  return `The agency cancelled this appointment with short notice, so the cancellation is billable. ${ask} The booked times are filled in, and no mileage is recorded.`;
+}
