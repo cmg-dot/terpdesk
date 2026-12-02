@@ -4,6 +4,7 @@ import { etagOf, matchesEtag, buildFeedText } from "@/lib/calendarFeed/feed";
 import { touchFeed } from "@/lib/calendarFeed/store";
 import { hashFeedToken, parseFeedToken } from "@/lib/calendarFeed/token";
 import { logError } from "@/lib/logError";
+import { getInterpreterEntitlement } from "@/lib/subscription/service";
 
 /**
  * GET /api/calendar/feed/<secret>.ics: an interpreter's private calendar subscription (Apple, Google and other calendar apps fetch it with
@@ -45,6 +46,9 @@ export async function GET(request: Request, context: { params: { token: string }
   if (touch.kind === "limited") {
     return new NextResponse("Too many requests", { status: 429, headers: { ...COMMON, "Cache-Control": "no-store", "Retry-After": String(touch.retryAfterSeconds) } });
   }
+
+  // Interpreter Pro: a lapsed interpreter's feed answers exactly like an unknown address. The token stays, so a subscription brings it back.
+  if (!(await getInterpreterEntitlement(touch.interpreterId)).canUsePro) return notFound();
 
   try {
     const text = await buildFeedText(touch.interpreterId, touch.level, new Date());

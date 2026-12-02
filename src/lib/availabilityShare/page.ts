@@ -5,6 +5,7 @@ import { touchLink } from "@/lib/availabilityShare/store";
 import type { ShareTouch } from "@/lib/availabilityShare/store";
 import { FEED_TOKEN_PATTERN, hashFeedToken } from "@/lib/calendarFeed/token";
 import { logError } from "@/lib/logError";
+import { getInterpreterEntitlement } from "@/lib/subscription/service";
 
 /**
  * What a share address answers. The secret in the address is the credential: it is hashed at once and never logged. A malformed,
@@ -26,6 +27,9 @@ export async function loadSharePage(segment: string, now: Date = new Date()): Pr
   }
   if (touch.kind === "unknown") return { kind: "missing" };
   if (touch.kind === "limited") return { kind: "limited" };
+
+  // Interpreter Pro: a lapsed interpreter's link is "missing", like an unknown one. The link stays, so a subscription brings it back.
+  if (!(await getInterpreterEntitlement(touch.interpreterId)).canUsePro) return { kind: "missing" };
 
   try {
     const who = await readViewerIdentity(touch.interpreterId);
