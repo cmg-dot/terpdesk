@@ -15,7 +15,7 @@ export function PendingRequestsCard({ rows, agencyName }: { rows: RequestRow[]; 
         {rows.map((row, i) => (
           <div key={row.id} className={`flex flex-col gap-4 py-4 sm:flex-row sm:items-center ${i !== 0 ? "border-t border-gray-100" : ""}`}>
             <span className="text-[15px] font-medium text-[var(--ink)]">{agencyName(row.agencyId)}</span>
-            <span className={`rounded-full px-3 py-1 text-[11px] font-semibold ${PILL[row.label]}`}>{row.label}</span>
+            <span className={`w-fit rounded-full px-3 py-1 text-[11px] font-semibold ${PILL[row.label]}`}>{row.label}</span>
           </div>
         ))}
       </div>
