@@ -6,44 +6,27 @@ import { motion } from "framer-motion";
 import { useAgencyPermissions } from "@/hooks/useAgencyPermissions";
 import { getMyConnections } from "@/app/actions/agencyConnections";
 import type { MyConnection } from "@/app/actions/agencyConnections";
+import { ConnectWithAgencyCard } from "@/components/agencies/ConnectWithAgencyCard";
+import { PendingRequestsCard } from "@/components/agencies/PendingRequestsCard";
+import { useJoinCodePreview } from "@/hooks/useJoinCodePreview";
+import { requestRows } from "@/lib/connectionRequests";
 
 export default function AgenciesPage() {
   const { currentUser, requestToJoinAgency, agencies, rosterAgencyIds } = useGlobalState();
   const { permissionFor, pendingKey, error: permError, setSharing, setAutoBook } = useAgencyPermissions(
     currentUser.role === 'interpreter' && Boolean(currentUser.id),
   );
-  const [inputCode, setInputCode] = useState("");
-  const [errorMsg, setErrorMsg] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
-
   const [connections, setConnections] = useState<MyConnection[]>([]);
   const loadConnections = () => {
     if (currentUser.role !== 'interpreter' || !currentUser.id) return;
     getMyConnections().then(setConnections).catch(() => setConnections([]));
   };
   useEffect(loadConnections, [currentUser.role, currentUser.id]);
+  const join = useJoinCodePreview({ send: requestToJoinAgency, onSent: loadConnections });
+  const agencyName = (agencyId: string): string => agencies.find((a) => a.id === agencyId)?.name || 'Unknown Agency';
 
-  const handleSendRequest = async () => {
-    if (inputCode.trim()) {
-      const result = await requestToJoinAgency(inputCode);
-      if (result && result.error) {
-        setErrorMsg(result.error);
-        setSuccessMsg("");
-      } else {
-        setInputCode("");
-        setErrorMsg("");
-        setSuccessMsg("Request sent. The agency will review it.");
-        loadConnections();
-      }
-    }
-  };
-
-  // Connected = approved connections from the database. Pending and declined ones are listed as requests.
+  // Connected = approved connections from the database. Pending and declined ones are listed as requests (connectionRequests.ts).
   const connectedAgencies = rosterAgencyIds.map(id => ({ key: id, agencyId: id }));
-  const myRequests = connections
-    .filter(c => c.status !== 'approved')
-    .map(c => ({ id: c.id, agency_id: c.agencyId, state: c.status === 'rejected' ? 'declined' : 'pending' }));
-
   return (
     <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mx-auto w-full max-w-[1200px] space-y-6 p-4 pb-24 sm:space-y-10 md:p-8">
       
@@ -57,40 +40,9 @@ export default function AgenciesPage() {
 
       <div className="space-y-6">
         
-        {/* Connect with an agency */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 md:p-8">
-          <h2 className="text-[19px] font-semibold text-[var(--ink)] mb-6">Connect with an agency</h2>
-          
-          <div className="space-y-2 mb-6">
-            <label className="text-[13px] font-medium text-[var(--sage)]">Agency join code</label>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <input 
-                type="text" 
-                value={inputCode}
-                onChange={(e) => { setInputCode(e.target.value); setErrorMsg(""); setSuccessMsg(""); }}
-                placeholder="Enter your join code"
-                className="w-full sm:w-[320px] rounded-full bg-[#F3F2EE] px-6 py-3.5 text-[15px] text-slate-700 placeholder:text-slate-400 border border-neutral-200/50 outline-none focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.3)]"
-              />
-              <button 
-                onClick={handleSendRequest}
-                disabled={!inputCode.trim()}
-                className="h-[52px] rounded-full bg-[var(--forest)] px-8 text-[15px] font-medium text-white transition-colors hover:bg-[#0a2e27] disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed whitespace-nowrap"
-              >
-                Send request
-              </button>
-            </div>
-            {errorMsg && (
-              <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] font-medium text-[#C23B22]">
-                {errorMsg}
-              </p>
-            )}
-            {successMsg && <p className="text-emerald-600 text-sm mt-2">{successMsg}</p>}
-          </div>
-          
-          <p className="text-[13px] text-[var(--sage)] max-w-3xl">
-            Ask the agency for their code. Joining one is optional. Sending a request does not give you access: the agency decides. Until they approve, you cannot see their appointments, clients or roster.
-          </p>
-        </div>
+        <PendingRequestsCard rows={requestRows(connections)} agencyName={agencyName} />
+
+        <ConnectWithAgencyCard {...join} />
 
         {/* Connected */}
         <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 md:p-8">
@@ -205,39 +157,6 @@ export default function AgenciesPage() {
                 </div>
               );
             })}
-          </div>
-        </div>
-
-        {/* Requests you have sent */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 md:p-8">
-          <h2 className="text-[19px] font-semibold text-[var(--ink)] mb-6">Requests you have sent</h2>
-          
-          <div className="space-y-0">
-            {myRequests.length === 0 ? (
-              <p className="text-[15px] text-[var(--sage)]">No requests yet.</p>
-            ) : (
-              myRequests.map((req, i) => {
-                const agency = agencies.find(a => a.id === req.agency_id);
-                let stateColor = "bg-[#F3F2EE] text-slate-500";
-                let stateText = "Pending";
-                if (req.state === 'approved') {
-                  stateColor = "bg-[var(--tint)] text-[var(--tint-ink)]";
-                  stateText = "Approved";
-                } else if (req.state === 'declined') {
-                  stateColor = "bg-red-50 text-red-600";
-                  stateText = "Declined";
-                }
-
-                return (
-                  <div key={req.id} className={`flex flex-col sm:flex-row sm:items-center gap-4 py-4 ${i !== 0 ? 'border-t border-gray-100' : ''}`}>
-                    <span className="text-[15px] font-medium text-[var(--ink)]">{agency?.name || 'Unknown Agency'}</span>
-                    <span className={`rounded-full px-3 py-1 text-[11px] font-semibold ${stateColor}`}>
-                      {stateText}
-                    </span>
-                  </div>
-                );
-              })
-            )}
           </div>
         </div>
 

@@ -168,7 +168,7 @@ describe("pre-seeding the code at cutover", () => {
 
 describe("the screens", () => {
   it("the entry box says what to enter, and no longer shows a random-code pattern", () => {
-    const page = read("src", "app", "(interpreter)", "agencies", "page.tsx");
+    const page = read("src", "components", "agencies", "ConnectWithAgencyCard.tsx");
     assert.ok(page.includes('placeholder="Enter your join code"') && !page.includes("XXXX-XXXX-XXXX"));
   });
   it("the staff card offers a code of their own, with its rules", () => {
