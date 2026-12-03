@@ -3,6 +3,7 @@ import { PRO_LOCK_MESSAGE } from "@/lib/subscription/copy";
 import { OPEN_ENTITLEMENT, entitlementOf, proViewOf } from "@/lib/subscription/entitlement";
 import type { Entitlement, ProView } from "@/lib/subscription/entitlement";
 import { readEntitlementFacts } from "@/lib/subscription/store";
+import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { logError } from "@/lib/logError";
 
 /**
@@ -15,7 +16,8 @@ export async function getInterpreterEntitlement(interpreterId: string, now: Date
   try {
     return entitlementOf(await readEntitlementFacts(interpreterId), now, config);
   } catch (err) {
-    logError("subscription.entitlement", err);
+    // No table yet (migration 0021 not applied) is expected and means open; anything else is logged, and also opens.
+    if (!isMissingTable(err)) logError("subscription.entitlement", err);
     return OPEN_ENTITLEMENT;
   }
 }

@@ -18,13 +18,14 @@ export async function findSubscription(interpreterId: string): Promise<SelectInt
 }
 
 /**
- * The two facts the rule needs: when the interpreter's login was made (the trial starts there) and their Stripe row, if any. A database
- * without the subscriptions table gives no row, so only the trial counts. Any other failure is thrown to the caller, which fails open.
+ * The two facts the rule needs: when the interpreter's login was made (the trial starts there) and their Stripe row, if any. Any failure,
+ * including a database without the subscriptions table (migration 0021 not applied), is thrown to the caller, which fails open: until the
+ * table exists nobody can pay, so nobody may be locked out.
  */
 export async function readEntitlementFacts(interpreterId: string): Promise<EntitlementFacts> {
   const [logins, row] = await Promise.all([
     db.select({ createdAt: users.createdAt }).from(interpreters).innerJoin(users, eq(users.id, interpreters.userId)).where(eq(interpreters.id, interpreterId)).limit(1),
-    findSubscription(interpreterId),
+    db.select().from(interpreterSubscriptions).where(eq(interpreterSubscriptions.interpreterId, interpreterId)).limit(1).then((found) => found[0] ?? null),
   ]);
   return {
     loginCreatedAt: logins[0]?.createdAt ?? null,

@@ -64,14 +64,15 @@ describe("when Pro is switched on", () => {
 });
 
 describe("failing open", () => {
-  it("a database without the subscriptions table counts only the trial", async () => {
+  it("a database without the subscriptions table is OPEN, as the spec says: nobody can pay yet, so nobody is locked out", async () => {
     turnOn("2026-01-01T00:00:00Z");
     login("2025-06-01T00:00:00Z");
     state.errors[SUBS] = Object.assign(new Error("relation does not exist"), { code: "42P01" });
+    const log = mock.method(console, "error", () => undefined);
     const old = await service.getInterpreterEntitlement(ME, new Date("2026-06-01T00:00:00Z"));
-    assert.equal(old.state, "free", "the trial result, not an error");
-    const early = await service.getInterpreterEntitlement(ME, new Date("2026-01-05T00:00:00Z"));
-    assert.equal(early.state, "trialing");
+    assert.deepEqual([old.canUsePro, old.state], [true, "off"], "a trial long over, and still open");
+    assert.equal(await service.proLockMessage(ME), null);
+    assert.equal(log.mock.calls.length, 0, "a missing table is expected before the migration, so it is not logged as an error");
   });
   it("a missing login row counts from the rollout", async () => {
     turnOn("2026-01-01T00:00:00Z");

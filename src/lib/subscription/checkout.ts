@@ -18,6 +18,7 @@ export type CheckoutResult = { ok: true; url: string } | { ok: false; reason: "o
 export type PortalResult = { ok: true; url: string } | { ok: false; reason: "off" | "no_account" | "failed" };
 
 const HOUR_MS = 3_600_000;
+const UNSETTLED = new Set(["past_due", "unpaid", "incomplete"]);
 
 /**
  * The Checkout Session for one interpreter. They keep the days left of their free trial: `trial_end` is the trial's own end, passed only
@@ -44,7 +45,14 @@ export async function startCheckout(interpreterId: string, now: Date = new Date(
     const entitlement = await getInterpreterEntitlement(interpreterId, now);
     if (entitlement.state === "active" || entitlement.state === "canceling" || entitlement.state === "past_due") return { ok: false, reason: "already_subscribed" };
     const api = stripe ?? getStripe();
-    let customerId = (await findSubscription(interpreterId))?.stripeCustomerId ?? null;
+    const existing = await findSubscription(interpreterId);
+    // A subscription that is behind on payment is still there in Stripe, whatever the grace says: paying for a second one would leave
+    // two on one customer. The portal is where the card is fixed, so that is where they go.
+    if (existing && UNSETTLED.has(existing.stripeStatus)) {
+      const portal = await startPortal(interpreterId, api);
+      return portal.ok ? portal : { ok: false, reason: portal.reason === "no_account" ? "failed" : portal.reason };
+    }
+    let customerId = existing?.stripeCustomerId ?? null;
     if (!customerId) {
       const created = await api.customers.create({ metadata: { interpreter_id: interpreterId } });
       await saveCustomer(interpreterId, created.id);

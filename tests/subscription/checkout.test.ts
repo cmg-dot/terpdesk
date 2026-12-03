@@ -80,6 +80,17 @@ describe("startCheckout", () => {
       assert.equal(fake.sessions.length, 0);
     }
   });
+  it("sends a past-due, unpaid or incomplete subscription to the billing portal, never to a second Checkout, even after the grace is over", async () => {
+    turnOn();
+    for (const status of ["past_due", "unpaid", "incomplete"]) {
+      reset(); state.rows.interpreters = [{ createdAt: new Date("2024-06-01T00:00:00Z") }];
+      state.rows[SUBS] = [row({ stripeStatus: status, pastDueSince: new Date(NOW.getTime() - 30 * 86_400_000) })];
+      const fake = fakeStripe();
+      assert.deepEqual(await checkout.startCheckout(ME, NOW, fake.api), { ok: true, url: "https://portal.test/p" }, status);
+      assert.equal(fake.sessions.length, 0, `${status}: no second subscription`);
+      assert.equal(fake.portals[0].customer, "cus_1", status);
+    }
+  });
   it("makes the customer once, saves it, and sends a lapsed interpreter to Checkout with no trial", async () => {
     turnOn();
     state.rows.interpreters = [{ createdAt: new Date("2024-06-01T00:00:00Z") }];
