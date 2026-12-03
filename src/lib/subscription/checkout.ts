@@ -31,6 +31,8 @@ export function checkoutParams(i: { interpreterId: string; customerId: string; p
     mode: "subscription",
     customer: i.customerId,
     client_reference_id: i.interpreterId,
+    // Always $9.00 USD, exactly as the Terms say: no converted currency for visitors outside the US.
+    adaptive_pricing: { enabled: false },
     line_items: [{ price: i.priceId, quantity: 1 }],
     success_url: `${i.baseUrl}/upgrade?status=success`,
     cancel_url: `${i.baseUrl}/upgrade?status=cancelled`,

@@ -16,11 +16,14 @@ const everything = (doc: LegalDocument): string => doc.sections.map((s) => s.blo
 describe("Terms: Interpreter subscriptions", () => {
   const text = section(termsAndConditions, "Interpreter subscriptions");
   it("describes a 30-day trial that needs no card and charges nothing when it ends", () => {
-    for (const part of ["30-day trial", "No credit card is needed", "nothing is charged when it ends"]) assert.ok(text.includes(part), part);
+    for (const part of ["30-day trial", "No credit card is needed", "nothing is charged unless you choose to upgrade"]) assert.ok(text.includes(part), part);
   });
   it("makes the $9 a month upgrade the interpreter's own choice, through Stripe", () => {
-    for (const part of ["$9 per month", "through Stripe", "only if you choose to", "cancel at any time"]) assert.ok(text.includes(part), part);
+    for (const part of ["$9.00 per month", "through Stripe", "only if you choose to", "cancel at any time"]) assert.ok(text.includes(part), part);
     assert.equal(text.includes("automatically converts"), false);
+  });
+  it("says when the first charge happens for someone who upgrades during the trial, and when it is at once", () => {
+    for (const part of ["You can also upgrade during the trial", "If you upgrade with more than 2 days of your free trial left, your first $9.00 charge happens when the free trial ends", "you keep the rest of your trial free", "If you upgrade with 2 days or less left, or after the trial has ended, you are charged $9.00 when you subscribe"]) assert.ok(text.includes(part), part);
   });
   it("keeps agency features free and records kept, viewable and exportable after a lapse", () => {
     for (const part of ["Agency job features stay free", "view and export", "calendar feed and open-times links stop working"]) assert.ok(text.includes(part), part);

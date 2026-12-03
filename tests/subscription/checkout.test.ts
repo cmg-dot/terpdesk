@@ -62,6 +62,7 @@ describe("checkoutParams", () => {
     assert.equal(p.cancel_url, "https://example.test/upgrade?status=cancelled");
     assert.equal(p.subscription_data?.metadata?.interpreter_id, ME);
     assert.equal("customer_email" in p, false, "no email is sent to Stripe");
+    assert.deepEqual(p.adaptive_pricing, { enabled: false }, "always $9.00 USD, never a converted currency");
   });
 });
 
