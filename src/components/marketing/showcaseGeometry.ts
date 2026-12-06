@@ -10,20 +10,26 @@ import type { Layer } from "@/components/marketing/parallax";
 export interface Box { x: number; y: number; w: number; h: number }
 
 export const STAGE_W = 1000;
-export const STAGE_H = 540;
+export const STAGE_H = 670;
+
+/** The narrowest overlapped stage, in px: a 1280px window less a 15px scrollbar, the hero's 48px padding, capped at the 1160px container, less the stage's 64px padding. */
+export const STAGE_AREA_AT_1280 = 1048;
+/** The phone is drawn as a 340px-wide real phone (one em is one design pixel), inside a 7px bezel. */
+export const PHONE_DESIGN_W = 340;
+export const PHONE_BORDER = 7;
 
 export type DeviceName = "desktop" | "tablet" | "phone";
 
 export const DEVICES: Record<DeviceName, { box: Box; layer: Layer }> = {
-  desktop: { box: { x: 240, y: 40, w: 520, h: 420 }, layer: "back" },
-  tablet: { box: { x: 10, y: 150, w: 290, h: 320 }, layer: "main" },
-  phone: { box: { x: 730, y: 50, w: 250, h: 440 }, layer: "badge" },
+  desktop: { box: { x: 270, y: 100, w: 460, h: 400 }, layer: "back" },
+  tablet: { box: { x: 25, y: 170, w: 300, h: 340 }, layer: "main" },
+  phone: { box: { x: 675, y: 50, w: 300, h: 570 }, layer: "badge" },
 };
 
 /** Parts of the desktop screen that carry no text, so another device may cover them. */
 export const DESKTOP_SAFE: { rail: Box; gutter: Box } = {
-  rail: { x: 240, y: 40, w: 60, h: 420 },
-  gutter: { x: 730, y: 40, w: 30, h: 420 },
+  rail: { x: 270, y: 100, w: 55, h: 400 },
+  gutter: { x: 675, y: 100, w: 55, h: 400 },
 };
 
 export function intersection(a: Box, b: Box): Box | null {

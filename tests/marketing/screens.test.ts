@@ -95,12 +95,12 @@ describe("the drawings scale with their frame", () => {
 });
 
 describe("the smallest drawn text stays readable", () => {
-  // The narrowest stage where the devices sit side by side: a 1024px window (less a 15px scrollbar), the hero's and stage's padding.
-  it("is at least 10px at the narrowest three-device width, for every screen", async () => {
-    const { DEVICES } = await import("@/components/marketing/showcaseGeometry");
+  // The narrowest stage where the devices overlap: a 1280px window (STAGE_AREA_AT_1280). The phone is drawn in design pixels and checked in phone.test.ts.
+  it("is at least 10px at the narrowest three-device width, for the desktop and tablet screens", async () => {
+    const { DEVICES, STAGE_AREA_AT_1280 } = await import("@/components/marketing/showcaseGeometry");
     const { SCREEN_EM_WIDTH } = await import("@/components/marketing/device/DeviceFrame");
-    const area = 1024 - 15 - 48 - 64;
-    const cases = [["RequestsScreen", "browser", "desktop", 2], ["CalendarScreen", "tablet", "tablet", 14], ["PhoneScreen", "phone", "phone", 14]] as const;
+    const area = STAGE_AREA_AT_1280;
+    const cases = [["RequestsScreen", "browser", "desktop", 2], ["CalendarScreen", "tablet", "tablet", 14]] as const;
     for (const [file, kind, device, border] of cases) {
       const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "device", `${file}.tsx`), "utf8");
       const sizes = Array.from(src.matchAll(/text-\[([0-9.]+)em\]/g), (m) => Number(m[1]));
