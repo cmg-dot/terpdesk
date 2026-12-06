@@ -42,17 +42,21 @@ export function mileageCents(milesTenths: number, rateTenths: number): number {
   return Math.floor((2 * milesTenths * rateTenths + 100) / 200);
 }
 
+/** What a job of `worked` minutes and `milesTenths` counted miles is worth under a payer's terms (worked must be at least 1). */
+export function amountsFor(worked: number, milesTenths: number, t: RateTerms): LineAmounts {
+  const billed = billedMinutes(worked, t);
+  const serviceCents = minutesAmount(billed, t.hourlyCents);
+  const mileage = mileageCents(milesTenths, t.mileageRateTenths);
+  return { workedMinutes: worked, billedMinutes: billed, serviceCents, countedMilesTenths: milesTenths, mileageCents: mileage, amountCents: serviceCents + mileage };
+}
+
 type PricedJob = Pick<PersonalJobView, "startsAt" | "endsAt" | "breakMinutes" | "countedMiles">;
 
 /** What one job is worth under a payer's terms; null when it has no worked time (it cannot be invoiced). */
 export function lineAmounts(job: PricedJob, t: RateTerms): LineAmounts | null {
   const worked = workedMinutes(job.startsAt, job.endsAt, job.breakMinutes);
   if (worked <= 0) return null;
-  const billed = billedMinutes(worked, t);
-  const serviceCents = minutesAmount(billed, t.hourlyCents);
-  const countedMilesTenths = job.countedMiles === null ? 0 : Math.round(job.countedMiles * 10);
-  const mileage = mileageCents(countedMilesTenths, t.mileageRateTenths);
-  return { workedMinutes: worked, billedMinutes: billed, serviceCents, countedMilesTenths, mileageCents: mileage, amountCents: serviceCents + mileage };
+  return amountsFor(worked, job.countedMiles === null ? 0 : Math.round(job.countedMiles * 10), t);
 }
 
 export function totalsOf(lines: readonly LineAmounts[]): { serviceCents: number; mileageCents: number; totalCents: number } {

@@ -62,6 +62,7 @@ interface Chain extends PromiseLike<unknown[]> {
   where: (condition?: unknown) => Chain;
   orderBy: (...args: unknown[]) => Chain;
   limit: (...args: unknown[]) => Chain;
+  for: (...args: unknown[]) => Chain;
 }
 
 function chain(table: string, fields: string[]): Chain {
@@ -74,6 +75,7 @@ function chain(table: string, fields: string[]): Chain {
     },
     orderBy: () => self,
     limit: () => self,
+    for: () => self,
     then: (onFulfilled, onRejected) => {
       const error = state.errors[table];
       if (error) return Promise.reject(error).then(onFulfilled, onRejected);
