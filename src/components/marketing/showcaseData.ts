@@ -76,11 +76,6 @@ export const MILEAGE = {
   approved: { label: "Approved by agencies", miles: "30.0 mi", note: "1 not approved yet" },
 } as const;
 
-export const PHONE_WEEK = [
-  { day: "Tue", title: "Cardiology follow-up", meta: "9:00 AM · In person" },
-  { day: "Wed", title: "Biology 101 lecture", meta: "1:00 PM · In person" },
-] as const;
-
 /** A forwarded request email (invented, no client or patient name), the draft it becomes, and who it is offered to. */
 export const INTAKE = {
   from: "Forwarded to your import address",

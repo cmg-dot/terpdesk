@@ -1,11 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { INTAKE, ROSTER_RULE } from "@/components/marketing/showcaseData";
-import { HOURS_ROW, OPEN_TIMES, ROSTER_CALLOUT, WEBSITE_ROW } from "@/components/marketing/showcaseTourData";
+import { INTAKE, INVOICE_PREVIEW, MILEAGE, ROSTER_RULE } from "@/components/marketing/showcaseData";
+import { HOURS_ROW, OPEN_TIMES, ROSTER_CALLOUT, STANDALONE, WEBSITE_ROW } from "@/components/marketing/showcaseTourData";
 import { TOUR, TOUR_HEADING } from "@/components/marketing/content";
 
 (globalThis as { React?: typeof React }).React = React;
@@ -24,7 +24,7 @@ const row = (html: string, id: string): string => {
   const end = next > 0 ? next : html.indexOf("</section>", start);
   return html.slice(start, end);
 };
-const DRAWN = ["intake", "hours", "website"];
+const DRAWN = ["intake", "hours", "website", "standalone"];
 
 describe("the product tour", () => {
   it("comes after the hero and before the features", async () => {
@@ -157,5 +157,34 @@ describe("the website requests and open times row", () => {
   });
   it("is aria-hidden, drawn only", async () => {
     assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(await page(), "website")));
+  });
+});
+
+describe("the standalone interpreter workspace row", () => {
+  it("draws My work with its Jobs and Expenses tabs and a personal job with the Upcoming tag", async () => {
+    const t = text(row(await page(), "standalone"));
+    const s = STANDALONE;
+    for (const x of [s.workHeading, s.workNote, ...s.tabs, s.job.title, s.job.when, s.job.tag, ...s.job.pills]) assert.ok(t.includes(x), x);
+  });
+  it("draws the Mileage totals, a CEU renewal card with its meters and private line, and a Prep glossary card", async () => {
+    const t = text(row(await page(), "standalone"));
+    const s = STANDALONE;
+    for (const x of [MILEAGE.reported.label, MILEAGE.reported.miles, MILEAGE.approved.label, MILEAGE.approved.miles, s.ceu.heading, s.ceu.cycle, s.ceu.private, s.prep.heading, ...s.prep.tabs, s.prep.term.term, s.prep.term.rendering, s.prep.term.pair, s.prep.term.setting]) assert.ok(t.includes(x), x);
+    for (const m of s.ceu.meters) assert.ok(t.includes(m.label) && t.includes(m.summary), m.label);
+  });
+  it("draws the INV-0001 card with Coming soon, hours and miles, and no amount", async () => {
+    const t = text(row(await page(), "standalone"));
+    assert.ok(t.includes(INVOICE_PREVIEW.number) && t.includes(INVOICE_PREVIEW.chip) && t.includes(INVOICE_PREVIEW.totalLabel));
+    for (const l of INVOICE_PREVIEW.lines) assert.ok(t.includes(l.hours) && t.includes(l.miles));
+    assert.ok(!t.includes("$") && !/\b(usd|dollars?)\b/i.test(t) && !/invoiced/i.test(t));
+  });
+  it("says it works without an agency and uses the sourced privacy wording", () => {
+    const s = TOUR.find((x) => x.id === "standalone")!;
+    assert.match(s.body, /no agency/i);
+    assert.ok(s.bullets.join(" ").includes("jobs, expenses, CEUs and glossary"));
+  });
+  it("is aria-hidden, drawn only, and the old mobile drawing is gone", async () => {
+    assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(await page(), "standalone")));
+    assert.ok(!existsSync(join(process.cwd(), "src", "components", "marketing", "tour", "MobileWorkVisual.tsx")));
   });
 });

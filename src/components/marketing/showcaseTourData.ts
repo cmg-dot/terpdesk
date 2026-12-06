@@ -57,3 +57,30 @@ export const OPEN_TIMES = {
     { label: "Wed, Mar 11", ranges: [] },
   ],
 } as const;
+
+/**
+ * Row 5: what an interpreter with no agency sees. My work (page.tsx, MyWorkTabs.tsx, PersonalJobRow.tsx), the CEU renewal card
+ * (CycleCard.tsx, ProgressMeter.tsx, CeuPrivateBanner.tsx), the Prep page (PrepTabs.tsx, GlossaryCard.tsx). Mileage and the personal invoice
+ * preview reuse MILEAGE and INVOICE_PREVIEW in showcaseData.ts. Invented job, cycle and term; the invoice stays Coming soon.
+ */
+export const STANDALONE = {
+  workHeading: "My work",
+  workNote: "Your own records, private to you: the work you do on your own, and what your work costs you.",
+  tabs: ["Jobs", "Expenses"],
+  job: { month: "MAR", day: "6", title: "Community workshop", when: "Fri, Mar 6 · 1:00 PM - 3:00 PM", tag: "Upcoming", pills: ["2 hr 0 min worked", "18.0 mi"] },
+  ceu: {
+    heading: "Renewal cycles",
+    cycle: "2026 renewal cycle",
+    private: "Private to you. Agencies never see this.",
+    meters: [
+      { label: "Total", summary: "9 of 20 CEUs", pct: 45 },
+      { label: "Ethics", summary: "1 of 2 CEUs", pct: 50 },
+      { label: "PPO", summary: "2 of 6 CEUs", pct: 33 },
+    ],
+  },
+  prep: {
+    heading: "Prep",
+    tabs: ["Job materials", "My glossary"],
+    term: { term: "Informed consent", rendering: "PERMISSION + AGREE", pair: "English to ASL", setting: "Medical" },
+  },
+} as const;

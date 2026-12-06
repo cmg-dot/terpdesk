@@ -89,6 +89,7 @@ describe("every label a drawing shows is one the real app has", () => {
     data.MILEAGE.heading, data.MILEAGE.reported.label, data.MILEAGE.approved.label,
     tourData.HOURS_ROW.heading, tourData.HOURS_ROW.note, tourData.HOURS_ROW.actions.approve, tourData.HOURS_ROW.actions.correction, tourData.HOURS_ROW.record.status, tourData.HOURS_ROW.record.signed,
     tourData.WEBSITE_ROW.heading, tourData.WEBSITE_ROW.note, ...tourData.WEBSITE_ROW.card.chips, tourData.WEBSITE_ROW.card.status, tourData.WEBSITE_ROW.card.button, tourData.OPEN_TIMES.none, "All day",
+    tourData.STANDALONE.workHeading, tourData.STANDALONE.workNote, ...tourData.STANDALONE.tabs, tourData.STANDALONE.job.tag, tourData.STANDALONE.ceu.heading, tourData.STANDALONE.ceu.private, ...tourData.STANDALONE.ceu.meters.map((m) => m.label), tourData.STANDALONE.prep.heading, ...tourData.STANDALONE.prep.tabs,
   ];
   // Words the app joins with a value (a date, a count, a name): the words must sit inside one of its strings.
   const fragments = ["not approved yet", "Offer received", "Respond by", "Organization:", "Interpreter", "Credentials:", "Open times ·", "This link expires", tourData.HOURS_ROW.footnote, "Scheduled", "Actual"];
