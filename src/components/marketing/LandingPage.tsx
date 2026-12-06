@@ -1,7 +1,9 @@
+import { Hero } from "@/components/marketing/Hero";
 import { MotionRoot } from "@/components/marketing/MotionRoot";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SkipLink } from "@/components/marketing/SkipLink";
+import { LEGAL_CONTACT } from "@/lib/legal/contact";
 import { demoHref } from "@/lib/marketing/entry";
 
 /**
@@ -15,7 +17,9 @@ export function LandingPage({ workspaceHref }: { workspaceHref: string | null })
       <div className="terp-landing">
         <SkipLink />
         <SiteHeader workspaceHref={workspaceHref} demoHref={demo} />
-        <main id="main" className="outline-none" tabIndex={-1}></main>
+        <main id="main" className="outline-none" tabIndex={-1}>
+          <Hero demoHref={demo} contactHref={`mailto:${LEGAL_CONTACT.email}`} />
+        </main>
         <SiteFooter />
       </div>
     </MotionRoot>
