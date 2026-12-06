@@ -1,0 +1,130 @@
+/**
+ * Everything the landing page says, in one place, so Christy and Kari can read and sign it off, and a test can check it. Plain words,
+ * short sentences. Every statement about security or privacy is a CLAIM with the document it comes from. Never here: "HIPAA compliant",
+ * "zero PHI", a price, a guarantee, an em-dash (tests/marketing/content.test.ts fails on them). A feature that is built but not yet on
+ * the live site is `soon`; flipping it to `live` is the whole change.
+ */
+
+export type FeatureStatus = "live" | "soon";
+export interface Feature {
+  id: string;
+  title: string;
+  body: string;
+  status: FeatureStatus;
+}
+export interface Step {
+  title: string;
+  body: string;
+}
+export type Audience = "agencies" | "interpreters";
+
+export const HERO = {
+  eyebrow: "For interpreting agencies and the interpreters they work with",
+  headline: ["Your interpreting business.", "One place."],
+  agencies: "Requests, staffing, hours and billing preparation for your agency, with every interpreter and every job in view.",
+  interpreters: "Your offers, calendar, mileage and your own records, with every agency you work for, side by side.",
+} as const;
+
+export const NAV = [
+  { label: "Features", href: "#features" },
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Demo", href: "#demo" },
+  { label: "Security", href: "#security" },
+] as const;
+
+export const AUDIENCES: Record<Audience, { label: string; promise: string; features: Feature[]; steps: Step[] }> = {
+  agencies: {
+    label: "Agencies",
+    promise: "Run your agency from one workspace: from the first request to approved hours.",
+    features: [
+      { id: "requests", title: "Requests in one place", body: "Requests arrive from a form or a forwarded email, and become drafts your staff review before anything is offered.", status: "live" },
+      { id: "staffing", title: "Staffing and offers", body: "Offer a job to the interpreters you choose, see who answered, and book with conflicts checked against their calendars.", status: "live" },
+      { id: "hours", title: "Hours review", body: "Interpreters submit their hours. Staff review, correct and approve them before anything is billed.", status: "live" },
+      { id: "billing", title: "Billing preparation", body: "Approved hours turn into billing lines under your rules, with mileage and travel time where they apply.", status: "live" },
+      { id: "roster", title: "Your interpreter roster", body: "Interpreters join with your agency code and you approve each one. Each agency sees only its own work with an interpreter.", status: "live" },
+      { id: "calendar", title: "One calendar", body: "Every booked job and every interpreter's open time, in one view for your team.", status: "live" },
+    ],
+    steps: [
+      { title: "A request arrives", body: "From your website form or a forwarded email. It lands as a draft." },
+      { title: "Staff review and offer", body: "Check the details, then offer the job to the interpreters you pick." },
+      { title: "Interpreters answer", body: "They accept or decline from the app or an email link. Double bookings are caught." },
+      { title: "Hours approved, billing prepared", body: "Review the submitted hours, approve them, and prepare billing from them." },
+    ],
+  },
+  interpreters: {
+    label: "Interpreters",
+    promise: "Everything about your work in one place: your offers, your time, and your own records.",
+    features: [
+      { id: "offers", title: "Offers and availability", body: "See offers from every agency you work with, accept or decline, and say when you are open.", status: "live" },
+      { id: "calendar-mileage", title: "Calendar and mileage", body: "Your jobs in one calendar, with the miles you drive kept for you.", status: "live" },
+      { id: "prep", title: "Prep materials", body: "The details and prep for a job are with the job, ready before you arrive.", status: "live" },
+      { id: "records", title: "Your own work records", body: "Log your own jobs, expenses, CEUs and glossary. They are private to you: agencies never see them.", status: "live" },
+      { id: "sharing", title: "Calendar feed and open times", body: "Subscribe to your jobs in your phone's calendar, or share your open times with a link you can turn off.", status: "live" },
+      { id: "personal-invoices", title: "Personal invoices", body: "Turn your own jobs into numbered invoices for the organizations you bill directly.", status: "soon" },
+    ],
+    steps: [
+      { title: "An agency offers you a job", body: "You see it in the app, or in an email with a link." },
+      { title: "You answer", body: "Accept or decline. Your calendar is checked so you are not double booked." },
+      { title: "You do the job and submit hours", body: "Your hours and miles go to the agency for review." },
+      { title: "Your own records stay yours", body: "Your personal jobs, expenses and notes are kept for you alone." },
+    ],
+  },
+};
+
+export interface Claim {
+  id: string;
+  text: string;
+  /** The document this statement is taken from. */
+  source: string;
+}
+
+export const CLAIMS: Claim[] = [
+  { id: "separate-workspaces", text: "Agency and interpreter workspaces are separate. An agency sees only its own work with an interpreter.", source: "/agencies page copy" },
+  { id: "auto-sign-out", text: "You are signed out automatically after 30 minutes without activity.", source: "security.md section 5" },
+  { id: "email-content", text: "Emails to interpreters carry the time, a general setting such as Medical or Legal, and the format. They never carry client or patient details.", source: "security.md section 4" },
+  { id: "log-scrubbing", text: "Our server logs are scrubbed, so the contents of records are not written to them.", source: "security.md section 4" },
+  { id: "email-import", text: "Email import uses programmed text-matching rules, not AI. Forwarded messages and attachments are removed from temporary AWS storage within 7 days.", source: "Privacy Policy" },
+  { id: "hosting", text: "terpDESK runs on Amazon Web Services (database, email and file storage) and Vercel (hosting).", source: "Privacy Policy" },
+];
+
+export const SECURITY = {
+  heading: "Built to keep client information where it belongs",
+  intro: "These statements come from our Privacy Policy and our own security rules.",
+} as const;
+
+export const BADGES = [
+  { id: "odhh", text: "ODHH travel-time rules built in" },
+  { id: "logs", text: "PHI scrubbed from server logs" },
+  { id: "sign-out", text: "Auto sign-out after 30 minutes" },
+] as const;
+
+export const FAQ: { q: string; a: string }[] = [
+  { q: "Who is terpDESK for?", a: "Interpreting agencies, and the interpreters who work with them. Independent interpreters can use it on their own too." },
+  { q: "How does an agency get started?", a: "Contact us for agency onboarding. We will talk through how your agency works and set up your workspace with you." },
+  { q: "Can an interpreter use terpDESK without an agency?", a: "Yes. Create an interpreter account and keep your calendar, mileage and records in one place. Connecting to an agency is optional and you can do it later." },
+  { q: "Does terpDESK read my email?", a: "No. It reads only messages you choose to forward to its import address, using programmed text-matching rules, not AI. Forwarded messages are removed from temporary storage within 7 days." },
+  { q: "How is client information protected?", a: "Agency and interpreter workspaces are separate, you are signed out after 30 minutes of inactivity, emails to interpreters carry no client or patient details, and server logs are scrubbed. Agencies decide what they put in. Our Privacy Policy has the details." },
+  { q: "What does it cost?", a: "Agency onboarding is by conversation, so contact us. Interpreters can create an account today." },
+  { q: "Is there a demo?", a: "Yes. The live demo is a sandbox where every agency, client and interpreter is fictional." },
+];
+
+export const DEMO_COPY = {
+  eyebrow: "See it in action",
+  title: "A walkthrough of terpDESK",
+  soonTitle: "Demo Walkthrough Coming Soon: Narrated by Christy",
+  soonNote: "Captions and a full transcript will come with the video. In the meantime, try the live demo or get in touch.",
+  play: "Play the demo walkthrough",
+  transcriptShow: "Read the transcript",
+  transcriptHide: "Hide the transcript",
+} as const;
+
+/** The words of Christy's narration, filled in from her script once she records. Empty until then (the transcript control stays hidden). */
+export const DEMO_TRANSCRIPT: string[] = [];
+
+export const CTA = {
+  contact: "Talk to us",
+  contactClosing: "Contact us for agency onboarding",
+  demo: "Explore live demo",
+  interpreter: "Interpreters: create your account",
+  signIn: "Sign in",
+} as const;

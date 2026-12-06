@@ -1,4 +1,5 @@
 import type { LegalDocument } from "@/components/legal/LegalPage";
+import { LEGAL_CONTACT } from "@/lib/legal/contact";
 
 /** Approved Terms & Conditions text. Edit the wording here; the page layout lives in LegalPage. */
 export const termsAndConditions: LegalDocument = {
@@ -174,14 +175,7 @@ export const termsAndConditions: LegalDocument = {
       blocks: [
         {
           kind: "contact",
-          contact: {
-            name: "Christy McDade Interpreting Services",
-            attention: "Attn: terpDESK Support",
-            address: "6949 Compass St. SE, Lacey, WA 98513",
-            email: "info@my-deva.com",
-            phone: "253-394-3781",
-            website: "myterpdesk.com",
-          },
+          contact: { ...LEGAL_CONTACT, attention: "Attn: terpDESK Support" },
         },
       ],
     },
