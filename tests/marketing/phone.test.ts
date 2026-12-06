@@ -48,7 +48,7 @@ describe("the phone's header and offer card", () => {
   it("has the Your offers card with the real offer card: title, date line, place, Solo, the deadline line", async () => {
     const t = text(await screen());
     const o = data.PHONE_HOME.offer;
-    for (const s of [data.PHONE_HOME.heading, data.PHONE_HOME.countText, `Offer received: ${o.title}`, o.dateLine, o.placePrimary, o.tag, `Respond by ${o.respondBy} · ${o.footnote}`, data.PHONE_HOME.nextHeading]) assert.ok(t.includes(s), s);
+    for (const s of [data.PHONE_HOME.heading, data.PHONE_HOME.countText, `Offer received: ${o.title}`, o.dateLine, o.placePrimary, o.tag, `Respond by ${o.respondBy} · ${o.footnote}`, data.PHONE_HOME.nextHeading, data.PHONE_HOME.openCalendar]) assert.ok(t.includes(s), s);
   });
   it("has the four buttons in the real order", async () => {
     const t = text(await screen());
@@ -88,7 +88,7 @@ describe("the phone's text sizes", () => {
     for (const s of sizes) {
       const px = s * scale;
       assert.ok(px >= 8, `${s} gives ${px.toFixed(1)}px`);
-      if (px < 10) assert.ok(s <= 10.5, `${s} (${px.toFixed(1)}px) is body text under 10px`);
+      if (px < 10) assert.equal(s, 10, `${s} (${px.toFixed(1)}px) is body text under 10px; only the real 10px labels may be`);
     }
   });
 });

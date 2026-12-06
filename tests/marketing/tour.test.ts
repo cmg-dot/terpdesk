@@ -4,9 +4,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { INTAKE, INVOICE_PREVIEW, MILEAGE, ROSTER_RULE } from "@/components/marketing/showcaseData";
+import { INTAKE, INVOICE_PREVIEW, ROSTER_RULE } from "@/components/marketing/showcaseData";
 import { HOURS_ROW, OPEN_TIMES, ROSTER_CALLOUT, STANDALONE, WEBSITE_ROW } from "@/components/marketing/showcaseTourData";
-import { TOUR, TOUR_HEADING } from "@/components/marketing/content";
+import { AUDIENCES, TOUR, TOUR_HEADING, buildTour } from "@/components/marketing/content";
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -138,7 +138,7 @@ describe("the website requests and open times row", () => {
   it("draws the real Website requests list: heading, note, one guest request card with its chip, status and button", async () => {
     const t = text(row(await page(), "website"));
     const w = WEBSITE_ROW;
-    for (const s of [w.heading, w.note, w.card.organization, w.card.when, ...w.card.chips, w.card.status, w.card.button]) assert.ok(t.includes(s), s);
+    for (const s of [w.heading, w.note, w.card.organization, w.card.when, ...w.card.chips, w.card.location, w.card.team, w.card.status, w.card.button]) assert.ok(t.includes(s), s);
   });
   it("draws the real read-only open-times page: name, zone line, expiry, days with times and one with none", async () => {
     const t = text(row(await page(), "website"));
@@ -166,10 +166,10 @@ describe("the standalone interpreter workspace row", () => {
     const s = STANDALONE;
     for (const x of [s.workHeading, s.workNote, ...s.tabs, s.job.title, s.job.when, s.job.tag, ...s.job.pills]) assert.ok(t.includes(x), x);
   });
-  it("draws the Mileage totals, a CEU renewal card with its meters and private line, and a Prep glossary card", async () => {
+  it("draws the My work totals, a CEU renewal card with its meters and private line, and a Prep glossary card", async () => {
     const t = text(row(await page(), "standalone"));
     const s = STANDALONE;
-    for (const x of [MILEAGE.reported.label, MILEAGE.reported.miles, MILEAGE.approved.label, MILEAGE.approved.miles, s.ceu.heading, s.ceu.cycle, s.ceu.private, s.prep.heading, ...s.prep.tabs, s.prep.term.term, s.prep.term.rendering, s.prep.term.pair, s.prep.term.setting]) assert.ok(t.includes(x), x);
+    for (const x of [...s.totals.flatMap((o) => [o.label, o.hours, o.detail]), s.ceu.heading, s.ceu.cycle, s.ceu.private, s.prep.heading, ...s.prep.tabs, s.prep.term.term, s.prep.term.rendering, s.prep.term.pair, s.prep.term.setting]) assert.ok(t.includes(x), x);
     for (const m of s.ceu.meters) assert.ok(t.includes(m.label) && t.includes(m.summary), m.label);
   });
   it("draws the INV-0001 card with Coming soon, hours and miles, and no amount", async () => {
@@ -177,6 +177,11 @@ describe("the standalone interpreter workspace row", () => {
     assert.ok(t.includes(INVOICE_PREVIEW.number) && t.includes(INVOICE_PREVIEW.chip) && t.includes(INVOICE_PREVIEW.totalLabel));
     for (const l of INVOICE_PREVIEW.lines) assert.ok(t.includes(l.hours) && t.includes(l.miles));
     assert.ok(!t.includes("$") && !/\b(usd|dollars?)\b/i.test(t) && !/invoiced/i.test(t));
+  });
+  it("never shows agency-approved mileage in the row about working with no agency (the Mileage page only counts agency jobs)", async () => {
+    const row5 = TOUR.find((x) => x.id === "standalone")!;
+    const t = text(row(await page(), "standalone")) + " " + [row5.body, row5.caption, ...row5.bullets].join(" ");
+    assert.ok(!/approved by agencies|agencies approved|reported for reimbursement/i.test(t));
   });
   it("says it works without an agency and uses the sourced privacy wording", () => {
     const s = TOUR.find((x) => x.id === "standalone")!;
@@ -197,6 +202,30 @@ describe("the tour rows on a narrow phone", () => {
       const open = html.slice(html.lastIndexOf("<article", html.indexOf(`data-tour="${t.id}"`)), html.indexOf(`data-tour="${t.id}"`) + 120);
       assert.ok(open.includes("grid-cols-1"), `${t.id}: grid-cols-1`);
       assert.ok((r.match(/min-w-0/g) ?? []).length >= 2, `${t.id}: items with min-w-0`);
+    }
+  });
+});
+
+describe("Coming soon follows the features' own status (content.ts is the one switch)", () => {
+  const copy = (rows: ReturnType<typeof buildTour>, id: string): string => rows.filter((r) => r.id === id).map((r) => [r.body, r.caption, ...r.bullets].join(" ")).join(" ");
+  it("says coming soon while billing and personal invoices are soon, and stops when they are live", () => {
+    const soon = buildTour({ billing: "soon", invoices: "soon" });
+    const live = buildTour({ billing: "live", invoices: "live" });
+    assert.match(copy(soon, "hours"), /billing preparation[^.]*coming soon/i);
+    assert.match(copy(soon, "standalone"), /personal invoices are coming soon/i);
+    assert.ok(!/coming soon/i.test(copy(live, "hours")), copy(live, "hours"));
+    assert.ok(!/coming soon/i.test(copy(live, "standalone")), copy(live, "standalone"));
+  });
+  it("is the tour the page draws: TOUR is built from the statuses the features grid shows", () => {
+    const status = (audience: "agencies" | "interpreters", id: string) => AUDIENCES[audience].features.find((f) => f.id === id)!.status;
+    assert.deepEqual(TOUR, buildTour({ billing: status("agencies", "billing"), invoices: status("interpreters", "personal-invoices") }));
+  });
+  it("the Coming soon chips follow too: the hours and invoice drawings show one only while soon", async () => {
+    const { HoursReviewVisual } = await import("@/components/marketing/tour/HoursReviewVisual");
+    const { StandaloneVisual } = await import("@/components/marketing/tour/StandaloneVisual");
+    for (const Visual of [HoursReviewVisual, StandaloneVisual]) {
+      assert.ok(renderToStaticMarkup(React.createElement(Visual, { soon: true })).includes("Coming soon"));
+      assert.ok(!renderToStaticMarkup(React.createElement(Visual, { soon: false })).includes("Coming soon"));
     }
   });
 });

@@ -1,14 +1,15 @@
-import { MILEAGE, INVOICE_PREVIEW } from "@/components/marketing/showcaseData";
+import { TOUR_STATUS } from "@/components/marketing/content";
+import { INVOICE_PREVIEW } from "@/components/marketing/showcaseData";
 import { STANDALONE } from "@/components/marketing/showcaseTourData";
 
 const TAB = "rounded-full px-4 py-1.5 text-[13px] font-medium";
 const CARD = "rounded-2xl border border-[var(--banner-edge)] bg-white p-4";
 
 /**
- * Row 5's drawing: an interpreter with no agency. My work (Jobs tab, a personal job), the Mileage totals, a CEU renewal cycle with its
- * meters, a Prep glossary term, and a personal invoice preview that is Coming soon (hours and miles, never an amount). Invented data.
+ * Row 5's drawing: an interpreter with no agency. My work (Jobs tab, a personal job, the totals tiles), a CEU renewal cycle with its meters,
+ * a Prep glossary term, and a personal invoice preview that is Coming soon while it is (hours and miles, never an amount). Invented data.
  */
-export function StandaloneVisual() {
+export function StandaloneVisual({ soon = TOUR_STATUS.invoices === "soon" }: { soon?: boolean }) {
   const s = STANDALONE;
   const inv = INVOICE_PREVIEW;
   return (
@@ -31,11 +32,12 @@ export function StandaloneVisual() {
           </span>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        {[MILEAGE.reported, MILEAGE.approved].map((c) => (
-          <div key={c.label} className={CARD}>
-            <p className="text-[13px] text-[var(--sage)]">{c.label}</p>
-            <p className="mt-0.5 text-[22px] font-semibold tracking-tight text-[var(--ink)]">{c.miles}</p>
+      <div className="grid grid-cols-3 gap-2">
+        {s.totals.map((o) => (
+          <div key={o.label} className="min-w-0 rounded-2xl bg-[var(--tint)] p-3 text-[var(--tint-ink)]">
+            <p className="text-[18px] font-semibold leading-none text-[var(--forest)]">{o.hours}</p>
+            <p className="mt-1 text-[11px] font-medium">{o.label}</p>
+            <p className="mt-0.5 text-[11px] opacity-80">{o.detail}</p>
           </div>
         ))}
       </div>
@@ -63,7 +65,7 @@ export function StandaloneVisual() {
         <div className={CARD}>
           <div className="flex items-center justify-between gap-2">
             <p className="text-[15px] font-semibold text-[var(--ink)]">{inv.number}</p>
-            <span className="rounded-full border border-[var(--mint-edge)] bg-[var(--mint)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--mint-ink)]">{inv.chip}</span>
+            {soon && <span className="rounded-full border border-[var(--mint-edge)] bg-[var(--mint)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--mint-ink)]">{inv.chip}</span>}
           </div>
           <ul className="mt-2 space-y-1 text-[12px] text-[var(--tint-ink)]">{inv.lines.map((l) => <li key={l.date} className="flex justify-between gap-2"><span>{l.date}</span><span>{l.hours}</span><span>{l.miles}</span></li>)}</ul>
           <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--banner-edge)] pt-2"><span className="text-[12px] font-semibold text-[var(--ink)]">{inv.totalLabel}</span><span className="h-2.5 w-16 rounded-full bg-[var(--tint)]" /></div>

@@ -11,8 +11,9 @@ const BODY: Record<DeviceKind, string> = {
 /**
  * The bezel around a drawn screen. A drawing only: hidden from screen readers, the page's caption says what it is. It fills the box its
  * parent gives it, so the stage (showcaseGeometry.ts) alone decides where it sits. From 1280px, where the stage scales the devices with
- * its width, the frame is a size container: the screen inside sets its text size from the frame's width (see `SCREEN_SCALE`) and draws
- * everything in `em`, so the whole picture shrinks together and never overflows. Server markup, no script.
+ * its width, the browser and tablet frames are size containers: the screen inside sets its text size from the frame's width (see
+ * `screenScale`) and draws in `em`, so the whole picture shrinks together and never overflows. The phone frame is a size container at
+ * every width (a real-size phone that only shrinks in a narrower box) and its screen uses a design-pixel unit instead. Server markup, no script.
  */
 export function DeviceFrame({ kind, children, className = "" }: { kind: DeviceKind; children: ReactNode; className?: string }) {
   return (

@@ -29,7 +29,7 @@ export function CalendarDayScreen() {
               <p data-ink="" className="text-[0.92em] text-[var(--ink)]">{c.time}</p>
               <p data-ink="" className="text-[0.87em] text-[var(--sage)]">Organization: <span className="font-medium">{c.organization}</span></p>
             </div>
-            <span data-ink="" className="shrink-0 rounded-full bg-[var(--mint-pale)] px-[0.8em] py-[0.15em] text-[0.87em] font-medium text-[var(--mint-pale-ink)]">{c.status}</span>
+            <span data-ink="" className="shrink-0 rounded-full bg-[var(--mint-pale)] px-[0.8em] py-[0.15em] text-[0.87em] font-medium capitalize text-[var(--mint-pale-ink)]">{c.status}</span>
           </li>
         ))}
       </ul>

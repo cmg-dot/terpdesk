@@ -41,16 +41,16 @@ export const PHONE_HOME = {
   heading: "Your offers",
   countText: "1 active offer",
   offer: {
-    title: "Medical appointment",
+    title: "Telehealth session",
     dateLine: "THU, MAR 5 · 10:30 AM - 11:30 AM PST",
-    placePrimary: "Virtual meeting",
-    placeSecondary: "",
+    placePrimary: "Zoom (Virtual)",
     tag: "Solo",
     respondBy: "Wed, Mar 4 · 5:00 PM PST",
     footnote: "Pending offers do not reserve time.",
     actions: ["Ask a question", "Decline", "Review", "Accept"],
   },
   nextHeading: "Upcoming bookings",
+  openCalendar: "Open calendar →",
 } as const;
 
 /** The agency calendar's Day view (CalendarDayCard.tsx, the Month / Week / Day switch): full cards, so no title is cut. Invented jobs and organizations. */
@@ -64,17 +64,10 @@ export const CALENDAR_DAY = {
   cards: [
     { title: "Eye exam visit", time: "9:00 AM – 10:00 AM PST", organization: "Northgate Eye Clinic", status: "Fully staffed" },
     { title: "Biology 101 lecture", time: "1:00 PM – 3:00 PM PST", organization: "Riverbend College", status: "Partially staffed" },
-    { title: "Benefits intake", time: "3:30 PM – 4:30 PM PST", organization: "Pinecrest Social Services", status: "Unfilled / draft" },
+    { title: "Parent conference", time: "3:30 PM – 4:30 PM PST", organization: "Pinecrest Elementary", status: "Unfilled / draft" },
   ],
 } as const;
 
-
-/** The real Mileage page: two totals ("Reported for reimbursement", "Approved by agencies") and how many are not approved yet. */
-export const MILEAGE = {
-  heading: "Mileage",
-  reported: { label: "Reported for reimbursement", miles: "42.5 mi", jobs: "3 jobs" },
-  approved: { label: "Approved by agencies", miles: "30.0 mi", note: "1 not approved yet" },
-} as const;
 
 /** A forwarded request email (invented, no client or patient name), the draft it becomes, and who it is offered to. */
 export const INTAKE = {

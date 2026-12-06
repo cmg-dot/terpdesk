@@ -1,5 +1,7 @@
-import { Users } from "lucide-react";
+import { MapPin, Users } from "lucide-react";
 import { OPEN_TIMES, WEBSITE_ROW } from "@/components/marketing/showcaseTourData";
+
+const CHIP = "inline-flex items-center gap-1 rounded-full border border-[var(--banner-edge)] bg-[var(--canvas)] px-2.5 py-0.5 text-[12px] text-[var(--sage)]";
 
 /**
  * Row 4's drawing: the agency's Website requests list with one guest request waiting for review (it arrived from the agency's own website
@@ -21,11 +23,15 @@ export function WebsiteOpenTimesVisual() {
             <span className="mt-1 text-[20px] font-semibold leading-none">{c.day}</span>
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block break-words text-[16px] font-semibold text-[var(--ink)]">{c.organization}</span>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="min-w-0 break-words text-[16px] font-semibold text-[var(--ink)]">{c.organization}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tint)] px-3 py-1 text-[11px] font-semibold text-[var(--tint-ink)]"><span className="h-1.5 w-1.5 rounded-full bg-[var(--badge)]" aria-hidden="true" />{c.status}</span>
+            </span>
             <span className="mt-0.5 block text-[13px] text-[var(--sage)]">{c.when}</span>
             <span className="mt-2 flex flex-wrap items-center gap-1.5">
-              {c.chips.map((chip) => <span key={chip} className="inline-flex items-center gap-1 rounded-full border border-[var(--banner-edge)] bg-[var(--canvas)] px-2.5 py-0.5 text-[12px] text-[var(--sage)]"><Users className="h-3.5 w-3.5" aria-hidden="true" />{chip}</span>)}
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--tint)] px-3 py-1 text-[11px] font-semibold text-[var(--tint-ink)]"><span className="h-1.5 w-1.5 rounded-full bg-[var(--badge)]" aria-hidden="true" />{c.status}</span>
+              {c.chips.map((chip) => <span key={chip} className={CHIP}>{chip}</span>)}
+              <span className={CHIP}><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{c.location}</span>
+              <span className={CHIP}><Users className="h-3.5 w-3.5" aria-hidden="true" />{c.team}</span>
             </span>
           </span>
           <span className="shrink-0 rounded-full border border-[var(--forest)] px-4 py-1.5 text-[13px] font-medium text-[var(--forest)]">{c.button}</span>

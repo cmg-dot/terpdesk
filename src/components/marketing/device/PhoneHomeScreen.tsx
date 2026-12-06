@@ -53,8 +53,9 @@ export function PhoneHomeScreen() {
             </div>
           </div>
         </div>
-        <div className="rounded-[calc(var(--u)*16)] border border-[var(--banner-edge)] bg-white p-[calc(var(--u)*24)]">
+        <div className="flex items-center justify-between gap-[calc(var(--u)*8)]">
           <p data-ink="" className="text-[length:calc(var(--u)*18)] font-medium text-[var(--ink)]">{PHONE_HOME.nextHeading}</p>
+          <span data-ink="" className="whitespace-nowrap text-[length:calc(var(--u)*13)] font-medium text-[var(--sage)]">{PHONE_HOME.openCalendar}</span>
         </div>
       </div>
       <nav data-phone-part="bottom-bar" className="flex shrink-0 items-center justify-between border-t border-[var(--banner-edge)] bg-[var(--canvas)] px-[calc(var(--u)*8)] pb-[calc(var(--u)*22)] pt-[calc(var(--u)*8)]">

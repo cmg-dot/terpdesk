@@ -1,12 +1,13 @@
 import { Check } from "lucide-react";
+import { TOUR_STATUS } from "@/components/marketing/content";
 import { HOURS_ROW } from "@/components/marketing/showcaseTourData";
 
 /**
  * Row 3's drawing: one record on the real Hours review page (scheduled time over actual time with the difference, mileage, signature,
  * status), the approve and correction buttons, and the page's own footnote that approval is not a payment. Billing preparation is a
- * separate chip marked Coming soon. Invented job and interpreter.
+ * separate chip marked Coming soon while it is (content.ts decides). Invented job and interpreter.
  */
-export function HoursReviewVisual() {
+export function HoursReviewVisual({ soon = TOUR_STATUS.billing === "soon" }: { soon?: boolean }) {
   const h = HOURS_ROW;
   const r = h.record;
   return (
@@ -37,10 +38,12 @@ export function HoursReviewVisual() {
         </div>
         <p className="border-t border-[var(--banner-edge)] px-4 py-3 text-[12px] text-[var(--sage)]">{h.footnote}</p>
       </div>
-      <div className="flex items-center gap-2 rounded-2xl border border-dashed border-[var(--mint-edge)] bg-white/60 px-4 py-3">
-        <p className="text-[13px] font-semibold text-[var(--ink)]">{h.billing.label}</p>
-        <span className="rounded-full border border-[var(--mint-edge)] bg-[var(--mint)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--mint-ink)]">{h.billing.chip}</span>
-      </div>
+      {soon && (
+        <div className="flex items-center gap-2 rounded-2xl border border-dashed border-[var(--mint-edge)] bg-white/60 px-4 py-3">
+          <p className="text-[13px] font-semibold text-[var(--ink)]">{h.billing.label}</p>
+          <span className="rounded-full border border-[var(--mint-edge)] bg-[var(--mint)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--mint-ink)]">{h.billing.chip}</span>
+        </div>
+      )}
     </div>
   );
 }

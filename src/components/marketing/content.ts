@@ -102,43 +102,60 @@ export interface TourRow {
 
 /** The product tour: five workflows, each with a picture. Same rules as the rest of this file (claims only, no prices). */
 export const TOUR_HEADING = "See how the work moves";
-export const TOUR: TourRow[] = [
-  {
-    id: "intake",
-    title: "From a forwarded email to a staffed job",
-    body: "Forward a request email and it becomes a draft. Your staff review it, then it is offered to the interpreters you choose.",
-    bullets: ["Requests also arrive from your website form.", "Email import uses programmed text-matching rules, not AI.", "Nothing is offered until staff have reviewed the draft."],
-    caption: "A request email, the draft it becomes, and the offer. Invented data.",
-  },
-  {
-    id: "roster",
-    title: "Your roster, with the rules built in",
-    body: "Interpreters join with your agency code and you approve each one. Each agency sees only its own work with an interpreter.",
-    bullets: ["Search and filter your roster, including by credentials.", "Each interpreter's credentials show on their card.", "ODHH travel-time rules are built in."],
-    caption: "The agency's Interpreters page (demo data, names changed) and the travel-time rule.",
-  },
-  {
-    id: "hours",
-    title: "Hours reviewed before anything is billed",
-    body: "Interpreters submit their hours from the app or an emailed link. Staff see the scheduled time beside the actual time, then review, correct and approve it.",
-    bullets: ["A difference from the booking is shown on the row.", "Approval records the service. It does not create pay or an invoice.", "Billing preparation from approved hours is coming soon."],
-    caption: "An hours record waiting for review. Invented data.",
-  },
-  {
-    id: "website",
-    title: "Website requests arrive ready to review",
-    body: "Your website's request form sends each request to terpDESK as a draft for staff review, so nothing is retyped.",
-    bullets: ["Guest requests wait in a Website requests list for your staff.", "No interpreter is confirmed until staff create and staff the appointment.", "Interpreters can share their open times with a read-only link they control, and the link expires."],
-    caption: "The Website requests list and an interpreter's open-times page. Invented data.",
-  },
-  {
-    id: "standalone",
-    title: "Interpreters can work on their own too",
-    body: "No agency yet? An interpreter can use terpDESK on their own: log personal jobs, track miles and expenses, keep CEUs and a glossary, and connect an agency later.",
-    bullets: ["Your own jobs, expenses, CEUs and glossary are private to you.", "Mileage shows what you reported and what agencies approved.", "Personal invoices are coming soon."],
-    caption: "My work, Mileage, CEUs and Prep for an interpreter with no agency. Invented data.",
-  },
-];
+
+/** Whether billing preparation and personal invoices are still `Coming soon`: read from the features grid above, so flipping a feature to `live` there is the whole change. */
+const featureStatus = (audience: Audience, id: string): FeatureStatus => AUDIENCES[audience].features.find((f) => f.id === id)?.status ?? "soon";
+export const TOUR_STATUS = { billing: featureStatus("agencies", "billing"), invoices: featureStatus("interpreters", "personal-invoices") } as const;
+
+export function buildTour(s: { billing: FeatureStatus; invoices: FeatureStatus }): TourRow[] {
+  return [
+    {
+      id: "intake",
+      title: "From a forwarded email to a staffed job",
+      body: "Forward a request email and it becomes a draft. Your staff review it, then it is offered to the interpreters you choose.",
+      bullets: ["Requests also arrive from your website form.", "Email import uses programmed text-matching rules, not AI.", "Nothing is offered until staff have reviewed the draft."],
+      caption: "A request email, the draft it becomes, and the offer. Invented data.",
+    },
+    {
+      id: "roster",
+      title: "Your roster, with the rules built in",
+      body: "Interpreters join with your agency code and you approve each one. Each agency sees only its own work with an interpreter.",
+      bullets: ["Search and filter your roster, including by credentials.", "Each interpreter's credentials show on their card.", "ODHH travel-time rules are built in."],
+      caption: "The agency's Interpreters page (demo data, names changed) and the travel-time rule.",
+    },
+    {
+      id: "hours",
+      title: "Hours reviewed before anything is billed",
+      body: "Interpreters submit their hours from the app or an emailed link. Staff see the scheduled time beside the actual time, then review it, ask for corrections if needed, and approve it.",
+      bullets: [
+        "A difference from the booking is shown on the row.",
+        "Approval records the service. It does not create pay or an invoice.",
+        s.billing === "soon" ? "Billing preparation from approved hours is coming soon." : "Billing preparation turns approved hours into billing lines.",
+      ],
+      caption: "An hours record waiting for review. Invented data.",
+    },
+    {
+      id: "website",
+      title: "Website requests arrive ready to review",
+      body: "Your website's request form sends each request to terpDESK as a draft for staff review, so nothing is retyped.",
+      bullets: ["Guest requests wait in a Website requests list for your staff.", "No interpreter is confirmed until staff create and staff the appointment.", "Interpreters can share their open times with a read-only link they control, and the link expires."],
+      caption: "The Website requests list and an interpreter's open-times page. Invented data.",
+    },
+    {
+      id: "standalone",
+      title: "Interpreters can work on their own too",
+      body: "No agency yet? An interpreter can use terpDESK on their own: log personal jobs with their hours and miles, track expenses, keep CEUs and a glossary, and connect an agency later.",
+      bullets: [
+        "Your own jobs, expenses, CEUs and glossary are private to you.",
+        "Totals show your worked hours and counted miles for the last 30 days, 90 days and all time.",
+        s.invoices === "soon" ? "Personal invoices are coming soon." : "Turn your own jobs into numbered invoices for the organizations you bill directly.",
+      ],
+      caption: "My work, CEUs and Prep for an interpreter with no agency. Invented data.",
+    },
+  ];
+}
+
+export const TOUR: TourRow[] = buildTour(TOUR_STATUS);
 
 export const BADGES = [
   { id: "odhh", text: "ODHH travel-time rules built in" },
