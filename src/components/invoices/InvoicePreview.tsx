@@ -38,7 +38,8 @@ export function InvoicePreview({ invoice, settings }: { invoice: InvoiceDetail; 
         </div>
       </div>
       <Block title="Bill to" name={to.name} lines={[to.address, to.reference ? `Reference: ${to.reference}` : ""]} />
-      <div className="overflow-x-auto">
+      {/* A table from the small breakpoint up; on a phone each job is a card, so no amount is hidden off to the side. */}
+      <div className="hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[520px] text-left text-[13px]">
           <thead>
             <tr className="border-b border-[var(--banner-edge)] text-[11px] uppercase tracking-wide text-[var(--sage)]">
@@ -56,6 +57,18 @@ export function InvoicePreview({ invoice, settings }: { invoice: InvoiceDetail; 
           </tbody>
         </table>
       </div>
+      <ul className="space-y-2 sm:hidden" role="list">
+        {invoice.lines.map((l) => (
+          <li key={l.id} className="flex items-start justify-between gap-3 border-b border-gray-100 pb-2 text-[13px] text-[var(--ink)]">
+            <span className="min-w-0">
+              <span className="block font-medium">{lineDate(l)}</span>
+              <span className="block text-[var(--sage)]">{timeRange(l)}</span>
+              <span className="block text-[var(--sage)]">{[l.setting, `${hoursText(l.billedMinutes)} h`, l.countedMilesTenths > 0 ? `${milesText(l.countedMilesTenths)} mi` : ""].filter(Boolean).join(" · ")}</span>
+            </span>
+            <span className="shrink-0 font-semibold">{formatCents(l.amountCents)}</span>
+          </li>
+        ))}
+      </ul>
       <div className="space-y-1 text-[14px] sm:ml-auto sm:max-w-xs">
         {rate && <p className="text-[12px] text-[var(--sage)]">Rate {formatCents(rate.hourlyCents)} per hour{mileageRateTenths > 0 ? `, mileage at ${formatRate(mileageRateTenths / 10)} per mile` : ""}</p>}
         <p className="flex justify-between"><span>Services</span><span>{formatCents(invoice.serviceCents)}</span></p>
