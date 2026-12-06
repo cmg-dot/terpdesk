@@ -4,9 +4,14 @@ import { TOUR, TOUR_HEADING } from "@/components/marketing/content";
 import type { TourRow } from "@/components/marketing/content";
 import { Reveal } from "@/components/marketing/Reveal";
 import { IntakeVisual } from "@/components/marketing/tour/IntakeVisual";
+import { MobileWorkVisual } from "@/components/marketing/tour/MobileWorkVisual";
+import { RosterRulesVisual } from "@/components/marketing/tour/RosterRulesVisual";
 
-const VISUALS: Partial<Record<TourRow["id"], () => ReactNode>> = {
-  intake: () => <IntakeVisual />,
+/** A picture is hidden from screen readers when it is only a drawing; the roster row holds a real screenshot and a real rule, so it is not. */
+const VISUALS: Record<TourRow["id"], { draw: () => ReactNode; decorative: boolean }> = {
+  intake: { draw: () => <IntakeVisual />, decorative: true },
+  roster: { draw: () => <RosterRulesVisual />, decorative: false },
+  mobile: { draw: () => <MobileWorkVisual />, decorative: true },
 };
 
 /**
@@ -38,7 +43,7 @@ export function ProductTour() {
                   </div>
                   {visual && (
                     <figure className={i % 2 === 1 ? "md:order-1" : ""}>
-                      <div data-visual="" aria-hidden="true" className="rounded-3xl border border-[var(--banner-edge)] bg-[var(--tint)] p-4 sm:p-6">{visual()}</div>
+                      <div data-visual="" aria-hidden={visual.decorative ? "true" : undefined} className="rounded-3xl border border-[var(--banner-edge)] bg-[var(--tint)] p-4 sm:p-6">{visual.draw()}</div>
                       <figcaption className="mt-2.5 text-[12px] text-[var(--sage)]">{t.caption}</figcaption>
                     </figure>
                   )}

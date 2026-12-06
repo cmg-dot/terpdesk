@@ -2,7 +2,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { INTAKE } from "@/components/marketing/showcaseData";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { INTAKE, INVOICE_PREVIEW, MILEAGE, PHONE_WEEK, ROSTER_RULE } from "@/components/marketing/showcaseData";
 import { TOUR, TOUR_HEADING } from "@/components/marketing/content";
 
 (globalThis as { React?: typeof React }).React = React;
@@ -22,7 +24,7 @@ const row = (html: string, id: string): string => {
   return html.slice(start, end);
 };
 
-const READY = TOUR.filter((t) => t.id === "intake");
+const READY = TOUR.filter((t) => t.id !== "roster");
 
 describe("the product tour", () => {
   it("comes after the hero and before the features", async () => {
@@ -67,5 +69,53 @@ describe("the intake row", () => {
     for (const d of INTAKE.draft) assert.ok(t.includes(d.label) && t.includes(d.value), d.label);
     for (const w of INTAKE.offeredTo) assert.ok(t.includes(w), w);
     assert.ok(!r.includes("@"));
+  });
+});
+
+describe("the roster row", () => {
+  it("shows the real screenshot with alt text and size, loaded lazily, beside the travel-time rule", async () => {
+    const r = row(await page(), "roster");
+    const img = (r.match(/<img [^>]*>/g) ?? [])[0] ?? "";
+    assert.match(img, /showcase-roster/);
+    assert.match(img, /alt="[^"]{40,}"/);
+    assert.match(img, /width="1024"/);
+    assert.match(img, /height="720"/);
+    assert.ok(!/fetchpriority="high"/i.test(img));
+    const t = text(r);
+    assert.ok(t.includes(ROSTER_RULE.title) && t.includes(ROSTER_RULE.yes) && t.includes(ROSTER_RULE.no));
+  });
+  it("is not hidden from screen readers, because the screenshot and the rule are real content", async () => {
+    const r = row(await page(), "roster");
+    assert.ok(!/data-visual=""[^>]*aria-hidden/.test(r));
+  });
+  it("mentions credentials only as the real screen has them (the alt text and the copy), not on a drawn chip", async () => {
+    const r = row(await page(), "roster");
+    const withoutAlt = r.replace(/alt="[^"]*"/g, "").replace(/<figcaption[\s\S]*?<\/figcaption>/g, "");
+    const visual = withoutAlt.slice(withoutAlt.indexOf("data-visual"));
+    assert.ok(!/credential/i.test(visual));
+  });
+});
+
+describe("the mobile row", () => {
+  it("draws a phone with the week, the mileage totals and the INV-0001 preview marked Coming soon", async () => {
+    const r = row(await page(), "mobile");
+    const t = text(r);
+    assert.ok(r.includes('data-device="phone"'));
+    for (const s of [PHONE_WEEK[0].title, MILEAGE.reported.label, MILEAGE.approved.label, INVOICE_PREVIEW.number, INVOICE_PREVIEW.chip, INVOICE_PREVIEW.totalLabel]) assert.ok(t.includes(s), s);
+    for (const l of INVOICE_PREVIEW.lines) assert.ok(t.includes(l.hours) && t.includes(l.miles));
+  });
+  it("shows no money: no dollar sign and no decimal amount beside a currency word", async () => {
+    const t = text(row(await page(), "mobile"));
+    assert.ok(!t.includes("$") && !/\b(usd|dollars?)\b/i.test(t));
+  });
+  it("hides the phone from screen readers", async () => assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(await page(), "mobile"))));
+});
+
+describe("the drawings add no script", () => {
+  it("has no use client, framer-motion or hook in tour/ or device/", () => {
+    for (const dir of ["tour", "device"]) {
+      const full = join(process.cwd(), "src", "components", "marketing", dir);
+      for (const f of readdirSync(full)) assert.ok(!/"use client"|framer-motion|\buse[A-Z]\w*\(/.test(readFileSync(join(full, f), "utf8")), `${dir}/${f}`);
+    }
   });
 });
