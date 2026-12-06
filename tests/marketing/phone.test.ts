@@ -72,13 +72,17 @@ describe("the iPhone frame", () => {
     const html = await framed();
     assert.ok(/data-device="phone"[^>]*\[container-type:inline-size\]|\[container-type:inline-size\][^>]*data-device="phone"/.test(html));
   });
-  it("is drawn in design pixels: its font size is a share of its frame's width", async () => assert.match(await screen(), /--fs:calc\(100cqw ?\/ ?340\)/));
+  it("is drawn in design pixels: one unit (--u) is a 340th of its frame's width, and no size is in em (em on an element that sets its own text size compounds)", async () => {
+    assert.match(await screen(), /--u:calc\(100cqw ?\/ ?340\)/);
+    const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "device", "PhoneHomeScreen.tsx"), "utf8");
+    assert.ok(!/-\[[0-9.]+em\]/.test(src), "an em size in the phone");
+  });
 });
 
 describe("the phone's text sizes", () => {
   it("stay readable at the narrowest overlapped stage: body text 10px or more, the real 10px labels 8px or more", () => {
     const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "device", "PhoneHomeScreen.tsx"), "utf8");
-    const sizes = Array.from(src.matchAll(/text-\[([0-9.]+)em\]/g), (m) => Number(m[1]));
+    const sizes = Array.from(src.matchAll(/text-\[length:calc\(var\(--u\)\*([0-9.]+)\)\]/g), (m) => Number(m[1]));
     const scale = (DEVICES.phone.box.w * STAGE_AREA_AT_1280 / 1000 - 2 * PHONE_BORDER) / PHONE_DESIGN_W;
     assert.ok(sizes.length > 8);
     for (const s of sizes) {
