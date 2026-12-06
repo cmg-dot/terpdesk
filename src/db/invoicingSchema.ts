@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, date, index, integer, pgTable, smallint, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 import { interpreterPersonalJobs } from "@/db/personalJobsSchema";
 import { interpreters } from "@/db/schema";
+import { INVOICE_STATUSES, PAYMENT_TERMS } from "@/lib/invoicing/limits";
 
 /**
  * An interpreter's private payers and invoices (migrations/manual/0022_interpreter_invoicing.sql). Kept out of schema.ts on purpose, like
@@ -19,9 +20,6 @@ export const interpreterInvoiceSettings = pgTable("interpreter_invoice_settings"
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const paymentTermsValues = ["due_on_receipt", "net_15", "net_30", "net_45", "net_60"] as const;
-export type PaymentTerms = (typeof paymentTermsValues)[number];
-
 export const interpreterPayers = pgTable("interpreter_payers", {
   id: uuid("id").defaultRandom().primaryKey(),
   interpreterId: uuid("interpreter_id").notNull().references(() => interpreters.id, { onDelete: "cascade" }),
@@ -32,7 +30,7 @@ export const interpreterPayers = pgTable("interpreter_payers", {
   minimumMinutes: smallint("minimum_minutes").notNull().default(0),
   roundingMinutes: smallint("rounding_minutes").notNull().default(15),
   mileageRateTenths: integer("mileage_rate_tenths").notNull().default(0),
-  terms: varchar("terms", { length: 20, enum: paymentTermsValues }).notNull().default("net_30"),
+  terms: varchar("terms", { length: 20, enum: PAYMENT_TERMS }).notNull().default("net_30"),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -40,14 +38,11 @@ export const interpreterPayers = pgTable("interpreter_payers", {
   nameIdx: uniqueIndex("interpreter_payers_name_idx").on(t.interpreterId, sql`lower(${t.name})`).where(sql`${t.archivedAt} IS NULL`),
 }));
 
-export const invoiceStatusValues = ["draft", "sent", "paid", "void"] as const;
-export type InvoiceStatus = (typeof invoiceStatusValues)[number];
-
 export const interpreterInvoices = pgTable("interpreter_invoices", {
   id: uuid("id").defaultRandom().primaryKey(),
   interpreterId: uuid("interpreter_id").notNull().references(() => interpreters.id, { onDelete: "cascade" }),
   payerId: uuid("payer_id").notNull().references(() => interpreterPayers.id),
-  status: varchar("status", { length: 10, enum: invoiceStatusValues }).notNull().default("draft"),
+  status: varchar("status", { length: 10, enum: INVOICE_STATUSES }).notNull().default("draft"),
   number: integer("number"),
   invoiceDate: date("invoice_date", { mode: "string" }),
   dueDate: date("due_date", { mode: "string" }),
@@ -69,7 +64,7 @@ export const interpreterInvoices = pgTable("interpreter_invoices", {
   rateMinimumMinutes: smallint("rate_minimum_minutes"),
   rateRoundingMinutes: smallint("rate_rounding_minutes"),
   rateMileageTenths: integer("rate_mileage_tenths"),
-  terms: varchar("terms", { length: 20, enum: paymentTermsValues }),
+  terms: varchar("terms", { length: 20, enum: PAYMENT_TERMS }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({
