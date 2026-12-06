@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { interpreterPersonalJobs } from "@/db/personalJobsSchema";
 import { writeAuditLog } from "@/lib/audit";
 import { requireInterpreter } from "@/lib/auth/guards";
+import { jobInvoiceLock, lockMessage } from "@/lib/invoicing/lock";
 import { proLockMessage } from "@/lib/subscription/service";
 import { logError } from "@/lib/logError";
 import { toPersonalJobView } from "@/lib/personalJobs";
@@ -78,6 +79,8 @@ export async function savePersonalJob(input: PersonalJobInput & { id?: string })
     let saved;
     if (input.id !== undefined) {
       if (!idSchema.safeParse(input.id).success) return { success: false, error: NOT_FOUND };
+      const invoiced = await jobInvoiceLock(interpreterId, input.id);
+      if (invoiced) return { success: false, error: lockMessage(invoiced) };
       [saved] = await db
         .update(interpreterPersonalJobs)
         .set({ ...values, updatedAt: new Date() })
@@ -112,6 +115,8 @@ export async function deletePersonalJob(id: string): Promise<DeletePersonalJobRe
   const own = await me();
   if (!own) return { success: false, error: NOT_LINKED };
   if (!idSchema.safeParse(id).success) return { success: false, error: NOT_FOUND };
+  const invoiced = await jobInvoiceLock(own.interpreterId, id);
+  if (invoiced) return { success: false, error: lockMessage(invoiced) };
   try {
     const removed = await db
       .delete(interpreterPersonalJobs)

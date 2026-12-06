@@ -23,6 +23,8 @@ import type { PersonalJobFormValues, PersonalJobView } from "@/lib/personalJobs"
 
 interface PersonalJobsBoardProps {
   initialJobs: PersonalJobView[];
+  /** Job id to "INV-0003" or "Draft" for jobs on a live invoice. */
+  invoiced?: Record<string, string>;
   /** The zone a new job starts in (the interpreter's profile zone). */
   defaultTimeZone: string;
   /** When the jobs were read (ISO): the first render's clock, so the page matches the server's HTML. */
@@ -32,7 +34,7 @@ interface PersonalJobsBoardProps {
 const noMatchBox = "rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-8 text-center text-sm text-[var(--sage)]";
 
 /** My work: totals that double as the date range, search and filters, the cards, the form, and the CSV download of what is shown. */
-export function PersonalJobsBoard({ initialJobs, defaultTimeZone, generatedAt }: PersonalJobsBoardProps) {
+export function PersonalJobsBoard({ initialJobs, invoiced = {}, defaultTimeZone, generatedAt }: PersonalJobsBoardProps) {
   const [jobs, setJobs] = useState<PersonalJobView[]>(initialJobs);
   const [range, setRange] = useState<MileageRange>("30");
   const [filters, setFilters] = useState<PersonalJobFilters>(DEFAULT_JOB_FILTERS);
@@ -153,7 +155,7 @@ export function PersonalJobsBoard({ initialJobs, defaultTimeZone, generatedAt }:
               </button>
             </div>
           ) : (
-            <MyWorkList ref={listTop} jobs={visible} page={slot.page} nowMs={nowMs} editingId={editingId} onEdit={openEdit} onSaved={saved} onCancelEdit={() => setEditingId(null)} onDelete={remove} />
+            <MyWorkList ref={listTop} jobs={visible} page={slot.page} nowMs={nowMs} editingId={editingId} invoiced={invoiced} onEdit={openEdit} onSaved={saved} onCancelEdit={() => setEditingId(null)} onDelete={remove} />
           )}
           <MyWorkPager window={slot} total={matching.length} onPage={goToPage} />
         </>

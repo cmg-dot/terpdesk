@@ -14,6 +14,8 @@ interface PersonalJobRowProps {
   upcoming?: boolean;
   /** True while this card shows its edit form (the form opens inside the card, so the list never has to be left). */
   editing?: boolean;
+  /** "INV-0003", or "Draft", when the job is on a live invoice: it is then locked (the server refuses changes too). */
+  invoicedLabel?: string;
   onEdit: (job: PersonalJobView) => void;
   onSaved: (job: PersonalJobView) => void;
   onCancelEdit: () => void;
@@ -30,7 +32,7 @@ const BUTTON = "min-h-11 rounded-full px-4 text-[13px] font-medium transition-co
  * wide card and under the text, in line with it, on a narrow one.
  * Edit opens the form below the summary, inside the card.
  */
-export function PersonalJobRow({ job, upcoming = false, editing = false, onEdit, onSaved, onCancelEdit, onDelete }: PersonalJobRowProps) {
+export function PersonalJobRow({ job, upcoming = false, editing = false, invoicedLabel, onEdit, onSaved, onCancelEdit, onDelete }: PersonalJobRowProps) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +68,7 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, onEdit,
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h3 className="min-w-0 break-words text-[16px] font-semibold text-[var(--ink)]">{job.label || "Personal job"}</h3>
               {upcoming && <span className="inline-flex items-center rounded-full bg-[var(--tint)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--tint-ink)]">Upcoming</span>}
+              {invoicedLabel && <span data-invoiced={invoicedLabel} className="inline-flex items-center rounded-full border border-[var(--banner-edge)] bg-[var(--canvas)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--ink)]">{invoicedLabel === "Draft" ? "On a draft invoice" : `Invoiced ${invoicedLabel}`}</span>}
             </div>
             <p className="mt-0.5 text-[13px] text-[var(--sage)]">{personalJobWhen(job)}</p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -81,7 +84,7 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, onEdit,
           </div>
         </div>
 
-        {!editing && (
+        {!editing && !invoicedLabel && (
           <div className="flex shrink-0 flex-wrap items-center gap-2 pl-[4.25rem] sm:pl-0">
             {confirming ? (
               <>

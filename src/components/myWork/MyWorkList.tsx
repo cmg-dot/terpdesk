@@ -14,6 +14,8 @@ interface Props {
   page: number;
   nowMs: number;
   editingId: string | null;
+  /** Job id to "INV-0003" or "Draft" for jobs on a live invoice. */
+  invoiced: Record<string, string>;
   onEdit: (job: PersonalJobView) => void;
   onSaved: (job: PersonalJobView) => void;
   onCancelEdit: () => void;
@@ -24,7 +26,7 @@ interface Props {
  * One page of cards. A new page fades in as a whole (the old one fades out first); inside a page, a card a filter no longer matches
  * (or one that was deleted) folds away and the cards below it glide up. Reduced motion on the device makes every change land at once.
  */
-export const MyWorkList = forwardRef<HTMLDivElement, Props>(function MyWorkList({ jobs, page, nowMs, editingId, onEdit, onSaved, onCancelEdit, onDelete }, ref) {
+export const MyWorkList = forwardRef<HTMLDivElement, Props>(function MyWorkList({ jobs, page, nowMs, editingId, invoiced, onEdit, onSaved, onCancelEdit, onDelete }, ref) {
   const { reduce, transition } = useHoursMotion();
   return (
     <div ref={ref} className="scroll-mt-4">
@@ -41,7 +43,7 @@ export const MyWorkList = forwardRef<HTMLDivElement, Props>(function MyWorkList(
           <AnimatePresence initial={false}>
             {jobs.map((job, index) => (
               <AnimatedListItem key={job.id} index={index}>
-                <PersonalJobRow job={job} upcoming={isUpcoming(job, nowMs)} editing={editingId === job.id} onEdit={onEdit} onSaved={onSaved} onCancelEdit={onCancelEdit} onDelete={onDelete} />
+                <PersonalJobRow job={job} upcoming={isUpcoming(job, nowMs)} editing={editingId === job.id} invoicedLabel={invoiced[job.id]} onEdit={onEdit} onSaved={onSaved} onCancelEdit={onCancelEdit} onDelete={onDelete} />
               </AnimatedListItem>
             ))}
           </AnimatePresence>
