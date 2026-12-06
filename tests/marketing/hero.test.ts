@@ -45,33 +45,37 @@ describe("the calls to action", () => {
 });
 
 describe("the showcase", () => {
-  it("has the roster screenshot with alt text, real dimensions and high fetch priority, and every image has alt and size", async () => {
+  it("is a drawn stage with no image in the hero", async () => {
     const html = await draw();
-    const imgs = html.match(/<img [^>]*>/g) ?? [];
-    assert.ok(imgs.length >= 1);
-    for (const img of imgs) {
-      assert.match(img, /alt="[^"]{12,}"/, img);
-      assert.match(img, /width="\d+"/, img);
-      assert.match(img, /height="\d+"/, img);
-    }
-    assert.ok(imgs.some((i) => /fetchpriority="high"/i.test(i) && i.includes("showcase-roster")));
+    assert.ok(!/<img /.test(html));
+    assert.ok(html.includes("var(--forest-deep)") && !html.includes("#163024"));
   });
-  it("shows the three badges, each inside an aria-hidden element, and says the cards are illustrations", async () => {
+  it("has each of the three devices once in the server HTML", async () => {
     const html = await draw();
+    const at = (k: string) => html.indexOf(`data-device="${k}"`);
+    assert.ok(at("tablet") > 0 && at("browser") > 0 && at("phone") > 0);
+    for (const k of ["tablet", "browser", "phone"]) assert.equal((html.match(new RegExp(`data-device="${k}"`, "g")) ?? []).length, 1, k);
+  });
+  it("hides the tablet below 768px", async () => {
+    const slot = (await draw()).match(/<[^>]*data-slot="tablet"[^>]*>/)?.[0] ?? "";
+    assert.ok(/class="(?:[^"]* )?hidden( |")/.test(slot) && slot.includes("md:block"), slot);
+  });
+  it("puts the three badges in a row above the devices, each inside an aria-hidden element", async () => {
+    const html = await draw();
+    const row = html.indexOf("data-badge-row");
+    assert.ok(row > 0 && row < html.indexOf("data-device="));
     for (const b of BADGES) {
-      // The badge's own element is an aria-hidden span, and its text sits inside it before that span closes.
       const at = html.indexOf(b.text);
-      assert.ok(at > 0, b.text);
+      assert.ok(at > row, b.text);
       const start = html.lastIndexOf('<span aria-hidden="true"', at);
       assert.ok(start >= 0 && !html.slice(start, at).includes("</span>"), b.text);
     }
-    assert.ok(/illustration/i.test(html));
   });
-  it("the coded cards use invented data only and are hidden from screen readers", async () => {
+  it("says it is an illustration with invented data", async () => assert.ok(text(await draw()).includes("Illustration with invented data.")));
+  it("uses invented data only, with every device hidden from screen readers", async () => {
     const html = await draw();
     assert.ok(!/ASL Professionals|Harborview|Cascadia|Sound Transit|Christy|Ralph/.test(html));
-    assert.ok(/data-preview-card/.test(html));
-    for (const card of html.match(/<[^>]*data-preview-card[^>]*>/g) ?? []) assert.match(card, /aria-hidden="true"/);
+    for (const d of html.match(/<[^>]*data-device[^>]*>/g) ?? []) assert.match(d, /aria-hidden="true"/);
   });
 });
 

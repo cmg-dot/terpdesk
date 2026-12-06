@@ -47,7 +47,7 @@ describe("DeviceFrame", () => {
   it("is aria-hidden, says which device it is, and holds its children", async () => {
     const { DeviceFrame } = await import("@/components/marketing/device/DeviceFrame");
     for (const kind of ["browser", "tablet", "phone"] as const) {
-      const html = renderToStaticMarkup(React.createElement(DeviceFrame, { kind }, React.createElement("p", null, "inside")));
+      const html = renderToStaticMarkup(React.createElement(DeviceFrame, { kind, children: React.createElement("p", null, "inside") }));
       assert.match(html, new RegExp(`<div[^>]*data-device="${kind}"`));
       assert.match(html, /aria-hidden="true"/);
       assert.ok(html.includes("inside"));
