@@ -4,7 +4,7 @@ import { CTA, NAV } from "@/components/marketing/content";
 import { LEGAL_CONTACT } from "@/lib/legal/contact";
 
 const LINK = "rounded-full px-3 py-2 text-sm font-medium text-[var(--sage)] transition-colors hover:text-[var(--forest)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)]";
-const PILL = "inline-flex min-h-11 items-center rounded-full px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] focus-visible:ring-offset-2";
+const PILL = "inline-flex min-h-11 items-center rounded-full px-3 sm:px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] focus-visible:ring-offset-2";
 
 interface Props {
   workspaceHref: string | null;

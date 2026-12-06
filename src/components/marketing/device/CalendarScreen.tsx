@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { SCREEN_ROOT, screenScale } from "@/components/marketing/device/DeviceFrame";
 import { CALENDAR_SCREEN } from "@/components/marketing/showcaseData";
 import type { CalendarEvent } from "@/components/marketing/showcaseData";
 
@@ -9,28 +11,28 @@ const TONE: Record<CalendarEvent["tone"], string> = {
 const FIRST_HOUR = 8;
 const HOURS = 8;
 
-/** The tablet device: the agency calendar's week in Job View. Invented appointments. */
+/** The tablet device: the agency calendar's week in Job View. Invented appointments. Drawn in `em` (see DeviceFrame). */
 export function CalendarScreen() {
   const { title, mode, rangeLabel, days, events } = CALENDAR_SCREEN;
   return (
-    <div className="flex h-full flex-col gap-2 bg-[var(--canvas)] p-3">
-      <p data-ink="" className="truncate text-[13px] font-semibold text-[var(--ink)]">{title}</p>
-      <div className="flex items-center gap-1 text-[10px] font-semibold">
-        <span data-ink="" className="rounded-full bg-[var(--forest)] px-2.5 py-1 text-white">{mode}</span>
-        <span data-ink="" className="rounded-full bg-[#F3F2EE] px-2.5 py-1 text-slate-600">Interpreter View</span>
+    <div style={screenScale("tablet") as CSSProperties} className={`flex h-full flex-col gap-[0.6em] bg-[var(--canvas)] p-[0.9em] ${SCREEN_ROOT}`}>
+      <p data-ink="" className="truncate text-[1.1em] font-semibold text-[var(--ink)]">{title}</p>
+      <div className="flex items-center gap-[0.3em] text-[0.83em] font-semibold">
+        <span data-ink="" className="rounded-full bg-[var(--forest)] px-[0.8em] py-[0.3em] text-white">{mode}</span>
+        <span data-ink="" className="rounded-full bg-[#F3F2EE] px-[0.8em] py-[0.3em] text-slate-600">Interpreter View</span>
       </div>
-      <p data-ink="" className="truncate text-[10px] text-[var(--sage)]">{rangeLabel}</p>
-      <div className="grid min-h-0 flex-1 grid-cols-5 gap-1">
+      <p data-ink="" className="truncate text-[0.83em] text-[var(--sage)]">{rangeLabel}</p>
+      <div className="grid min-h-0 flex-1 grid-cols-5 gap-[0.3em]">
         {days.map((d, i) => (
           <div key={d} className="flex min-h-0 flex-col">
-            <p data-ink="" className="pb-1 text-center text-[10px] font-semibold text-[var(--tint-ink)]">{d}</p>
-            <div className="relative min-h-0 flex-1 rounded-md border border-[var(--banner-edge)] bg-white">
+            <p data-ink="" className="pb-[0.3em] text-center text-[0.83em] font-semibold text-[var(--tint-ink)]">{d}</p>
+            <div className="relative min-h-0 flex-1 rounded-[0.5em] border border-[var(--banner-edge)] bg-white">
               {events.filter((e) => e.day === i).map((e) => (
                 <span
                   key={e.title}
                   data-ink=""
                   style={{ top: `${((e.startHour - FIRST_HOUR) / HOURS) * 100}%`, height: `${((e.endHour - e.startHour) / HOURS) * 100}%` }}
-                  className={`absolute inset-x-0.5 overflow-hidden rounded border-l-2 px-1 py-0.5 text-[10px] font-semibold leading-tight ${TONE[e.tone]}`}
+                  className={`absolute inset-x-[0.2em] overflow-hidden rounded-[0.3em] border-l-2 px-[0.3em] py-[0.15em] text-[0.83em] font-semibold leading-tight ${TONE[e.tone]}`}
                 >
                   <span className="block truncate">{e.title}</span>
                 </span>

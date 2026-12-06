@@ -10,11 +10,13 @@ const BODY: Record<DeviceKind, string> = {
 
 /**
  * The bezel around a drawn screen. A drawing only: hidden from screen readers, the page's caption says what it is. It fills the box its
- * parent gives it, so the stage (showcaseGeometry.ts) alone decides where it sits. Server markup, no script.
+ * parent gives it, so the stage (showcaseGeometry.ts) alone decides where it sits. From 1024px, where the stage scales the devices with
+ * its width, the frame is a size container: the screen inside sets its text size from the frame's width (see `SCREEN_SCALE`) and draws
+ * everything in `em`, so the whole picture shrinks together and never overflows. Server markup, no script.
  */
 export function DeviceFrame({ kind, children, className = "" }: { kind: DeviceKind; children: ReactNode; className?: string }) {
   return (
-    <div data-device={kind} aria-hidden="true" className={`relative flex h-full w-full flex-col overflow-hidden bg-white shadow-[0_36px_70px_-28px_rgba(0,0,0,0.6)] ${BODY[kind]} ${className}`}>
+    <div data-device={kind} aria-hidden="true" className={`relative flex h-full w-full flex-col overflow-hidden bg-white shadow-[0_36px_70px_-28px_rgba(0,0,0,0.6)] lg:[container-type:inline-size] ${BODY[kind]} ${className}`}>
       {kind === "browser" && (
         <div className="flex shrink-0 items-center gap-1.5 border-b border-[var(--banner-edge)] bg-[#F3F2EE] px-3 py-2">
           <span className="h-2.5 w-2.5 rounded-full bg-[#D9D5CA]" /><span className="h-2.5 w-2.5 rounded-full bg-[#D9D5CA]" /><span className="h-2.5 w-2.5 rounded-full bg-[#D9D5CA]" />
@@ -26,3 +28,9 @@ export function DeviceFrame({ kind, children, className = "" }: { kind: DeviceKi
     </div>
   );
 }
+
+/** Each screen is drawn in `em`, designed this many `em` wide; from 1024px its font size is that share of its frame's width. */
+export const SCREEN_EM_WIDTH = { browser: 40, tablet: 25, phone: 20 } as const;
+export const screenScale = (kind: DeviceKind): Record<string, string> => ({ "--fs": `${100 / SCREEN_EM_WIDTH[kind]}cqw` });
+/** The root class every screen carries: 12px where devices stack, the frame-relative size from 1024px. */
+export const SCREEN_ROOT = "text-[12px] lg:[font-size:var(--fs)]";

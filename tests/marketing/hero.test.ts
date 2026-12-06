@@ -60,6 +60,15 @@ describe("the showcase", () => {
     const slot = (await draw()).match(/<[^>]*data-slot="tablet"[^>]*>/)?.[0] ?? "";
     assert.ok(/class="(?:[^"]* )?hidden( |")/.test(slot) && slot.includes("md:block"), slot);
   });
+  it("places the devices side by side only from 1024px and lets the desktop take the height of its drawing below that", async () => {
+    const html = await draw();
+    for (const k of ["desktop", "tablet", "phone"]) {
+      const slot = html.match(new RegExp(`<[^>]*data-slot="${k}"[^>]*>`))?.[0] ?? "";
+      assert.ok(slot.includes("lg:absolute") && !slot.includes("md:absolute"), k);
+    }
+    const desktop = html.match(/<[^>]*data-slot="desktop"[^>]*>/)?.[0] ?? "";
+    assert.ok(!desktop.includes(" h-[") && !desktop.includes('"h-['), "the desktop has no fixed height when stacked");
+  });
   it("puts the three badges in a row above the devices, each inside an aria-hidden element", async () => {
     const html = await draw();
     const row = html.indexOf("data-badge-row");

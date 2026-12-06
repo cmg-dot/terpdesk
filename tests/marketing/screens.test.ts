@@ -76,3 +76,20 @@ describe("the drawings add no JavaScript", () => {
     }
   });
 });
+
+describe("the drawings scale with their frame", () => {
+  const dir = join(process.cwd(), "src", "components", "marketing", "device");
+  it("sizes every screen in em (no fixed pixel text size), so a smaller stage shrinks the picture instead of overflowing it", () => {
+    for (const f of ["RequestsScreen.tsx", "CalendarScreen.tsx", "PhoneScreen.tsx"]) {
+      const src = readFileSync(join(dir, f), "utf8");
+      assert.ok(!/text-\[\d+(\.\d+)?px\]/.test(src), `${f}: a pixel text size`);
+      assert.ok(src.includes("SCREEN_ROOT") && src.includes("screenScale("), f);
+    }
+  });
+  it("makes each frame a size container from 1024px, where the stage scales the devices", () => {
+    assert.ok(readFileSync(join(dir, "DeviceFrame.tsx"), "utf8").includes("lg:[container-type:inline-size]"));
+  });
+  it("draws every screen with a font-size variable that is a share of its frame's width", async () => {
+    for (const n of ["RequestsScreen", "CalendarScreen", "PhoneScreen"] as const) assert.match(await draw(n), /--fs:\d+(\.\d+)?cqw/, n);
+  });
+});

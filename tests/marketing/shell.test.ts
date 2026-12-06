@@ -61,3 +61,13 @@ describe("the demo button", () => {
     assert.ok(html.includes("Explore live demo") && hrefs(html).includes("https://demo.example.test/login"));
   });
 });
+
+describe("the header on the narrowest phone", () => {
+  it("uses slim buttons below 640px so the logo, Sign in and Menu fit in 320px", async () => {
+    const html = await page();
+    const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
+    const pills = header.match(/<(?:a|summary)[^>]*class="[^"]*min-h-11[^"]*"/g) ?? [];
+    assert.ok(pills.length >= 2);
+    for (const p of pills) assert.ok(p.includes("px-3 sm:px-5"), p);
+  });
+});
