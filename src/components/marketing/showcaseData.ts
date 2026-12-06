@@ -32,28 +32,7 @@ export const REQUEST_ROWS: RequestRow[] = [
   { title: "Benefits intake", meta: "Fri 3:00 PM · Social Services · Virtual", status: "Unfilled / draft", tone: "needs", who: "" },
 ];
 
-export interface CalendarEvent {
-  day: number;
-  startHour: number;
-  endHour: number;
-  title: string;
-  tone: "booked" | "partial" | "needs";
-}
 
-export const CALENDAR_SCREEN: { title: string; mode: string; otherMode: string; rangeLabel: string; days: string[]; events: CalendarEvent[] } = {
-  title: "Agency calendar",
-  mode: "Job View",
-  otherMode: "Interpreter View",
-  rangeLabel: "Week of March 2",
-  days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
-  events: [
-    { day: 1, startHour: 9, endHour: 10, title: "Cardiology follow-up", tone: "booked" },
-    { day: 2, startHour: 13, endHour: 15, title: "Biology 101 lecture", tone: "partial" },
-    { day: 3, startHour: 13, endHour: 14, title: "Eye exam visit", tone: "booked" },
-    { day: 4, startHour: 15, endHour: 16, title: "Benefits intake", tone: "needs" },
-    { day: 0, startHour: 11, endHour: 12, title: "Intake visit", tone: "booked" },
-  ],
-};
 
 /** The real interpreter Home on a phone, scrolled to "Your offers" (src/app/(interpreter)/layout.tsx, interpreter-home/page.tsx, HomeOfferCard.tsx). Invented job and person. */
 export const PHONE_HOME = {

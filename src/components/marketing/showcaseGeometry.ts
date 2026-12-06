@@ -22,7 +22,7 @@ export type DeviceName = "desktop" | "tablet" | "phone";
 
 export const DEVICES: Record<DeviceName, { box: Box; layer: Layer }> = {
   desktop: { box: { x: 270, y: 100, w: 460, h: 400 }, layer: "back" },
-  tablet: { box: { x: 25, y: 170, w: 300, h: 340 }, layer: "main" },
+  tablet: { box: { x: 25, y: 160, w: 300, h: 380 }, layer: "main" },
   phone: { box: { x: 675, y: 50, w: 300, h: 570 }, layer: "badge" },
 };
 

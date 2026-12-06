@@ -1,5 +1,5 @@
-import { CalendarDays, Inbox, LayoutList, Users } from "lucide-react";
 import type { CSSProperties } from "react";
+import { AGENCY_NAV } from "@/components/agency/agencyNav";
 import { SCREEN_ROOT, screenScale } from "@/components/marketing/device/DeviceFrame";
 import { DESKTOP_SAFE, DEVICES } from "@/components/marketing/showcaseGeometry";
 import { REQUESTS_SCREEN, REQUEST_ROWS } from "@/components/marketing/showcaseData";
@@ -21,8 +21,8 @@ const gutterPct = (DESKTOP_SAFE.gutter.w / DEVICES.desktop.box.w) * 100;
 export function RequestsScreen() {
   return (
     <div style={screenScale("browser") as CSSProperties} className={`flex h-full bg-[var(--canvas)] ${SCREEN_ROOT}`}>
-      <div style={{ width: `${railPct}%` }} className="hidden shrink-0 flex-col items-center gap-[1.3em] bg-[var(--forest)] pt-[1.3em] lg:flex">
-        <LayoutList className="h-[1.4em] w-[1.4em] text-white" /><CalendarDays className="h-[1.4em] w-[1.4em] text-[var(--sidebar-muted)]" /><Users className="h-[1.4em] w-[1.4em] text-[var(--sidebar-muted)]" /><Inbox className="h-[1.4em] w-[1.4em] text-[var(--sidebar-muted)]" />
+      <div data-rail="" style={{ width: `${railPct}%` }} className="hidden shrink-0 flex-col items-center gap-[1.3em] bg-[var(--forest)] pt-[1.3em] lg:flex">
+        {AGENCY_NAV.slice(0, 4).map((item, i) => <item.icon key={item.href} className={`h-[1.4em] w-[1.4em] ${i === 1 ? "text-white" : "text-[var(--sidebar-muted)]"}`} />)}
       </div>
       <div className="min-w-0 flex-1 p-[1.1em]">
         <div className="flex items-start justify-between gap-[0.7em]">

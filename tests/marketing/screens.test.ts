@@ -4,14 +4,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CALENDAR_SCREEN, REQUESTS_SCREEN, REQUEST_ROWS } from "@/components/marketing/showcaseData";
+import { CALENDAR_DAY, REQUESTS_SCREEN, REQUEST_ROWS } from "@/components/marketing/showcaseData";
 
 (globalThis as { React?: typeof React }).React = React;
 
 /** The three drawn screens, as the server sends them: plain markup, hidden from screen readers, all text from showcaseData. */
 
 const text = (html: string): string => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
-const draw = async (name: "RequestsScreen" | "CalendarScreen" | "PhoneHomeScreen"): Promise<string> => {
+const draw = async (name: "RequestsScreen" | "CalendarDayScreen" | "PhoneHomeScreen"): Promise<string> => {
   const mod = await import(`@/components/marketing/device/${name}`);
   return renderToStaticMarkup(React.createElement(mod[name]));
 };
@@ -27,12 +27,33 @@ describe("RequestsScreen", () => {
   it("marks its text so the browser test can find it", async () => assert.ok(((await draw("RequestsScreen")).match(/data-ink/g) ?? []).length >= 12));
 });
 
-describe("CalendarScreen", () => {
-  it("shows the title, the Job View toggle, the range and every event", async () => {
-    const t = text(await draw("CalendarScreen"));
-    assert.ok(t.includes(CALENDAR_SCREEN.title) && t.includes(CALENDAR_SCREEN.mode) && t.includes(CALENDAR_SCREEN.rangeLabel));
-    for (const d of CALENDAR_SCREEN.days) assert.ok(t.includes(d), d);
-    for (const e of CALENDAR_SCREEN.events) assert.ok(t.includes(e.title), e.title);
+describe("CalendarDayScreen", () => {
+  it("shows the title, both modes, the Month / Week / Day switch with Day active, and the date", async () => {
+    const html = await draw("CalendarDayScreen");
+    const t = text(html);
+    assert.ok(t.includes(CALENDAR_DAY.title) && t.includes(CALENDAR_DAY.mode) && t.includes(CALENDAR_DAY.otherMode) && t.includes(CALENDAR_DAY.dateLine));
+    const views = Array.from(html.matchAll(/data-view="([^"]+)"/g), (m) => m[1]);
+    assert.deepEqual(views, [...CALENDAR_DAY.views]);
+    assert.deepEqual(Array.from(html.matchAll(/data-view="([^"]+)"[^>]*data-view-active="true"/g), (m) => m[1]), ["Day"]);
+  });
+  it("draws each appointment as a full Day card: title, time, Organization and status", async () => {
+    const t = text(await draw("CalendarDayScreen"));
+    for (const c of CALENDAR_DAY.cards) for (const s of [c.title, c.time, `Organization: ${c.organization}`, c.status]) assert.ok(t.includes(s), s);
+  });
+  it("never cuts a title: no card title is truncated", async () => {
+    const html = await draw("CalendarDayScreen");
+    const titles = Array.from(html.matchAll(/<[^>]*data-card-title[^>]*>/g), (m) => m[0]);
+    assert.equal(titles.length, CALENDAR_DAY.cards.length);
+    for (const tag of titles) assert.ok(!tag.includes("truncate"), tag);
+  });
+  it("replaces the old week grid", () => assert.ok(!existsSync(join(process.cwd(), "src", "components", "marketing", "device", "CalendarScreen.tsx"))));
+});
+
+describe("the desktop rail", () => {
+  it("shows the real agency nav's first four icons", async () => {
+    const html = await draw("RequestsScreen");
+    const rail = html.slice(html.indexOf("data-rail"), html.indexOf("</div>", html.indexOf("data-rail")));
+    assert.equal((rail.match(/<svg/g) ?? []).length, 4);
   });
 });
 
@@ -50,7 +71,7 @@ describe("DeviceFrame", () => {
 
 describe("every drawing", () => {
   it("has no dollar sign and no image", async () => {
-    for (const n of ["RequestsScreen", "CalendarScreen", "PhoneHomeScreen"] as const) {
+    for (const n of ["RequestsScreen", "CalendarDayScreen", "PhoneHomeScreen"] as const) {
       const html = await draw(n);
       assert.ok(!html.includes("$") && !/<img/.test(html), n);
     }
@@ -73,7 +94,7 @@ describe("the drawings add no JavaScript", () => {
 describe("the drawings scale with their frame", () => {
   const dir = join(process.cwd(), "src", "components", "marketing", "device");
   it("sizes every screen in em (no fixed pixel text size), so a smaller stage shrinks the picture instead of overflowing it", () => {
-    for (const f of ["RequestsScreen.tsx", "CalendarScreen.tsx"]) {
+    for (const f of ["RequestsScreen.tsx", "CalendarDayScreen.tsx"]) {
       const src = readFileSync(join(dir, f), "utf8");
       assert.ok(!/text-\[\d+(\.\d+)?px\]/.test(src), `${f}: a pixel text size`);
       assert.ok(src.includes("SCREEN_ROOT") && src.includes("screenScale("), f);
@@ -83,7 +104,7 @@ describe("the drawings scale with their frame", () => {
     assert.ok(readFileSync(join(dir, "DeviceFrame.tsx"), "utf8").includes("lg:[container-type:inline-size]"));
   });
   it("draws every screen with a font-size variable that is a share of its frame's width", async () => {
-    for (const n of ["RequestsScreen", "CalendarScreen"] as const) assert.match(await draw(n), /--fs:\d+(\.\d+)?cqw/, n);
+    for (const n of ["RequestsScreen", "CalendarDayScreen"] as const) assert.match(await draw(n), /--fs:\d+(\.\d+)?cqw/, n);
   });
 });
 
@@ -93,7 +114,7 @@ describe("the smallest drawn text stays readable", () => {
     const { DEVICES, STAGE_AREA_AT_1280 } = await import("@/components/marketing/showcaseGeometry");
     const { SCREEN_EM_WIDTH } = await import("@/components/marketing/device/DeviceFrame");
     const area = STAGE_AREA_AT_1280;
-    const cases = [["RequestsScreen", "browser", "desktop", 2], ["CalendarScreen", "tablet", "tablet", 14]] as const;
+    const cases = [["RequestsScreen", "browser", "desktop", 2], ["CalendarDayScreen", "tablet", "tablet", 14]] as const;
     for (const [file, kind, device, border] of cases) {
       const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "device", `${file}.tsx`), "utf8");
       const sizes = Array.from(src.matchAll(/text-\[([0-9.]+)em\]/g), (m) => Number(m[1]));
