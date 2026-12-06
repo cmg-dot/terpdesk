@@ -16,7 +16,7 @@ export function Hero({ demoHref, contactHref }: { demoHref: string | null; conta
         <Entrance index={0}>
           <p className="inline-flex rounded-full border border-[var(--mint-edge)] bg-white/80 px-4 py-1.5 text-[12px] font-semibold uppercase tracking-[0.1em] text-[var(--forest)]">{HERO.eyebrow}</p>
         </Entrance>
-        <h1 id="hero-title" className="mt-6 max-w-4xl text-[40px] font-bold leading-[1.05] tracking-tight text-[var(--forest)] sm:text-6xl lg:text-7xl">
+        <h1 id="hero-title" className="mt-6 text-[40px] font-bold leading-[1.05] tracking-tight text-[var(--forest)] sm:text-6xl lg:text-7xl">
           {HERO.headline[0]}
           <br />
           <span className="text-[var(--ink)]">{HERO.headline[1]}</span>

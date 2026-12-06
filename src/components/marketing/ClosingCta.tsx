@@ -17,8 +17,8 @@ export function ClosingCta({ demoHref }: { demoHref: string | null }) {
         </Reveal>
         <Reveal delay={0.08} className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <a href={`mailto:${LEGAL_CONTACT.email}`} className="inline-flex min-h-11 items-center justify-center rounded-full bg-white px-6 text-[15px] font-semibold text-[var(--forest)] transition-colors hover:bg-[var(--tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--forest)]">{CTA.contactClosing}</a>
-          {demoHref && <CtaButton href={demoHref} variant="quiet">{CTA.demo}</CtaButton>}
-          <CtaButton href="/signup/interpreter" variant="quiet">{CTA.interpreter}</CtaButton>
+          {demoHref && <CtaButton href={demoHref} variant="ghost">{CTA.demo}</CtaButton>}
+          <CtaButton href="/signup/interpreter" variant="ghost">{CTA.interpreter}</CtaButton>
         </Reveal>
         <p className="mt-6 text-[15px] text-[var(--sidebar-muted)]">
           Prefer to talk? Call <a href={telHref(LEGAL_CONTACT.phone)} className="font-semibold text-white underline underline-offset-4">{LEGAL_CONTACT.phone}</a>.

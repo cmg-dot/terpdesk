@@ -8,6 +8,8 @@ const BASE = "inline-flex min-h-11 items-center justify-center rounded-full px-6
 const VARIANT = {
   primary: "bg-[var(--forest)] text-white shadow-[0_8px_24px_-12px_rgb(var(--forest-rgb)/0.6)] hover:bg-[var(--forest-hover)]",
   quiet: "border border-[var(--forest)] bg-white/60 text-[var(--forest)] hover:bg-[var(--tint)]",
+  // On the dark closing band.
+  ghost: "border border-white/70 text-white hover:bg-white/10 focus-visible:ring-white focus-visible:ring-offset-[var(--forest)]",
 } as const;
 
 /** A link that looks like a button, with a spring lift on hover and press (hover only fires for a real pointer). External addresses open normally. */
