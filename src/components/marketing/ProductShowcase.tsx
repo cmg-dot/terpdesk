@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { BADGES } from "@/components/marketing/content";
 import { CalendarScreen } from "@/components/marketing/device/CalendarScreen";
 import { DeviceFrame } from "@/components/marketing/device/DeviceFrame";
-import { PhoneScreen } from "@/components/marketing/device/PhoneScreen";
+import { PhoneHomeScreen } from "@/components/marketing/device/PhoneHomeScreen";
 import { RequestsScreen } from "@/components/marketing/device/RequestsScreen";
 import { FloatingBadge } from "@/components/marketing/FloatingBadge";
 import { ParallaxLayer, ParallaxStage } from "@/components/marketing/ParallaxLayer";
@@ -33,7 +33,7 @@ export function ProductShowcase() {
         <div className="relative mt-6 flex flex-col items-center gap-6 md:flex-row md:flex-wrap md:justify-center lg:mt-8 lg:block lg:aspect-[1000/540]">
           <ParallaxLayer layer="back" slot="desktop" style={place("desktop")} className={`w-full md:basis-full ${WIDE}`}><DeviceFrame kind="browser"><RequestsScreen /></DeviceFrame></ParallaxLayer>
           <ParallaxLayer layer="main" slot="tablet" style={place("tablet")} className={`hidden h-[330px] w-[360px] md:block ${WIDE}`}><DeviceFrame kind="tablet"><CalendarScreen /></DeviceFrame></ParallaxLayer>
-          <ParallaxLayer layer="badge" slot="phone" style={place("phone")} className={`h-[440px] w-[270px] ${WIDE}`}><DeviceFrame kind="phone"><PhoneScreen /></DeviceFrame></ParallaxLayer>
+          <ParallaxLayer layer="badge" slot="phone" style={place("phone")} className={`h-[440px] w-full max-w-[354px] ${WIDE}`}><DeviceFrame kind="phone"><PhoneHomeScreen /></DeviceFrame></ParallaxLayer>
         </div>
         <p className="mt-5 text-center text-[11px] text-[var(--sidebar-muted)]">Illustration with invented data.</p>
       </div>

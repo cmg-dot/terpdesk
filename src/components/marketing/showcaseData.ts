@@ -89,14 +89,6 @@ export const CALENDAR_DAY = {
   ],
 } as const;
 
-export const OFFER = {
-  kicker: "Offer received",
-  title: "Medical · Virtual",
-  when: "Thu, 10:30 AM to 11:30 AM",
-  note: "No conflicts with your calendar",
-  accept: "Accept",
-  decline: "Decline",
-} as const;
 
 /** The real Mileage page: two totals ("Reported for reimbursement", "Approved by agencies") and how many are not approved yet. */
 export const MILEAGE = {

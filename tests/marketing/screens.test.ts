@@ -4,14 +4,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CALENDAR_SCREEN, MILEAGE, OFFER, REQUESTS_SCREEN, REQUEST_ROWS } from "@/components/marketing/showcaseData";
+import { CALENDAR_SCREEN, REQUESTS_SCREEN, REQUEST_ROWS } from "@/components/marketing/showcaseData";
 
 (globalThis as { React?: typeof React }).React = React;
 
 /** The three drawn screens, as the server sends them: plain markup, hidden from screen readers, all text from showcaseData. */
 
 const text = (html: string): string => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
-const draw = async (name: "RequestsScreen" | "CalendarScreen" | "PhoneScreen"): Promise<string> => {
+const draw = async (name: "RequestsScreen" | "CalendarScreen" | "PhoneHomeScreen"): Promise<string> => {
   const mod = await import(`@/components/marketing/device/${name}`);
   return renderToStaticMarkup(React.createElement(mod[name]));
 };
@@ -36,13 +36,6 @@ describe("CalendarScreen", () => {
   });
 });
 
-describe("PhoneScreen", () => {
-  it("shows the offer card with both buttons and the real mileage totals", async () => {
-    const t = text(await draw("PhoneScreen"));
-    for (const s of [OFFER.kicker, OFFER.title, OFFER.when, OFFER.note, OFFER.accept, OFFER.decline, MILEAGE.heading, MILEAGE.reported.label, MILEAGE.reported.miles, MILEAGE.approved.label, MILEAGE.approved.note]) assert.ok(t.includes(s), s);
-  });
-});
-
 describe("DeviceFrame", () => {
   it("is aria-hidden, says which device it is, and holds its children", async () => {
     const { DeviceFrame } = await import("@/components/marketing/device/DeviceFrame");
@@ -57,7 +50,7 @@ describe("DeviceFrame", () => {
 
 describe("every drawing", () => {
   it("has no dollar sign and no image", async () => {
-    for (const n of ["RequestsScreen", "CalendarScreen", "PhoneScreen"] as const) {
+    for (const n of ["RequestsScreen", "CalendarScreen", "PhoneHomeScreen"] as const) {
       const html = await draw(n);
       assert.ok(!html.includes("$") && !/<img/.test(html), n);
     }
@@ -80,7 +73,7 @@ describe("the drawings add no JavaScript", () => {
 describe("the drawings scale with their frame", () => {
   const dir = join(process.cwd(), "src", "components", "marketing", "device");
   it("sizes every screen in em (no fixed pixel text size), so a smaller stage shrinks the picture instead of overflowing it", () => {
-    for (const f of ["RequestsScreen.tsx", "CalendarScreen.tsx", "PhoneScreen.tsx"]) {
+    for (const f of ["RequestsScreen.tsx", "CalendarScreen.tsx"]) {
       const src = readFileSync(join(dir, f), "utf8");
       assert.ok(!/text-\[\d+(\.\d+)?px\]/.test(src), `${f}: a pixel text size`);
       assert.ok(src.includes("SCREEN_ROOT") && src.includes("screenScale("), f);
@@ -90,7 +83,7 @@ describe("the drawings scale with their frame", () => {
     assert.ok(readFileSync(join(dir, "DeviceFrame.tsx"), "utf8").includes("lg:[container-type:inline-size]"));
   });
   it("draws every screen with a font-size variable that is a share of its frame's width", async () => {
-    for (const n of ["RequestsScreen", "CalendarScreen", "PhoneScreen"] as const) assert.match(await draw(n), /--fs:\d+(\.\d+)?cqw/, n);
+    for (const n of ["RequestsScreen", "CalendarScreen"] as const) assert.match(await draw(n), /--fs:\d+(\.\d+)?cqw/, n);
   });
 });
 

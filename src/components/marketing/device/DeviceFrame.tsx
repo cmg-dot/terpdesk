@@ -5,7 +5,7 @@ export type DeviceKind = "browser" | "tablet" | "phone";
 const BODY: Record<DeviceKind, string> = {
   browser: "rounded-2xl border border-[var(--banner-edge)]",
   tablet: "rounded-[26px] border-[7px] border-[var(--canvas)]",
-  phone: "rounded-[34px] border-[7px] border-[var(--canvas)]",
+  phone: "rounded-[46px] border-[7px] border-[var(--ink)]",
 };
 
 /**
@@ -16,14 +16,15 @@ const BODY: Record<DeviceKind, string> = {
  */
 export function DeviceFrame({ kind, children, className = "" }: { kind: DeviceKind; children: ReactNode; className?: string }) {
   return (
-    <div data-device={kind} aria-hidden="true" className={`relative flex h-full w-full flex-col overflow-hidden bg-white shadow-[0_36px_70px_-28px_rgba(0,0,0,0.6)] lg:[container-type:inline-size] ${BODY[kind]} ${className}`}>
+    <div data-device={kind} data-phone-part={kind === "phone" ? "bezel" : undefined} aria-hidden="true" className={`relative flex h-full w-full flex-col overflow-hidden bg-white shadow-[0_36px_70px_-28px_rgba(0,0,0,0.6)] ${kind === "phone" ? "[container-type:inline-size]" : "lg:[container-type:inline-size]"} ${BODY[kind]} ${className}`}>
       {kind === "browser" && (
         <div className="flex shrink-0 items-center gap-1.5 border-b border-[var(--banner-edge)] bg-[#F3F2EE] px-3 py-2">
           <span className="h-2.5 w-2.5 rounded-full bg-[#D9D5CA]" /><span className="h-2.5 w-2.5 rounded-full bg-[#D9D5CA]" /><span className="h-2.5 w-2.5 rounded-full bg-[#D9D5CA]" />
           <span className="ml-3 h-4 flex-1 rounded-full bg-white/80" />
         </div>
       )}
-      {kind === "phone" && <span className="absolute left-1/2 top-1.5 z-10 h-4 w-16 -translate-x-1/2 rounded-full bg-[var(--forest-deep)]" />}
+      {kind === "phone" && <span data-phone-part="island" className="absolute left-1/2 top-[2.4cqw] z-10 h-[7cqw] w-[31cqw] -translate-x-1/2 rounded-full bg-[var(--ink)]" />}
+      {kind === "phone" && <span data-phone-part="home-indicator" className="absolute bottom-[1.8cqw] left-1/2 z-10 h-[1.4cqw] w-[36cqw] -translate-x-1/2 rounded-full bg-[var(--ink)]" />}
       <div className="min-h-0 flex-1">{children}</div>
     </div>
   );
