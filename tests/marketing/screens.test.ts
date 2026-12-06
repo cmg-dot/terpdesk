@@ -93,3 +93,20 @@ describe("the drawings scale with their frame", () => {
     for (const n of ["RequestsScreen", "CalendarScreen", "PhoneScreen"] as const) assert.match(await draw(n), /--fs:\d+(\.\d+)?cqw/, n);
   });
 });
+
+describe("the smallest drawn text stays readable", () => {
+  // The narrowest stage where the devices sit side by side: a 1024px window (less a 15px scrollbar), the hero's and stage's padding.
+  it("is at least 10px at the narrowest three-device width, for every screen", async () => {
+    const { DEVICES } = await import("@/components/marketing/showcaseGeometry");
+    const { SCREEN_EM_WIDTH } = await import("@/components/marketing/device/DeviceFrame");
+    const area = 1024 - 15 - 48 - 64;
+    const cases = [["RequestsScreen", "browser", "desktop", 2], ["CalendarScreen", "tablet", "tablet", 14], ["PhoneScreen", "phone", "phone", 14]] as const;
+    for (const [file, kind, device, border] of cases) {
+      const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "device", `${file}.tsx`), "utf8");
+      const sizes = Array.from(src.matchAll(/text-\[([0-9.]+)em\]/g), (m) => Number(m[1]));
+      const base = (DEVICES[device].box.w * area / 1000 - border) / SCREEN_EM_WIDTH[kind];
+      assert.ok(sizes.length > 3, file);
+      assert.ok(Math.min(...sizes) * base >= 9.95, `${file}: ${(Math.min(...sizes) * base).toFixed(2)}px`);
+    }
+  });
+});

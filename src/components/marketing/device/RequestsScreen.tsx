@@ -42,10 +42,10 @@ export function RequestsScreen() {
             <li key={r.title} className="flex items-center gap-[0.6em] rounded-[1em] border border-[var(--banner-edge)] bg-white px-[0.9em] py-[0.6em]">
               <span className="min-w-0 flex-1">
                 <span data-ink="" className="block truncate text-[1em] font-semibold text-[var(--ink)]">{r.title}</span>
-                <span data-ink="" className="block truncate text-[0.83em] text-[var(--sage)]">{r.meta}</span>
+                <span data-ink="" className="block truncate text-[0.87em] text-[var(--sage)]">{r.meta}</span>
               </span>
-              {r.who && <span data-ink="" className="flex h-[2em] w-[2em] shrink-0 items-center justify-center rounded-full bg-[var(--forest)] text-[0.83em] font-semibold text-white">{r.who}</span>}
-              <span data-ink="" className={`shrink-0 rounded-full px-[0.7em] py-[0.35em] text-[0.83em] font-semibold ${TONE[r.tone]}`}>{r.status}</span>
+              {r.who && <span data-ink="" className="flex h-[2em] w-[2em] shrink-0 items-center justify-center rounded-full bg-[var(--forest)] text-[0.87em] font-semibold text-white">{r.who}</span>}
+              <span data-ink="" className={`shrink-0 rounded-full px-[0.7em] py-[0.35em] text-[0.87em] font-semibold ${TONE[r.tone]}`}>{r.status}</span>
             </li>
           ))}
         </ul>

@@ -121,7 +121,7 @@ export const TOUR: TourRow[] = [
     id: "mobile",
     title: "Interpreters carry their work in a pocket",
     body: "Offers, your calendar and the miles you drive, with every agency you work for, side by side.",
-    bullets: ["Accept or decline, with your calendar checked for conflicts.", "Your own jobs, expenses and notes are private to you.", "Personal invoices are coming soon."],
+    bullets: ["Accept or decline, with your calendar checked for conflicts.", "Your own jobs, expenses, CEUs and glossary are private to you.", "Personal invoices are coming soon."],
     caption: "An interpreter's phone: a new offer, the mileage page and an invoice preview. Invented data.",
   },
 ];

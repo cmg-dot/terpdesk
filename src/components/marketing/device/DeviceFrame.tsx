@@ -30,7 +30,7 @@ export function DeviceFrame({ kind, children, className = "" }: { kind: DeviceKi
 }
 
 /** Each screen is drawn in `em`, designed this many `em` wide; from 1024px its font size is that share of its frame's width. */
-export const SCREEN_EM_WIDTH = { browser: 40, tablet: 25, phone: 20 } as const;
+export const SCREEN_EM_WIDTH = { browser: 40, tablet: 21, phone: 18 } as const;
 export const screenScale = (kind: DeviceKind): Record<string, string> => ({ "--fs": `${100 / SCREEN_EM_WIDTH[kind]}cqw` });
 /** The root class every screen carries: 12px where devices stack, the frame-relative size from 1024px. */
 export const SCREEN_ROOT = "text-[12px] lg:[font-size:var(--fs)]";

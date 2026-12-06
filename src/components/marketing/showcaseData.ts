@@ -28,8 +28,8 @@ export const REQUESTS_SCREEN = {
 export const REQUEST_ROWS: RequestRow[] = [
   { title: "Cardiology follow-up", meta: "Tue 9:00 AM · Medical · In person", status: "Fully staffed", tone: "booked", who: "SR" },
   { title: "Biology 101 lecture", meta: "Wed 1:00 PM · Education · In person", status: "Partially staffed", tone: "partial", who: "DW" },
-  { title: "Telehealth session", meta: "Thu 10:30 AM · Mental Health · Virtual", status: "Pending offers", tone: "offered", who: "GO" },
-  { title: "Benefits intake", meta: "Fri 3:00 PM · Social Services · Virtual", status: "Needing coverage", tone: "needs", who: "" },
+  { title: "Telehealth session", meta: "Thu 10:30 AM · Medical · Virtual", status: "Offer awaiting response", tone: "offered", who: "GO" },
+  { title: "Benefits intake", meta: "Fri 3:00 PM · Social Services · Virtual", status: "Unfilled / draft", tone: "needs", who: "" },
 ];
 
 export interface CalendarEvent {
@@ -40,22 +40,23 @@ export interface CalendarEvent {
   tone: "booked" | "partial" | "needs";
 }
 
-export const CALENDAR_SCREEN: { title: string; mode: string; rangeLabel: string; days: string[]; events: CalendarEvent[] } = {
+export const CALENDAR_SCREEN: { title: string; mode: string; otherMode: string; rangeLabel: string; days: string[]; events: CalendarEvent[] } = {
   title: "Agency calendar",
   mode: "Job View",
+  otherMode: "Interpreter View",
   rangeLabel: "Week of March 2",
   days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
   events: [
     { day: 1, startHour: 9, endHour: 10, title: "Cardiology follow-up", tone: "booked" },
     { day: 2, startHour: 13, endHour: 15, title: "Biology 101 lecture", tone: "partial" },
-    { day: 3, startHour: 10, endHour: 11, title: "Telehealth session", tone: "booked" },
+    { day: 3, startHour: 13, endHour: 14, title: "Eye exam visit", tone: "booked" },
     { day: 4, startHour: 15, endHour: 16, title: "Benefits intake", tone: "needs" },
     { day: 0, startHour: 11, endHour: 12, title: "Intake visit", tone: "booked" },
   ],
 };
 
 export const OFFER = {
-  kicker: "New offer",
+  kicker: "Offer received",
   title: "Medical · Virtual",
   when: "Thu, 10:30 AM to 11:30 AM",
   note: "No conflicts with your calendar",
@@ -72,7 +73,7 @@ export const MILEAGE = {
 
 export const PHONE_WEEK = [
   { day: "Tue", title: "Cardiology follow-up", meta: "9:00 AM · In person" },
-  { day: "Thu", title: "Telehealth session", meta: "10:30 AM · Virtual" },
+  { day: "Wed", title: "Biology 101 lecture", meta: "1:00 PM · In person" },
 ] as const;
 
 /** A forwarded request email (invented, no client or patient name), the draft it becomes, and who it is offered to. */
