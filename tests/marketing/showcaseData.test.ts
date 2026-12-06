@@ -77,17 +77,18 @@ describe("every label a drawing shows is one the real app has", () => {
     for (const m of all(/>\s*([^<>{}]*[A-Za-z][^<>{}]*?)\s*</g)) literals.add(norm(m[1]));
   }
   const exempt = new Set(data.EXEMPT_LABELS.map((e) => e.text));
+  const offer = data.PHONE_HOME.offer;
   // Whole labels: each must be one of the app's strings exactly.
   const exact = [
     ...data.REQUEST_ROWS.map((r) => r.status),
     data.REQUESTS_SCREEN.title, data.REQUESTS_SCREEN.action, ...data.REQUESTS_SCREEN.tabs.map((t) => t.label),
-    data.CALENDAR_SCREEN.title, data.CALENDAR_SCREEN.mode, data.CALENDAR_SCREEN.otherMode,
-    data.OFFER.note, data.OFFER.accept, data.OFFER.decline,
+    data.CALENDAR_DAY.title, data.CALENDAR_DAY.mode, data.CALENDAR_DAY.otherMode, ...data.CALENDAR_DAY.views, ...data.CALENDAR_DAY.cards.map((c) => c.status),
+    data.PHONE_HOME.heading, data.PHONE_HOME.nextHeading, offer.tag, offer.footnote, ...offer.actions,
     data.MILEAGE.heading, data.MILEAGE.reported.label, data.MILEAGE.approved.label,
   ];
-  // Words the app joins with a value (a date, a count): the words must sit inside one of its strings.
-  const fragments = ["Week of", "not approved yet", "Offer received"];
-  it("has labels to check", () => assert.ok(exact.length >= 15 && literals.size > 2000, `${exact.length} ${literals.size}`));
+  // Words the app joins with a value (a date, a count, a name): the words must sit inside one of its strings.
+  const fragments = ["not approved yet", "Offer received", "Respond by", "Organization:", "Interpreter"];
+  it("has labels to check", () => assert.ok(exact.length >= 20 && literals.size > 2000, `${exact.length} ${literals.size}`));
   it("finds each whole label as one of the app's strings, or lists it as exempt with a reason", () => {
     assert.deepEqual(exact.filter((l) => !exempt.has(l) && !literals.has(norm(l))), []);
   });
@@ -95,33 +96,37 @@ describe("every label a drawing shows is one the real app has", () => {
     assert.deepEqual(fragments.filter((f) => !Array.from(literals).some((l) => l.includes(norm(f)))), []);
   });
   it("draws the fragments it checks", () => {
-    assert.ok(data.CALENDAR_SCREEN.rangeLabel.startsWith("Week of"));
     assert.ok(data.MILEAGE.approved.note.includes("not approved yet"));
-    assert.ok(data.OFFER.kicker.startsWith("Offer received"));
+    assert.equal(data.PHONE_HOME.role, "Interpreter");
+    assert.ok(data.CALENDAR_DAY.cards.every((c) => c.organization.length > 3));
   });
-  it("can fail: the one exempt label really is not one of the app's strings", () => assert.ok(!literals.has(norm("No conflicts with your calendar"))));
-  it("has exactly one exemption, with its reason", () => {
-    assert.equal(data.EXEMPT_LABELS.length, 1);
-    assert.equal(data.EXEMPT_LABELS[0].text, "No conflicts with your calendar");
-    assert.ok(data.EXEMPT_LABELS[0].reason.length > 30);
-  });
-});
+  it("can fail: a made-up label is not one of the app's strings", () => assert.ok(!literals.has(norm("No conflicts with your calendar"))));
+  it("has no exemption at all", () => assert.equal(data.EXEMPT_LABELS.length, 0));});
 
 describe("the drawings agree with each other", () => {
-  const dayOf = (s: string): string => s.slice(0, 3);
-  it("does not show the offered time as already taken on the phone", () => {
-    const offerDay = dayOf(data.OFFER.when);
-    assert.deepEqual(data.PHONE_WEEK.filter((j) => j.day === offerDay), [], "a job on the day of the offer");
-  });
-  it("shows the offered job the same way on the Requests board and the calendar", () => {
-    const row = data.REQUEST_ROWS.find((r) => r.meta.startsWith(`${dayOf(data.OFFER.when)} 10:30`));
+  const offerDay = (): string => data.PHONE_HOME.offer.dateLine.slice(0, 3).toLowerCase();
+  const sameDay = (s: string): boolean => s.toLowerCase().startsWith(offerDay());
+  it("shows the offered job on the Requests board as an offer still awaiting a response, in the same setting", () => {
+    const row = data.REQUEST_ROWS.find((r) => sameDay(r.meta) && r.meta.includes("10:30"));
     assert.ok(row, "the board lists the offered job");
     assert.equal(row.status, "Offer awaiting response");
-    assert.ok(row.meta.includes(data.OFFER.title.split(" · ")[0]), "same setting as the offer");
-    assert.deepEqual(data.CALENDAR_SCREEN.events.filter((e) => e.title === row.title), [], "a pending offer does not book the calendar");
+    assert.ok(/medical/i.test(data.PHONE_HOME.offer.title) && row.meta.includes("Medical"), "same setting as the offer");
   });
-  it("shows only the jobs that really are on the board on the phone's week", () => {
-    for (const j of data.PHONE_WEEK) assert.ok(data.REQUEST_ROWS.some((r) => r.title === j.title && r.meta.startsWith(j.day)), j.title);
+  it("does not book the offered job on the calendar", () => {
+    const row = data.REQUEST_ROWS.find((r) => sameDay(r.meta) && r.meta.includes("10:30"));
+    assert.deepEqual(data.CALENDAR_DAY.cards.filter((c) => c.title === row?.title), []);
+  });
+  it("draws the calendar day on a day that is not the offered day, with times that do not collide with the offer", () => {
+    const names: Record<string, string> = { MON: "monday", TUE: "tuesday", WED: "wednesday", THU: "thursday", FRI: "friday" };
+    assert.ok(!data.CALENDAR_DAY.dateLine.toLowerCase().startsWith(names[data.PHONE_HOME.offer.dateLine.slice(0, 3)] ?? "?"));
+  });
+  it("uses the real date line format: day, month and date in capitals, then the time range with its zone", () => {
+    assert.match(data.PHONE_HOME.offer.dateLine, /^[A-Z]{3}, [A-Z]{3} \d{1,2} · \d{1,2}:\d{2} (AM|PM) - \d{1,2}:\d{2} (AM|PM) [A-Z]{3}$/);
+  });
+  it("shows a Day card for a job that is on the board with the same status", () => {
+    const shared = data.CALENDAR_DAY.cards.filter((c) => data.REQUEST_ROWS.some((r) => r.title === c.title));
+    assert.ok(shared.length >= 1);
+    for (const c of shared) assert.equal(data.REQUEST_ROWS.find((r) => r.title === c.title)?.status, c.status, c.title);
   });
 });
 

@@ -20,7 +20,7 @@ export const REQUESTS_SCREEN = {
   subtitle: "Every appointment your agency is staffing",
   action: "New request",
   tabs: [
-    { label: "Upcoming", count: 4 },
+    { label: "Upcoming", count: 6 },
     { label: "Past", count: 12 },
   ],
 } as const;
@@ -54,6 +54,40 @@ export const CALENDAR_SCREEN: { title: string; mode: string; otherMode: string; 
     { day: 0, startHour: 11, endHour: 12, title: "Intake visit", tone: "booked" },
   ],
 };
+
+/** The real interpreter Home on a phone, scrolled to "Your offers" (src/app/(interpreter)/layout.tsx, interpreter-home/page.tsx, HomeOfferCard.tsx). Invented job and person. */
+export const PHONE_HOME = {
+  name: "Morgan Vale",
+  role: "Interpreter",
+  heading: "Your offers",
+  countText: "1 active offer",
+  offer: {
+    title: "Medical appointment",
+    dateLine: "THU, MAR 5 · 10:30 AM - 11:30 AM PST",
+    placePrimary: "Virtual meeting",
+    placeSecondary: "",
+    tag: "Solo",
+    respondBy: "Wed, Mar 4 · 5:00 PM PST",
+    footnote: "Pending offers do not reserve time.",
+    actions: ["Ask a question", "Decline", "Review", "Accept"],
+  },
+  nextHeading: "Upcoming bookings",
+} as const;
+
+/** The agency calendar's Day view (CalendarDayCard.tsx, the Month / Week / Day switch): full cards, so no title is cut. Invented jobs and organizations. */
+export const CALENDAR_DAY = {
+  title: "Agency calendar",
+  mode: "Job View",
+  otherMode: "Interpreter View",
+  views: ["Month", "Week", "Day"],
+  activeView: "Day",
+  dateLine: "Wednesday, March 4, 2026",
+  cards: [
+    { title: "Eye exam visit", time: "9:00 AM – 10:00 AM PST", organization: "Northgate Eye Clinic", status: "Fully staffed" },
+    { title: "Biology 101 lecture", time: "1:00 PM – 3:00 PM PST", organization: "Riverbend College", status: "Partially staffed" },
+    { title: "Benefits intake", time: "3:30 PM – 4:30 PM PST", organization: "Pinecrest Social Services", status: "Unfilled / draft" },
+  ],
+} as const;
 
 export const OFFER = {
   kicker: "Offer received",
@@ -109,7 +143,5 @@ export const INVOICE_PREVIEW = {
   ],
 } as const;
 
-/** A drawn label the app does not show word for word. Owner-specified copy: keep this list at one entry. */
-export const EXEMPT_LABELS: { text: string; reason: string }[] = [
-  { text: "No conflicts with your calendar", reason: "Owner-specified copy; the app checks busy-time conflicts when an interpreter accepts, and the page already says the calendar is checked." },
-];
+/** A drawn label the app does not show word for word. None: every drawn label is the app's own (tests/marketing/showcaseData.test.ts). */
+export const EXEMPT_LABELS: { text: string; reason: string }[] = [];
