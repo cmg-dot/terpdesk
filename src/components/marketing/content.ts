@@ -92,6 +92,40 @@ export const SECURITY = {
   intro: "These statements come from our Privacy Policy and our own security rules.",
 } as const;
 
+export interface TourRow {
+  id: "intake" | "roster" | "mobile";
+  title: string;
+  body: string;
+  bullets: string[];
+  caption: string;
+}
+
+/** The product tour: three workflows, each with a picture. Same rules as the rest of this file (claims only, no prices). */
+export const TOUR_HEADING = "See how the work moves";
+export const TOUR: TourRow[] = [
+  {
+    id: "intake",
+    title: "From a forwarded email to a staffed job",
+    body: "Forward a request email and it becomes a draft. Your staff review it, then it is offered to the interpreters you choose.",
+    bullets: ["Requests also arrive from your website form.", "Email import uses programmed text-matching rules, not AI.", "Nothing is offered until staff have reviewed the draft."],
+    caption: "A request email, the draft it becomes, and the offer. Invented data.",
+  },
+  {
+    id: "roster",
+    title: "Your roster, with the rules built in",
+    body: "Interpreters join with your agency code and you approve each one. Each agency sees only its own work with an interpreter.",
+    bullets: ["Search and filter your roster, including by credentials.", "Control each interpreter's access from one place.", "ODHH travel-time rules are built in."],
+    caption: "The agency's Interpreters page (demo data, names changed) and the travel-time rule.",
+  },
+  {
+    id: "mobile",
+    title: "Interpreters carry their work in a pocket",
+    body: "Offers, your calendar and the miles you drive, with every agency you work for, side by side.",
+    bullets: ["Accept or decline, with your calendar checked for conflicts.", "Your own jobs, expenses and notes are private to you.", "Personal invoices are coming soon."],
+    caption: "An interpreter's phone: a new offer, the mileage page and an invoice preview. Invented data.",
+  },
+];
+
 export const BADGES = [
   { id: "odhh", text: "ODHH travel-time rules built in" },
   { id: "logs", text: "PHI scrubbed from server logs" },
