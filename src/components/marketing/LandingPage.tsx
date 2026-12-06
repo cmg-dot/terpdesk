@@ -4,6 +4,7 @@ import { DemoSection } from "@/components/marketing/DemoSection";
 import { FaqSection } from "@/components/marketing/FaqSection";
 import { Hero } from "@/components/marketing/Hero";
 import { MotionRoot } from "@/components/marketing/MotionRoot";
+import { ProductTour } from "@/components/marketing/ProductTour";
 import { SecuritySection } from "@/components/marketing/SecuritySection";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
@@ -24,6 +25,7 @@ export function LandingPage({ workspaceHref }: { workspaceHref: string | null })
         <SiteHeader workspaceHref={workspaceHref} demoHref={demo} />
         <main id="main" className="outline-none" tabIndex={-1}>
           <Hero demoHref={demo} contactHref={`mailto:${LEGAL_CONTACT.email}`} />
+          <ProductTour />
           <AudienceSections />
           <DemoSection demoHref={demo} />
           <SecuritySection />
