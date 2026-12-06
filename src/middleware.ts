@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getAuthSecret } from "@/lib/auth/secret";
 import { idleLoginPath, isIdleExpired, isIdleRole } from "@/lib/auth/idle";
+import { isLandingPreview } from "@/lib/marketing/preview";
 import { homePathForRole, isAppRole, loginPathForRole, requiredRoleForPath } from "@/lib/auth/routes";
 
 /** Public entry pages a signed-in user has no reason to see (the portal chooser and both sign-in portals). */
@@ -24,6 +25,8 @@ export async function middleware(req: NextRequest) {
 
   if (isEntryPage) {
     if (!role) return NextResponse.next();
+    // The landing page's reviewer preview (/?preview=1): a signed-in visitor may read the page. Nothing else is let through.
+    if (isLandingPreview(pathname, search)) return NextResponse.next();
     // Already signed in: skip the landing/login page. Honour a same-site callback only if this role may open it.
     const callback = req.nextUrl.searchParams.get("callbackUrl");
     const target =
