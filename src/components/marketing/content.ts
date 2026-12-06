@@ -93,14 +93,14 @@ export const SECURITY = {
 } as const;
 
 export interface TourRow {
-  id: "intake" | "roster" | "mobile";
+  id: "intake" | "roster" | "hours" | "website" | "standalone";
   title: string;
   body: string;
   bullets: string[];
   caption: string;
 }
 
-/** The product tour: three workflows, each with a picture. Same rules as the rest of this file (claims only, no prices). */
+/** The product tour: five workflows, each with a picture. Same rules as the rest of this file (claims only, no prices). */
 export const TOUR_HEADING = "See how the work moves";
 export const TOUR: TourRow[] = [
   {
@@ -114,15 +114,29 @@ export const TOUR: TourRow[] = [
     id: "roster",
     title: "Your roster, with the rules built in",
     body: "Interpreters join with your agency code and you approve each one. Each agency sees only its own work with an interpreter.",
-    bullets: ["Search and filter your roster, including by credentials.", "Control each interpreter's access from one place.", "ODHH travel-time rules are built in."],
+    bullets: ["Search and filter your roster, including by credentials.", "Each interpreter's credentials show on their card.", "ODHH travel-time rules are built in."],
     caption: "The agency's Interpreters page (demo data, names changed) and the travel-time rule.",
   },
   {
-    id: "mobile",
-    title: "Interpreters carry their work in a pocket",
-    body: "Offers, your calendar and the miles you drive, with every agency you work for, side by side.",
-    bullets: ["Accept or decline, with your calendar checked for conflicts.", "Your own jobs, expenses, CEUs and glossary are private to you.", "Personal invoices are coming soon."],
-    caption: "An interpreter's phone: a new offer, the mileage page and an invoice preview. Invented data.",
+    id: "hours",
+    title: "Hours reviewed before anything is billed",
+    body: "Interpreters submit their hours from the app or an emailed link. Staff see the scheduled time beside the actual time, then review, correct and approve it.",
+    bullets: ["A difference from the booking is shown on the row.", "Approval records the service. It does not create pay or an invoice.", "Billing preparation from approved hours is coming soon."],
+    caption: "An hours record waiting for review. Invented data.",
+  },
+  {
+    id: "website",
+    title: "Website requests arrive ready to review",
+    body: "Your website's request form sends each request to terpDESK as a draft for staff review, so nothing is retyped.",
+    bullets: ["Guest requests wait in a Website requests list for your staff.", "No interpreter is confirmed until staff create and staff the appointment.", "Interpreters can share their open times with a read-only link they control, and the link expires."],
+    caption: "The Website requests list and an interpreter's open-times page. Invented data.",
+  },
+  {
+    id: "standalone",
+    title: "Interpreters can work on their own too",
+    body: "No agency yet? An interpreter can use terpDESK on their own: log personal jobs, track miles and expenses, keep CEUs and a glossary, and connect an agency later.",
+    bullets: ["Your own jobs, expenses, CEUs and glossary are private to you.", "Mileage shows what you reported and what agencies approved.", "Personal invoices are coming soon."],
+    caption: "My work, Mileage, CEUs and Prep for an interpreter with no agency. Invented data.",
   },
 ];
 

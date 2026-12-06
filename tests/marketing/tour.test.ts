@@ -1,15 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { INTAKE, INVOICE_PREVIEW, MILEAGE, PHONE_WEEK, ROSTER_RULE } from "@/components/marketing/showcaseData";
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { INTAKE, ROSTER_RULE } from "@/components/marketing/showcaseData";
+import { HOURS_ROW, ROSTER_CALLOUT } from "@/components/marketing/showcaseTourData";
 import { TOUR, TOUR_HEADING } from "@/components/marketing/content";
 
 (globalThis as { React?: typeof React }).React = React;
 
-/** The product tour: three workflow rows, each with its copy as real text and a drawing hidden from screen readers. */
+/** The product tour: five workflow rows, each with its copy as real text and a drawing (hidden from screen readers unless it is real content). */
 
 const page = async (): Promise<string> => {
   const { LandingPage } = await import("@/components/marketing/LandingPage");
@@ -23,8 +24,7 @@ const row = (html: string, id: string): string => {
   const end = next > 0 ? next : html.indexOf("</section>", start);
   return html.slice(start, end);
 };
-
-const READY = TOUR.filter((t) => t.id !== "roster");
+const DRAWN = ["intake", "hours"];
 
 describe("the product tour", () => {
   it("comes after the hero and before the features", async () => {
@@ -34,6 +34,7 @@ describe("the product tour", () => {
     const features = html.indexOf('id="features"');
     assert.ok(hero > 0 && tour > hero && features > tour);
   });
+  it("has five rows, in order", () => assert.deepEqual(TOUR.map((t) => t.id), ["intake", "roster", "hours", "website", "standalone"]));
   it("has its heading and no hidden content in the server HTML", async () => {
     const html = await page();
     assert.ok(text(html).includes(TOUR_HEADING));
@@ -49,9 +50,22 @@ describe("the product tour", () => {
       for (const b of t.bullets) assert.ok(rt.includes(b), `${t.id}: ${b}`);
     }
   });
-  it("hides every drawing from screen readers", async () => {
+  it("hides every purely drawn picture from screen readers", async () => {
     const html = await page();
-    for (const t of READY) assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(html, t.id)), t.id);
+    for (const id of DRAWN) assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(html, id)), id);
+  });
+});
+
+describe("the tour's honest wording", () => {
+  const all = TOUR.map((t) => [t.title, t.body, t.caption, ...t.bullets].join(" ")).join(" ");
+  it("never says public link, straight onto the board, or that things appear on their own", () => {
+    assert.ok(!/public link|straight onto|automatically appear|instant/i.test(all));
+  });
+  it("never shows an Invoiced chip, and calls billing preparation and personal invoices coming soon", async () => {
+    assert.ok(!/invoiced/i.test(text(await page())));
+    const byId = (id: string) => TOUR.find((t) => t.id === id)!;
+    assert.match([byId("hours").body, ...byId("hours").bullets].join(" "), /billing preparation[^.]*coming soon/i);
+    assert.match(byId("standalone").bullets.join(" "), /personal invoices are coming soon/i);
   });
 });
 
@@ -84,31 +98,31 @@ describe("the roster row", () => {
     const t = text(r);
     assert.ok(t.includes(ROSTER_RULE.title) && t.includes(ROSTER_RULE.yes) && t.includes(ROSTER_RULE.no));
   });
+  it("calls out the credentials the real roster card shows, as drawn text", async () => {
+    const r = row(await page(), "roster");
+    const withoutAlt = r.replace(/alt="[^"]*"/g, "");
+    assert.ok(text(withoutAlt).includes(ROSTER_CALLOUT.line));
+    assert.ok(text(withoutAlt).includes(ROSTER_CALLOUT.note));
+    assert.equal(ROSTER_CALLOUT.line, "Credentials: NIC Advanced");
+  });
   it("is not hidden from screen readers, because the screenshot and the rule are real content", async () => {
     const r = row(await page(), "roster");
     assert.ok(!/data-visual=""[^>]*aria-hidden/.test(r));
   });
-  it("mentions credentials only as the real screen has them (the alt text and the copy), not on a drawn chip", async () => {
-    const r = row(await page(), "roster");
-    const withoutAlt = r.replace(/alt="[^"]*"/g, "").replace(/<figcaption[\s\S]*?<\/figcaption>/g, "");
-    const visual = withoutAlt.slice(withoutAlt.indexOf("data-visual"));
-    assert.ok(!/credential/i.test(visual));
-  });
 });
 
-describe("the mobile row", () => {
-  it("draws a phone with the week, the mileage totals and the INV-0001 preview marked Coming soon", async () => {
-    const r = row(await page(), "mobile");
-    const t = text(r);
-    assert.ok(r.includes('data-device="phone"'));
-    for (const s of [PHONE_WEEK[0].title, MILEAGE.reported.label, MILEAGE.approved.label, INVOICE_PREVIEW.number, INVOICE_PREVIEW.chip, INVOICE_PREVIEW.totalLabel]) assert.ok(t.includes(s), s);
-    for (const l of INVOICE_PREVIEW.lines) assert.ok(t.includes(l.hours) && t.includes(l.miles));
+describe("the hours review row", () => {
+  it("draws the real hours record: scheduled over actual with the difference, mileage, signature and status", async () => {
+    const t = text(row(await page(), "hours"));
+    const h = HOURS_ROW;
+    for (const s of [h.heading, h.note, h.record.title, h.record.interpreter, h.record.date, `Scheduled ${h.record.scheduled}`, `Actual ${h.record.actual}`, h.record.difference, h.record.mileage, h.record.signed, h.record.status, h.actions.approve, h.actions.correction, h.footnote]) assert.ok(t.includes(s), s);
   });
-  it("shows no money: no dollar sign and no decimal amount beside a currency word", async () => {
-    const t = text(row(await page(), "mobile"));
-    assert.ok(!t.includes("$") && !/\b(usd|dollars?)\b/i.test(t));
+  it("marks billing preparation Coming soon", async () => {
+    const t = text(row(await page(), "hours"));
+    assert.ok(t.includes(HOURS_ROW.billing.label) && t.includes(HOURS_ROW.billing.chip));
+    assert.equal(HOURS_ROW.billing.chip, "Coming soon");
   });
-  it("hides the phone from screen readers", async () => assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(await page(), "mobile"))));
+  it("says approval is not pay or an invoice", async () => assert.match(text(row(await page(), "hours")), /not (a payment|create pay)|does not create pay/i));
 });
 
 describe("the drawings add no script", () => {

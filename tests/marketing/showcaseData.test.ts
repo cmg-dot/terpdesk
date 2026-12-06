@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as data from "@/components/marketing/showcaseData";
+import * as tourData from "@/components/marketing/showcaseTourData";
 import { TOUR } from "@/components/marketing/content";
 import { isTravelTimeEligible } from "@/lib/travelEligibility";
 
@@ -14,7 +15,7 @@ const strings = (value: unknown, out: string[] = []): string[] => {
   else if (value && typeof value === "object") Object.values(value).forEach((v) => strings(v, out));
   return out;
 };
-const ALL = [...strings({ ...data }), ...strings(TOUR)];
+const ALL = [...strings({ ...data }), ...strings({ ...tourData }), ...strings(TOUR)];
 const EM_DASH = String.fromCharCode(0x2014);
 
 describe("the words we never use", () => {
@@ -74,7 +75,8 @@ describe("every label a drawing shows is one the real app has", () => {
     for (const m of all(/"([^"\n\\]{2,120})"|'([^'\n\\]{2,120})'/g)) literals.add(norm(m[1] ?? m[2]));
     // A template literal counts piece by piece: the words between its ${...} holes.
     for (const m of all(/`([^`\n\\]{2,160})`/g)) for (const piece of m[1].split(/\$\{[^}]*\}/)) if (piece.trim().length >= 2) literals.add(norm(piece));
-    for (const m of all(/>\s*([^<>{}]*[A-Za-z][^<>{}]*?)\s*</g)) literals.add(norm(m[1]));
+    // JSX text sits between tags and expression braces: `>text<`, `>text{`, `}text<`, `}text{`.
+    for (const m of all(/[>}]\s*([^<>{}]*[A-Za-z][^<>{}]*?)\s*[<{]/g)) literals.add(norm(m[1]));
   }
   const exempt = new Set(data.EXEMPT_LABELS.map((e) => e.text));
   const offer = data.PHONE_HOME.offer;
@@ -85,9 +87,10 @@ describe("every label a drawing shows is one the real app has", () => {
     data.CALENDAR_DAY.title, data.CALENDAR_DAY.mode, data.CALENDAR_DAY.otherMode, ...data.CALENDAR_DAY.views, ...data.CALENDAR_DAY.cards.map((c) => c.status),
     data.PHONE_HOME.heading, data.PHONE_HOME.nextHeading, offer.tag, offer.footnote, ...offer.actions,
     data.MILEAGE.heading, data.MILEAGE.reported.label, data.MILEAGE.approved.label,
+    tourData.HOURS_ROW.heading, tourData.HOURS_ROW.note, tourData.HOURS_ROW.actions.approve, tourData.HOURS_ROW.actions.correction, tourData.HOURS_ROW.record.status, tourData.HOURS_ROW.record.signed,
   ];
   // Words the app joins with a value (a date, a count, a name): the words must sit inside one of its strings.
-  const fragments = ["not approved yet", "Offer received", "Respond by", "Organization:", "Interpreter"];
+  const fragments = ["not approved yet", "Offer received", "Respond by", "Organization:", "Interpreter", "Credentials:", tourData.HOURS_ROW.footnote, "Scheduled", "Actual"];
   it("has labels to check", () => assert.ok(exact.length >= 20 && literals.size > 2000, `${exact.length} ${literals.size}`));
   it("finds each whole label as one of the app's strings, or lists it as exempt with a reason", () => {
     assert.deepEqual(exact.filter((l) => !exempt.has(l) && !literals.has(norm(l))), []);
@@ -132,7 +135,7 @@ describe("the drawings agree with each other", () => {
 
 describe("the tour's privacy bullet", () => {
   it("uses the words of its source (jobs, expenses, CEUs and glossary), not a looser list", () => {
-    const bullets = TOUR[2].bullets.join(" ");
+    const bullets = TOUR[4].bullets.join(" ");
     assert.ok(bullets.includes("jobs, expenses, CEUs and glossary"));
     assert.ok(!/notes/i.test(bullets));
   });
@@ -154,12 +157,12 @@ describe("the ODHH rule card is true to the code", () => {
 });
 
 describe("the tour copy", () => {
-  it("has the three rows in order", () => assert.deepEqual(TOUR.map((t) => t.id), ["intake", "roster", "mobile"]));
+  it("has the five rows in order", () => assert.deepEqual(TOUR.map((t) => t.id), ["intake", "roster", "hours", "website", "standalone"]));
   it("says staff review the draft before it is offered, and that import is not AI", () => {
     const intake = strings(TOUR[0]).join(" ");
     assert.match(intake, /review/i);
     assert.match(intake, /offered/i);
     assert.match(intake, /not AI/i);
   });
-  it("calls personal invoices coming soon", () => assert.match(strings(TOUR[2]).join(" "), /coming soon/i));
+  it("calls personal invoices coming soon", () => assert.match(strings(TOUR[4]).join(" "), /coming soon/i));
 });

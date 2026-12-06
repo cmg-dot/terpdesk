@@ -4,18 +4,18 @@ import { TOUR, TOUR_HEADING } from "@/components/marketing/content";
 import type { TourRow } from "@/components/marketing/content";
 import { Reveal } from "@/components/marketing/Reveal";
 import { IntakeVisual } from "@/components/marketing/tour/IntakeVisual";
-import { MobileWorkVisual } from "@/components/marketing/tour/MobileWorkVisual";
+import { HoursReviewVisual } from "@/components/marketing/tour/HoursReviewVisual";
 import { RosterRulesVisual } from "@/components/marketing/tour/RosterRulesVisual";
 
 /** A picture is hidden from screen readers when it is only a drawing; the roster row holds a real screenshot and a real rule, so it is not. */
-const VISUALS: Record<TourRow["id"], { draw: () => ReactNode; decorative: boolean }> = {
+const VISUALS: Partial<Record<TourRow["id"], { draw: () => ReactNode; decorative: boolean }>> = {
   intake: { draw: () => <IntakeVisual />, decorative: true },
   roster: { draw: () => <RosterRulesVisual />, decorative: false },
-  mobile: { draw: () => <MobileWorkVisual />, decorative: true },
+  hours: { draw: () => <HoursReviewVisual />, decorative: true },
 };
 
 /**
- * Three workflows, each with its words (real text) beside a drawing of the screen (hidden from screen readers, with a caption). Rows
+ * Five workflows, each with its words (real text) beside a drawing of the screen (hidden from screen readers, with a caption). Rows
  * alternate sides from 768px up and stack, words first, below. Server markup; each row eases in once seen (Reveal), and is plain
  * visible text before that, with scripts off, and for crawlers.
  */
