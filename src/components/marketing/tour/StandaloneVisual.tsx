@@ -55,7 +55,7 @@ export function StandaloneVisual() {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className={CARD}>
           <p className="text-[15px] font-semibold text-[var(--ink)]">{s.prep.heading}</p>
-          <div className="mt-2 flex gap-1.5">{s.prep.tabs.map((t, i) => <span key={t} className={`rounded-full px-3 py-1 text-[12px] font-medium ${i === 1 ? "bg-[var(--forest)] text-white" : "border border-[var(--banner-edge)] text-[var(--ink)]"}`}>{t}</span>)}</div>
+          <div className="mt-2 flex flex-wrap gap-1.5">{s.prep.tabs.map((t, i) => <span key={t} className={`whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-medium ${i === 1 ? "bg-[var(--forest)] text-white" : "border border-[var(--banner-edge)] text-[var(--ink)]"}`}>{t}</span>)}</div>
           <p className="mt-3 text-[15px] font-semibold text-[var(--ink)]">{s.prep.term.term}</p>
           <p className="text-[14px] font-medium text-[var(--forest)]">{s.prep.term.rendering}</p>
           <p className="mt-1.5 flex flex-wrap gap-1.5"><span className="rounded-full bg-[var(--tint)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--tint-ink)]">{s.prep.term.pair}</span><span className="rounded-full border border-[var(--banner-edge)] bg-[var(--canvas)] px-2.5 py-0.5 text-[12px] text-[var(--sage)]">{s.prep.term.setting}</span></p>
