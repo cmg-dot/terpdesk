@@ -68,7 +68,17 @@ const payerSchema = z.object({
   mileageRate: z.string().default(""),
   terms: z.string().refine((v): v is PaymentTerms => (PAYMENT_TERMS as readonly string[]).includes(v), "Choose the payment terms from the list."),
 });
-export type PayerInput = z.input<typeof payerSchema>;
+/** The payer form's raw values: text, as the fields hold them (the select values arrive as text). */
+export interface PayerInput {
+  name: string;
+  address: string;
+  reference: string;
+  hourlyRate: string;
+  minimumMinutes: string | number;
+  roundingMinutes: string | number;
+  mileageRate: string;
+  terms: string;
+}
 
 function collect(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};

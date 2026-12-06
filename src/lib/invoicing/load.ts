@@ -1,8 +1,9 @@
 import { requireInterpreter } from "@/lib/auth/guards";
 import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { interpreterToday, isUuid } from "@/lib/invoicing/guard";
-import { listInvoices, readInvoice, readSettings } from "@/lib/invoicing/store";
-import type { InvoiceDetail, InvoiceSummary, SettingsView } from "@/lib/invoicing/types";
+import { eligibleJobs, listInvoices, listPayers, readInvoice, readSettings } from "@/lib/invoicing/store";
+import type { InvoiceDetail, InvoiceSummary, PayerView, SettingsView } from "@/lib/invoicing/types";
+import type { PersonalJobView } from "@/lib/personalJobs";
 import { logError } from "@/lib/logError";
 
 /**
@@ -49,5 +50,40 @@ export async function loadInvoiceDetail(id: string): Promise<DetailData> {
     return invoice ? { status: "ok", invoice, settings, today } : { status: "not_found" };
   } catch (err) {
     return { status: problemOf("loadInvoiceDetail", err) };
+  }
+}
+
+export type BuilderData =
+  | { status: "ok"; payers: PayerView[]; jobs: PersonalJobView[]; draft: { id: string; payerId: string; jobIds: string[] } | null }
+  | { status: Problem | "not_found" | "not_draft" };
+
+/** What the draft builder needs: the payers that can be billed, the jobs that can go on an invoice, and (editing) the draft itself. */
+export async function loadBuilder(draftId?: string): Promise<BuilderData> {
+  const me = await whoAmI();
+  if (!me) return { status: "not_linked" };
+  if (draftId !== undefined && !isUuid(draftId)) return { status: "not_found" };
+  try {
+    const draft = draftId ? await readInvoice(me.interpreterId, draftId) : null;
+    if (draftId && !draft) return { status: "not_found" };
+    if (draft && draft.status !== "draft") return { status: "not_draft" };
+    const [payers, jobs] = await Promise.all([listPayers(me.interpreterId, { includeArchived: false }), eligibleJobs(me.interpreterId, Date.now(), { includeDraftId: draftId })]);
+    return { status: "ok", payers, jobs, draft: draft ? { id: draft.id, payerId: draft.payerId, jobIds: draft.lines.flatMap((l) => (l.personalJobId ? [l.personalJobId] : [])) } : null };
+  } catch (err) {
+    return { status: problemOf("loadBuilder", err) };
+  }
+}
+
+export type PayersData = { status: "ok"; payers: PayerView[]; settings: SettingsView | null; invoiceCounts: Record<string, number> } | { status: Problem };
+
+export async function loadPayersPage(): Promise<PayersData> {
+  const me = await whoAmI();
+  if (!me) return { status: "not_linked" };
+  try {
+    const [payers, settings, invoices] = await Promise.all([listPayers(me.interpreterId, { includeArchived: false }), readSettings(me.interpreterId), listInvoices(me.interpreterId)]);
+    const invoiceCounts: Record<string, number> = {};
+    for (const i of invoices) invoiceCounts[i.payerId] = (invoiceCounts[i.payerId] ?? 0) + 1;
+    return { status: "ok", payers, settings, invoiceCounts };
+  } catch (err) {
+    return { status: problemOf("loadPayersPage", err) };
   }
 }

@@ -43,6 +43,7 @@ export interface LineView {
 
 export interface InvoiceSummary {
   id: string;
+  payerId: string;
   status: InvoiceStatus;
   number: number | null;
   /** The frozen name once sent, else the payer's current name. */

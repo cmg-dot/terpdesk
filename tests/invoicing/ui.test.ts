@@ -20,7 +20,7 @@ const within = async (view: ProView | null, child: React.ReactElement): Promise<
 };
 
 const summary = (n: number, status: InvoiceSummary["status"], totalCents: number, over: Partial<InvoiceSummary> = {}): InvoiceSummary => ({
-  id: `00000000-0000-4000-8000-0000000000${n}`, status, number: status === "draft" ? null : n, payerName: `Payer ${n}`, invoiceDate: status === "draft" ? null : "2026-12-11", dueDate: null, paidOn: null, totalCents, createdAt: "2026-12-11T00:00:00.000Z", ...over,
+  id: `00000000-0000-4000-8000-0000000000${n}`, payerId: "p1", status, number: status === "draft" ? null : n, payerName: `Payer ${n}`, invoiceDate: status === "draft" ? null : "2026-12-11", dueDate: null, paidOn: null, totalCents, createdAt: "2026-12-11T00:00:00.000Z", ...over,
 });
 const LIST = [summary(10, "draft", 1111), summary(11, "sent", 20000), summary(12, "sent", 5050), summary(13, "paid", 70000), summary(14, "void", 99999)];
 

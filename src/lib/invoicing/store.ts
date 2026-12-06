@@ -64,7 +64,7 @@ export async function listInvoices(interpreterId: string): Promise<InvoiceSummar
   ]);
   const names = new Map(payers.map((p) => [p.id, p.name]));
   return rows.map((r) => ({
-    id: r.id, status: r.status, number: r.number, payerName: r.payerName ?? names.get(r.payerId) ?? "Payer", invoiceDate: r.invoiceDate, dueDate: r.dueDate, paidOn: r.paidOn,
+    id: r.id, payerId: r.payerId, status: r.status, number: r.number, payerName: r.payerName ?? names.get(r.payerId) ?? "Payer", invoiceDate: r.invoiceDate, dueDate: r.dueDate, paidOn: r.paidOn,
     totalCents: r.totalCents, createdAt: iso(r.createdAt),
   }));
 }
