@@ -28,7 +28,10 @@ describe("what the server draws", () => {
   it("includes a shared open-times page", () => {
     assert.equal(serverHtml(`/open-times/${"a".repeat(43)}`), "<p>page content</p>");
   });
+  it("includes the public landing and legal pages (they use none of the workspace's data, and crawlers and visitors without JavaScript must see them)", () => {
+    for (const path of ["/", "/terms", "/privacy"]) assert.equal(serverHtml(path), "<p>page content</p>", path);
+  });
   it("is unchanged everywhere else", () => {
-    for (const path of ["/", "/jobs", "/interpreter-calendar", "/open-times", "/open-timesheet/x", "/timesheet/x"]) assert.equal(serverHtml(path), "", path);
+    for (const path of ["/jobs", "/interpreter-calendar", "/login", "/dashboard", "/open-times", "/open-timesheet/x", "/timesheet/x", "/termsx", "/privacy/x"]) assert.equal(serverHtml(path), "", path);
   });
 });

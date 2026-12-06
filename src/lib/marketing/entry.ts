@@ -40,3 +40,12 @@ export function demoHref(raw: string | undefined): string | null {
 
 /** A dialable link from a US phone number written any way ("253-394-3781"). */
 export const telHref = (phone: string): string => `tel:+1${phone.replace(/\D/g, "").slice(-10)}`;
+
+/**
+ * Pages that use nothing from the workspace's data and are drawn in the server HTML: the root provider (GlobalContext) draws nothing for
+ * any other page until the browser has loaded that data, which would leave these empty for crawlers and for visitors without JavaScript.
+ */
+export function isServerDrawnPage(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return pathname === "/" || pathname === "/terms" || pathname === "/privacy" || pathname.startsWith("/open-times/") && pathname.length > "/open-times/".length;
+}

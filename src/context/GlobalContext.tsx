@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { getMyRosterAgencyIds } from "@/app/actions/getMyAgencies";
 import { requestAgencyConnection } from "@/app/actions/agencyConnections";
 import { DEFAULT_AGENCY_ID, DEFAULT_AGENCY_NAME } from "@/lib/agency";
+import { isServerDrawnPage } from "@/lib/marketing/entry";
 
 export interface DevUser {
   id: string;
@@ -48,9 +49,10 @@ export function GlobalProvider({ children }: { children: ReactNode }) {
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [rosterAgencyIds, setRosterAgencyIds] = useState<string[]>([]);
-  // A shared open-times page is read signed out and uses nothing from this context. It is drawn on the server too, so that a missing
-  // link answers 404: with nothing drawn, "not found" would only be reached after the 200 had been sent.
-  const isSharedPage = usePathname()?.startsWith("/open-times/") ?? false;
+  // Public pages (the landing page, the legal pages, a shared open-times page) use nothing from this context and are read signed out. They
+  // are drawn on the server too: for a shared page, so that a missing link answers 404 (with nothing drawn, "not found" would only be
+  // reached after the 200 had been sent); for the others, so crawlers and visitors without JavaScript see them.
+  const drawnOnServer = isServerDrawnPage(usePathname());
   // The signed-in user comes from the NextAuth session (provided by the root layout).
   const { data: session } = useSession();
   const currentUser: DevUser = useMemo(() => {
@@ -106,7 +108,7 @@ export function GlobalProvider({ children }: { children: ReactNode }) {
     return result.success ? { success: true } : { error: result.error };
   };
 
-  if (!isLoaded && !isSharedPage) return null;
+  if (!isLoaded && !drawnOnServer) return null;
 
   return (
     <GlobalContext.Provider value={{
