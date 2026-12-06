@@ -27,7 +27,8 @@ describe(".terp-landing", () => {
 
 describe(".terp-landing under Dark Mode", () => {
   const landing = read("src", "app", "landing.css");
-  const sources = readdirSync(join(process.cwd(), "src", "components", "marketing")).filter((f) => f.endsWith(".tsx")).map((f) => read("src", "components", "marketing", f)).join(" ");
+  const tsxIn = (dir: string): string[] => readdirSync(join(process.cwd(), dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? tsxIn(join(dir, e.name)) : e.name.endsWith(".tsx") ? [join(dir, e.name)] : []));
+  const sources = tsxIn(join("src", "components", "marketing")).map((f) => read(...f.split(/[\\/]/))).join(" ");
   const usesClass = (c: string): boolean => sources.split(/[^A-Za-z0-9_/\[\]#:.-]+/).some((token) => token === c);
   it("sets color-scheme to light, because Dark Mode sets dark on the page", () => assert.ok(landing.includes("color-scheme: light;")));
   it("resets every class Dark Mode re-points that the page uses, with a selector that beats it", () => {

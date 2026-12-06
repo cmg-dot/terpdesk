@@ -1,0 +1,28 @@
+import type { ReactNode } from "react";
+
+export type DeviceKind = "browser" | "tablet" | "phone";
+
+const BODY: Record<DeviceKind, string> = {
+  browser: "rounded-2xl border border-[var(--banner-edge)]",
+  tablet: "rounded-[26px] border-[7px] border-[var(--canvas)]",
+  phone: "rounded-[34px] border-[7px] border-[var(--canvas)]",
+};
+
+/**
+ * The bezel around a drawn screen. A drawing only: hidden from screen readers, the page's caption says what it is. It fills the box its
+ * parent gives it, so the stage (showcaseGeometry.ts) alone decides where it sits. Server markup, no script.
+ */
+export function DeviceFrame({ kind, children, className = "" }: { kind: DeviceKind; children: ReactNode; className?: string }) {
+  return (
+    <div data-device={kind} aria-hidden="true" className={`relative flex h-full w-full flex-col overflow-hidden bg-white shadow-[0_36px_70px_-28px_rgba(0,0,0,0.6)] ${BODY[kind]} ${className}`}>
+      {kind === "browser" && (
+        <div className="flex shrink-0 items-center gap-1.5 border-b border-[var(--banner-edge)] bg-[#F3F2EE] px-3 py-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#D9D5CA]" /><span className="h-2.5 w-2.5 rounded-full bg-[#D9D5CA]" /><span className="h-2.5 w-2.5 rounded-full bg-[#D9D5CA]" />
+          <span className="ml-3 h-4 flex-1 rounded-full bg-white/80" />
+        </div>
+      )}
+      {kind === "phone" && <span className="absolute left-1/2 top-1.5 z-10 h-4 w-16 -translate-x-1/2 rounded-full bg-[var(--forest-deep)]" />}
+      <div className="min-h-0 flex-1">{children}</div>
+    </div>
+  );
+}
