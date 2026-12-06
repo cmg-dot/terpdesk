@@ -4,6 +4,15 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // The public landing page: sniffing off, a referrer that keeps the path private, and no use of the camera, microphone or location.
+        source: "/",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      {
         source: "/open-times/:token*",
         headers: [
           { key: "Referrer-Policy", value: "no-referrer" },
