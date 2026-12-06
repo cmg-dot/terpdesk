@@ -4,12 +4,14 @@ import type { ProView } from "@/lib/subscription/entitlement";
 
 export const PRO_LOCK_MESSAGE = "This needs Interpreter Pro, and your free trial has ended. You can still view and export your records. Upgrade to add or change them.";
 
-export type ProWhat = "personal jobs" | "expenses" | "glossary" | "renewals" | "calendar feed" | "open-times links";
+export type ProWhat = "personal jobs" | "expenses" | "glossary" | "renewals" | "calendar feed" | "open-times links" | "invoices";
 
 /** What a lapsed interpreter reads above each Pro screen. Their records are kept, viewable and exportable; only adding and changing stop. */
 export const LOCKED_NOTICE: Record<ProWhat, string> = {
   "personal jobs": "Your personal jobs are kept, and you can still view and export them. Upgrade to add or change them.",
   expenses: "Your expenses are kept, and you can still view and export them. Upgrade to add or change them.",
+  invoices:
+    "Your invoices are kept: you can still view them, download their PDFs and mark a sent invoice paid. Upgrade to create or send invoices, or to change your payers and business details.",
   glossary: "Your glossary is kept, and you can still view and export it. Upgrade to add, change or import terms.",
   renewals: "Your renewal cycles and CEU log are kept, and you can still view and export them. Upgrade to add or change them.",
   "calendar feed":

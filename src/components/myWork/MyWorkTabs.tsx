@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { ExpensesTab } from "@/components/myWork/expenses/ExpensesTab";
@@ -50,6 +51,9 @@ export function MyWorkTabs({ initialView, jobs }: MyWorkTabsProps) {
             {t.label}
           </button>
         ))}
+        <Link href="/my-work/invoices" className="inline-flex min-h-11 items-center rounded-full border border-gray-200 bg-white px-5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 motion-reduce:transition-none sm:min-h-10">
+          Invoices
+        </Link>
       </div>
 
       <div role="tabpanel" id="my-work-panel-jobs" aria-labelledby="my-work-view-jobs" hidden={view !== "jobs"}>

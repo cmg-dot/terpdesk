@@ -1,9 +1,9 @@
-import { formatInTimeZone } from "date-fns-tz";
 import type { PDFFont } from "pdf-lib";
 import { formatCents, formatRate } from "@/lib/billing/money";
+import { hoursText, lineDate, milesText, timeRange, usDate } from "@/lib/invoicing/format";
 import { formatInvoiceNumber } from "@/lib/invoicing/math";
 import { TERMS_LABELS } from "@/lib/invoicing/limits";
-import type { LineView, SentInvoiceDetail } from "@/lib/invoicing/types";
+import type { SentInvoiceDetail } from "@/lib/invoicing/types";
 import { cleanLine, fitBlock, fitOneLine } from "@/lib/verificationPdf/text";
 
 /**
@@ -34,16 +34,6 @@ export interface InvoiceLayout {
 export const drawnText = (page: readonly Op[]): string[] => page.flatMap((op) => (op.kind === "text" ? [op.text] : []));
 
 const COLUMNS = { date: 54, time: 120, setting: 242, hours: 372, rate: 436, miles: 486, amount: RIGHT } as const;
-const us = (day: string): string => `${day.slice(5, 7)}/${day.slice(8, 10)}/${day.slice(0, 4)}`;
-
-function timeRange(line: LineView): string {
-  const start = new Date(line.startsAt);
-  const end = new Date(line.endsAt);
-  const sameDay = formatInTimeZone(start, line.timeZone, "yyyy-MM-dd") === formatInTimeZone(end, line.timeZone, "yyyy-MM-dd");
-  const first = formatInTimeZone(start, line.timeZone, "h:mm a");
-  return sameDay ? `${first} - ${formatInTimeZone(end, line.timeZone, "h:mm a")}` : `${first} - ${formatInTimeZone(end, line.timeZone, "MM/dd h:mm a")}`;
-}
-
 class Page {
   readonly ops: Op[] = [];
   constructor(private readonly fonts: Fonts) {}
@@ -91,7 +81,7 @@ export function buildInvoiceLayout(invoice: SentInvoiceDetail, fonts: Fonts): In
   let fromEnd = block(first, frozen.from.address, MARGIN, 74, 260, 5, "from-address");
   fromEnd = block(first, frozen.from.contact, MARGIN, fromEnd, 260, 2, "from-contact");
   first.text("INVOICE", RIGHT, 54, 22, { bold: true, align: "right" });
-  [`Invoice no. ${number}`, `Invoice date: ${us(frozen.invoiceDate)}`, `Due date: ${us(frozen.dueDate)}`, `Terms: ${TERMS_LABELS[frozen.terms]}`].forEach((t, i) => first.text(t, RIGHT, 84 + i * 14, 10, { align: "right" }));
+  [`Invoice no. ${number}`, `Invoice date: ${usDate(frozen.invoiceDate)}`, `Due date: ${usDate(frozen.dueDate)}`, `Terms: ${TERMS_LABELS[frozen.terms]}`].forEach((t, i) => first.text(t, RIGHT, 84 + i * 14, 10, { align: "right" }));
   let top = Math.max(fromEnd, 84 + 4 * 14) + 18;
   first.text("Bill to", MARGIN, top, 9, { bold: true });
   first.text(frozen.payer.name, MARGIN, top + 13, 11, { bold: true, group: "payer-name" });
@@ -112,13 +102,13 @@ export function buildInvoiceLayout(invoice: SentInvoiceDetail, fonts: Fonts): In
   };
   for (const line of lines) {
     ensure(ROW);
-    page.text(us(formatInTimeZone(new Date(line.startsAt), line.timeZone, "yyyy-MM-dd")), COLUMNS.date, top, 9);
+    page.text(lineDate(line), COLUMNS.date, top, 9);
     page.text(timeRange(line), COLUMNS.time, top, 9);
     const setting = fitOneLine(fonts.regular, line.setting, 9, 90);
     page.text(setting.text, COLUMNS.setting, top, setting.size);
-    page.text((line.billedMinutes / 60).toFixed(2), COLUMNS.hours, top, 9, { align: "right" });
+    page.text(hoursText(line.billedMinutes), COLUMNS.hours, top, 9, { align: "right" });
     page.text(formatCents(frozen.rate.hourlyCents), COLUMNS.rate, top, 9, { align: "right" });
-    page.text(line.countedMilesTenths > 0 ? (line.countedMilesTenths / 10).toFixed(1) : "", COLUMNS.miles, top, 9, { align: "right" });
+    page.text(milesText(line.countedMilesTenths), COLUMNS.miles, top, 9, { align: "right" });
     page.text(formatCents(line.amountCents), COLUMNS.amount, top, 9, { align: "right" });
     top += ROW;
   }
