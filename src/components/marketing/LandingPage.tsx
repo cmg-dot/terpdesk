@@ -1,3 +1,4 @@
+import { AudienceSections } from "@/components/marketing/AudienceSections";
 import { Hero } from "@/components/marketing/Hero";
 import { MotionRoot } from "@/components/marketing/MotionRoot";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
@@ -19,6 +20,7 @@ export function LandingPage({ workspaceHref }: { workspaceHref: string | null })
         <SiteHeader workspaceHref={workspaceHref} demoHref={demo} />
         <main id="main" className="outline-none" tabIndex={-1}>
           <Hero demoHref={demo} contactHref={`mailto:${LEGAL_CONTACT.email}`} />
+          <AudienceSections />
         </main>
         <SiteFooter />
       </div>
