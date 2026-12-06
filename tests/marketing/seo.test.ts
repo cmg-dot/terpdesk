@@ -56,3 +56,7 @@ describe("headers on /", () => {
     assert.ok(rules.some((r) => r.source === "/open-times/:token*"));
   });
 });
+
+describe("the description", () => {
+  it("does not promise billing preparation while it is Coming soon", () => assert.ok(!/billing/i.test(String(seoFor(false).description))));
+});

@@ -69,3 +69,33 @@
   color: var(--ink);
   min-height: 100vh;
 }
+
+/*
+ * Dark Mode (themes.css) also recolours utility classes under :root[data-theme="dark"] and sets color-scheme: dark on the page. The landing
+ * page is always light, so a signed-in reviewer in Dark Mode (via /?preview=1) must not see dark cards or a near-white wordmark: these
+ * selectors are more specific than the Dark Mode ones and put back what the page uses. tests/marketing/palette.test.ts checks that every
+ * class Dark Mode re-points and the page uses has a reset here.
+ */
+.terp-landing {
+  color-scheme: light;
+}
+:root[data-theme] .terp-landing .bg-white {
+  background-color: #ffffff;
+}
+:root[data-theme] .terp-landing [class*="bg-[#F3F2EE]"] {
+  background-color: #f3f2ee;
+}
+:root[data-theme] .terp-landing .text-slate-600 {
+  color: #475569;
+}
+:root[data-theme] .terp-landing .brand-wordmark-light {
+  color: #0B3B32;
+}
+:root[data-theme] .terp-landing .brand-mark-bare {
+  border-radius: 0;
+  background-color: transparent;
+}
+:root[data-theme] .terp-landing .brand-mark-bare > svg {
+  width: 100%;
+  height: 100%;
+}

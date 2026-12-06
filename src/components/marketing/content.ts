@@ -21,7 +21,7 @@ export type Audience = "agencies" | "interpreters";
 export const HERO = {
   eyebrow: "For interpreting agencies and the interpreters they work with",
   headline: ["Your interpreting business.", "One place."],
-  agencies: "Requests, staffing, hours and billing preparation for your agency, with every interpreter and every job in view.",
+  agencies: "Requests, staffing and hours for your agency, with every interpreter and every job in view.",
   interpreters: "Your offers, calendar, mileage and your own records, with every agency you work for, side by side.",
 } as const;
 
@@ -40,7 +40,7 @@ export const AUDIENCES: Record<Audience, { label: string; promise: string; featu
       { id: "requests", title: "Requests in one place", body: "Requests arrive from a form or a forwarded email, and become drafts your staff review before anything is offered.", status: "live" },
       { id: "staffing", title: "Staffing and offers", body: "Offer a job to the interpreters you choose, see who answered, and book with conflicts checked against their calendars.", status: "live" },
       { id: "hours", title: "Hours review", body: "Interpreters submit their hours. Staff review, correct and approve them before anything is billed.", status: "live" },
-      { id: "billing", title: "Billing preparation", body: "Approved hours turn into billing lines under your rules, with mileage and travel time where they apply.", status: "live" },
+      { id: "billing", title: "Billing preparation", body: "Approved hours turn into billing lines under your rules, with mileage and travel time where they apply.", status: "soon" },
       { id: "roster", title: "Your interpreter roster", body: "Interpreters join with your agency code and you approve each one. Each agency sees only its own work with an interpreter.", status: "live" },
       { id: "calendar", title: "One calendar", body: "Every booked job and every interpreter's open time, in one view for your team.", status: "live" },
     ],
@@ -48,7 +48,7 @@ export const AUDIENCES: Record<Audience, { label: string; promise: string; featu
       { title: "A request arrives", body: "From your website form or a forwarded email. It lands as a draft." },
       { title: "Staff review and offer", body: "Check the details, then offer the job to the interpreters you pick." },
       { title: "Interpreters answer", body: "They accept or decline from the app or an email link. Double bookings are caught." },
-      { title: "Hours approved, billing prepared", body: "Review the submitted hours, approve them, and prepare billing from them." },
+      { title: "Hours reviewed and approved", body: "Review the submitted hours, correct them if needed, and approve them." },
     ],
   },
   interpreters: {
@@ -81,7 +81,7 @@ export interface Claim {
 export const CLAIMS: Claim[] = [
   { id: "separate-workspaces", text: "Agency and interpreter workspaces are separate. An agency sees only its own work with an interpreter.", source: "/agencies page copy" },
   { id: "auto-sign-out", text: "You are signed out automatically after 30 minutes without activity.", source: "security.md section 5" },
-  { id: "email-content", text: "Emails to interpreters carry the time, a general setting such as Medical or Legal, and the format. They never carry client or patient details.", source: "security.md section 4" },
+  { id: "email-content", text: "Emails to interpreters carry a short summary: the date and time, a general setting such as Medical or Legal, and the format. An offer email may name the organization. They never carry the location, a client's or patient's name, or notes.", source: "security.md section 4" },
   { id: "log-scrubbing", text: "Our server logs are scrubbed, so the contents of records are not written to them.", source: "security.md section 4" },
   { id: "email-import", text: "Email import uses programmed text-matching rules, not AI. Forwarded messages and attachments are removed from temporary AWS storage within 7 days.", source: "Privacy Policy" },
   { id: "hosting", text: "terpDESK runs on Amazon Web Services (database, email and file storage) and Vercel (hosting).", source: "Privacy Policy" },
@@ -103,7 +103,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "How does an agency get started?", a: "Contact us for agency onboarding. We will talk through how your agency works and set up your workspace with you." },
   { q: "Can an interpreter use terpDESK without an agency?", a: "Yes. Create an interpreter account and keep your calendar, mileage and records in one place. Connecting to an agency is optional and you can do it later." },
   { q: "Does terpDESK read my email?", a: "No. It reads only messages you choose to forward to its import address, using programmed text-matching rules, not AI. Forwarded messages are removed from temporary storage within 7 days." },
-  { q: "How is client information protected?", a: "Agency and interpreter workspaces are separate, you are signed out after 30 minutes of inactivity, emails to interpreters carry no client or patient details, and server logs are scrubbed. Agencies decide what they put in. Our Privacy Policy has the details." },
+  { q: "How is client information protected?", a: "Agency and interpreter workspaces are separate, you are signed out after 30 minutes of inactivity, emails to interpreters carry only a short summary with no client or patient names, and server logs are scrubbed. Agencies decide what they put in. Our Privacy Policy has the details." },
   { q: "What does it cost?", a: "Agency onboarding is by conversation, so contact us. Interpreters can create an account today." },
   { q: "Is there a demo?", a: "Yes. The live demo is a sandbox where every agency, client and interpreter is fictional." },
 ];

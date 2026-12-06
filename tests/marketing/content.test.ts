@@ -59,10 +59,10 @@ describe("features", () => {
       assert.ok(content.AUDIENCES[a].label && content.AUDIENCES[a].promise);
     }
   });
-  it("mark personal invoices as coming soon and everything else as live", () => {
+  it("mark billing preparation and personal invoices as coming soon and everything else as live", () => {
     const all = [...content.AUDIENCES.agencies.features, ...content.AUDIENCES.interpreters.features];
     const soon = all.filter((f) => f.status === "soon");
-    assert.deepEqual(soon.map((f) => f.id), ["personal-invoices"]);
+    assert.deepEqual(soon.map((f) => f.id), ["billing", "personal-invoices"]);
     for (const f of all) assert.ok(f.status === "live" || f.status === "soon", f.id);
     assert.equal(new Set(all.map((f) => f.id)).size, all.length, "feature ids are unique");
   });
@@ -76,5 +76,24 @@ describe("the rest", () => {
     assert.ok(content.HERO.agencies && content.HERO.interpreters);
     assert.deepEqual(content.DEMO_TRANSCRIPT, []);
     assert.equal(content.DEMO_COPY.soonTitle, "Demo Walkthrough Coming Soon: Narrated by Christy");
+  });
+});
+
+describe("review fixes", () => {
+  it("the email claim says an offer may name the organization, and keeps the real limits", () => {
+    const claim = content.CLAIMS.find((c) => c.id === "email-content");
+    assert.ok(claim);
+    assert.match(claim.text, /may name the organization/i);
+    assert.match(claim.text, /never carry/i);
+    assert.ok(!/never carry client or patient details/i.test(claim.text), "the old wording was contradicted by the offer email");
+    assert.equal(claim.source, "security.md section 4");
+    const faq = content.FAQ.find((f) => /protected/i.test(f.q));
+    assert.ok(faq && !/carry no client or patient details/i.test(faq.a));
+  });
+  it("billing preparation is Coming soon, and nothing else on the page promises it as available", () => {
+    const billing = content.AUDIENCES.agencies.features.find((f) => f.id === "billing");
+    assert.equal(billing?.status, "soon");
+    assert.ok(!/billing/i.test(content.HERO.agencies));
+    assert.ok(!content.AUDIENCES.agencies.steps.some((s) => /billing/i.test(`${s.title} ${s.body}`)));
   });
 });
