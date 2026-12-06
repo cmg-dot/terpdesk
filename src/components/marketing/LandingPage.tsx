@@ -1,7 +1,10 @@
 import { AudienceSections } from "@/components/marketing/AudienceSections";
+import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { DemoSection } from "@/components/marketing/DemoSection";
+import { FaqSection } from "@/components/marketing/FaqSection";
 import { Hero } from "@/components/marketing/Hero";
 import { MotionRoot } from "@/components/marketing/MotionRoot";
+import { SecuritySection } from "@/components/marketing/SecuritySection";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SkipLink } from "@/components/marketing/SkipLink";
@@ -23,6 +26,9 @@ export function LandingPage({ workspaceHref }: { workspaceHref: string | null })
           <Hero demoHref={demo} contactHref={`mailto:${LEGAL_CONTACT.email}`} />
           <AudienceSections />
           <DemoSection demoHref={demo} />
+          <SecuritySection />
+          <FaqSection />
+          <ClosingCta demoHref={demo} />
         </main>
         <SiteFooter />
       </div>
