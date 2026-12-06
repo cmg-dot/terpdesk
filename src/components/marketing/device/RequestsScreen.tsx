@@ -16,12 +16,12 @@ const gutterPct = (DESKTOP_SAFE.gutter.w / DEVICES.desktop.box.w) * 100;
 
 /**
  * The desktop device: the agency's "Requests & assignments". The icon-only rail (left) and the empty gutter (right) are the only parts
- * another device may cover (showcaseGeometry.ts); where the devices stack (below 1024px) both are dropped. Drawn in `em` (see DeviceFrame).
+ * another device may cover (showcaseGeometry.ts); where the devices stack (below 1280px) both are dropped. Drawn in `em` (see DeviceFrame).
  */
 export function RequestsScreen() {
   return (
     <div style={screenScale("browser") as CSSProperties} className={`flex h-full bg-[var(--canvas)] ${SCREEN_ROOT}`}>
-      <div data-rail="" style={{ width: `${railPct}%` }} className="hidden shrink-0 flex-col items-center gap-[1.3em] bg-[var(--forest)] pt-[1.3em] lg:flex">
+      <div data-rail="" style={{ width: `${railPct}%` }} className="hidden shrink-0 flex-col items-center gap-[1.3em] bg-[var(--forest)] pt-[1.3em] xl:flex">
         {AGENCY_NAV.slice(0, 4).map((item, i) => <item.icon key={item.href} className={`h-[1.4em] w-[1.4em] ${i === 1 ? "text-white" : "text-[var(--sidebar-muted)]"}`} />)}
       </div>
       <div className="min-w-0 flex-1 p-[1.1em]">
@@ -50,7 +50,7 @@ export function RequestsScreen() {
           ))}
         </ul>
       </div>
-      <div style={{ width: `${gutterPct}%` }} className="hidden shrink-0 lg:block" />
+      <div style={{ width: `${gutterPct}%` }} className="hidden shrink-0 xl:block" />
     </div>
   );
 }

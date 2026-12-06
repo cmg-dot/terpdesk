@@ -60,14 +60,23 @@ describe("the showcase", () => {
     const slot = (await draw()).match(/<[^>]*data-slot="tablet"[^>]*>/)?.[0] ?? "";
     assert.ok(/class="(?:[^"]* )?hidden( |")/.test(slot) && slot.includes("md:block"), slot);
   });
-  it("places the devices side by side only from 1024px and lets the desktop take the height of its drawing below that", async () => {
+  it("places the devices side by side only from 1280px and lets the desktop take the height of its drawing below that", async () => {
     const html = await draw();
     for (const k of ["desktop", "tablet", "phone"]) {
       const slot = html.match(new RegExp(`<[^>]*data-slot="${k}"[^>]*>`))?.[0] ?? "";
-      assert.ok(slot.includes("lg:absolute") && !slot.includes("md:absolute"), k);
+      assert.ok(slot.includes("xl:absolute") && !slot.includes("lg:absolute") && !slot.includes("md:absolute"), k);
     }
     const desktop = html.match(/<[^>]*data-slot="desktop"[^>]*>/)?.[0] ?? "";
     assert.ok(!desktop.includes(" h-[") && !desktop.includes('"h-['), "the desktop has no fixed height when stacked");
+  });
+  it("draws the phone at real size: as wide as its box up to 354px, and as tall as an iPhone", async () => {
+    const slot = (await draw()).match(/<[^>]*data-slot="phone"[^>]*>/)?.[0] ?? "";
+    assert.ok(slot.includes("max-w-[354px]") && slot.includes("aspect-[300/570]"), slot);
+  });
+  it("takes the stage proportions from the geometry, not a copy of its numbers", async () => {
+    const html = await draw();
+    assert.ok(html.includes("--aspect:1000 / 670") || html.includes("--aspect:1000/670"));
+    assert.ok(!html.includes("aspect-[1000/"));
   });
   it("puts the three badges in a row above the devices, each inside an aria-hidden element", async () => {
     const html = await draw();

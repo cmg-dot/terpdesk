@@ -100,8 +100,8 @@ describe("the drawings scale with their frame", () => {
       assert.ok(src.includes("SCREEN_ROOT") && src.includes("screenScale("), f);
     }
   });
-  it("makes each frame a size container from 1024px, where the stage scales the devices", () => {
-    assert.ok(readFileSync(join(dir, "DeviceFrame.tsx"), "utf8").includes("lg:[container-type:inline-size]"));
+  it("makes each frame a size container from 1280px, where the stage scales the devices", () => {
+    assert.ok(readFileSync(join(dir, "DeviceFrame.tsx"), "utf8").includes("xl:[container-type:inline-size]"));
   });
   it("draws every screen with a font-size variable that is a share of its frame's width", async () => {
     for (const n of ["RequestsScreen", "CalendarDayScreen"] as const) assert.match(await draw(n), /--fs:\d+(\.\d+)?cqw/, n);

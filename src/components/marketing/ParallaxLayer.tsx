@@ -28,8 +28,8 @@ export function ParallaxStage({ children, className, label }: { children: ReactN
 export function ParallaxLayer({ layer, children, className, style, slot }: { layer: Layer; children: ReactNode; className?: string; style?: CSSProperties; slot?: string }) {
   const progress = useContext(Progress);
   const reduce = Boolean(useReducedMotion());
-  // The layers only overlap (and so only drift) from 1024px, where the stage lays the devices out side by side.
-  const wide = useWide(1024);
+  // The layers only overlap (and so only drift) from 1280px, where the stage lays the devices out side by side.
+  const wide = useWide(1280);
   const [from, to] = parallaxRange(layer, reduce, wide);
   const none = useMotionValue(0);
   const y = useTransform(progress ?? none, [0, 1], [from, to]);
