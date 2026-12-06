@@ -88,9 +88,10 @@ describe("every label a drawing shows is one the real app has", () => {
     data.PHONE_HOME.heading, data.PHONE_HOME.nextHeading, offer.tag, offer.footnote, ...offer.actions,
     data.MILEAGE.heading, data.MILEAGE.reported.label, data.MILEAGE.approved.label,
     tourData.HOURS_ROW.heading, tourData.HOURS_ROW.note, tourData.HOURS_ROW.actions.approve, tourData.HOURS_ROW.actions.correction, tourData.HOURS_ROW.record.status, tourData.HOURS_ROW.record.signed,
+    tourData.WEBSITE_ROW.heading, tourData.WEBSITE_ROW.note, ...tourData.WEBSITE_ROW.card.chips, tourData.WEBSITE_ROW.card.status, tourData.WEBSITE_ROW.card.button, tourData.OPEN_TIMES.none, "All day",
   ];
   // Words the app joins with a value (a date, a count, a name): the words must sit inside one of its strings.
-  const fragments = ["not approved yet", "Offer received", "Respond by", "Organization:", "Interpreter", "Credentials:", tourData.HOURS_ROW.footnote, "Scheduled", "Actual"];
+  const fragments = ["not approved yet", "Offer received", "Respond by", "Organization:", "Interpreter", "Credentials:", "Open times ·", "This link expires", tourData.HOURS_ROW.footnote, "Scheduled", "Actual"];
   it("has labels to check", () => assert.ok(exact.length >= 20 && literals.size > 2000, `${exact.length} ${literals.size}`));
   it("finds each whole label as one of the app's strings, or lists it as exempt with a reason", () => {
     assert.deepEqual(exact.filter((l) => !exempt.has(l) && !literals.has(norm(l))), []);

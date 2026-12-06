@@ -5,7 +5,7 @@ import { join } from "node:path";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { INTAKE, ROSTER_RULE } from "@/components/marketing/showcaseData";
-import { HOURS_ROW, ROSTER_CALLOUT } from "@/components/marketing/showcaseTourData";
+import { HOURS_ROW, OPEN_TIMES, ROSTER_CALLOUT, WEBSITE_ROW } from "@/components/marketing/showcaseTourData";
 import { TOUR, TOUR_HEADING } from "@/components/marketing/content";
 
 (globalThis as { React?: typeof React }).React = React;
@@ -24,7 +24,7 @@ const row = (html: string, id: string): string => {
   const end = next > 0 ? next : html.indexOf("</section>", start);
   return html.slice(start, end);
 };
-const DRAWN = ["intake", "hours"];
+const DRAWN = ["intake", "hours", "website"];
 
 describe("the product tour", () => {
   it("comes after the hero and before the features", async () => {
@@ -131,5 +131,31 @@ describe("the drawings add no script", () => {
       const full = join(process.cwd(), "src", "components", "marketing", dir);
       for (const f of readdirSync(full)) assert.ok(!/"use client"|framer-motion|\buse[A-Z]\w*\(/.test(readFileSync(join(full, f), "utf8")), `${dir}/${f}`);
     }
+  });
+});
+
+describe("the website requests and open times row", () => {
+  it("draws the real Website requests list: heading, note, one guest request card with its chip, status and button", async () => {
+    const t = text(row(await page(), "website"));
+    const w = WEBSITE_ROW;
+    for (const s of [w.heading, w.note, w.card.organization, w.card.when, ...w.card.chips, w.card.status, w.card.button]) assert.ok(t.includes(s), s);
+  });
+  it("draws the real read-only open-times page: name, zone line, expiry, days with times and one with none", async () => {
+    const t = text(row(await page(), "website"));
+    const o = OPEN_TIMES;
+    for (const s of [o.name, o.zoneLine, o.expires, o.none, ...o.days.map((d) => d.label), ...o.days.flatMap((d) => d.ranges)]) assert.ok(t.includes(s), s);
+  });
+  it("says a request form sends a draft for staff review, and keeps open times apart from the board", () => {
+    const w = TOUR.find((x) => x.id === "website")!;
+    const copy = [w.body, ...w.bullets].join(" ");
+    assert.match(copy, /request form/i);
+    assert.match(copy, /draft/i);
+    assert.match(copy, /staff review/i);
+    const open = w.bullets.find((b) => /open times/i.test(b)) ?? "";
+    assert.ok(open && !/request|board|appears|feeds/i.test(open), open);
+    assert.match(open, /read-only/i);
+  });
+  it("is aria-hidden, drawn only", async () => {
+    assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(await page(), "website")));
   });
 });

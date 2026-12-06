@@ -29,3 +29,31 @@ export const HOURS_ROW = {
   footnote: "Approval confirms the service record only; it is not a payment.",
   billing: { label: "Billing preparation", chip: "Coming soon" },
 } as const;
+
+/** Row 4, left: the real Website requests list (WebsiteRequestCard.tsx, WebsiteStatusChip.tsx, the page's own sentence). Invented organization. */
+export const WEBSITE_ROW = {
+  heading: "Website requests",
+  note: "Guest requests awaiting agency review. No interpreter is confirmed until staff create and staff the appointment.",
+  card: {
+    month: "MAR",
+    day: "9",
+    organization: "Lakeside Family Clinic",
+    when: "Mon, Mar 9 · 2:00 PM - 3:30 PM PST",
+    chips: ["Team of two suggested"],
+    status: "Needs review",
+    button: "Review",
+  },
+} as const;
+
+/** Row 4, right: the real read-only open-times page an interpreter shares (OpenTimesView.tsx). Invented interpreter. */
+export const OPEN_TIMES = {
+  name: "Jules Okafor",
+  zoneLine: "Open times · America/Los_Angeles (PST)",
+  expires: "This link expires Mar 31, 2026.",
+  none: "No open times",
+  days: [
+    { label: "Mon, Mar 9", ranges: ["9:00 AM – 12:00 PM", "1:00 PM – 4:00 PM"] },
+    { label: "Tue, Mar 10", ranges: ["All day"] },
+    { label: "Wed, Mar 11", ranges: [] },
+  ],
+} as const;

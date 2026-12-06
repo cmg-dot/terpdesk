@@ -5,6 +5,7 @@ import type { TourRow } from "@/components/marketing/content";
 import { Reveal } from "@/components/marketing/Reveal";
 import { IntakeVisual } from "@/components/marketing/tour/IntakeVisual";
 import { HoursReviewVisual } from "@/components/marketing/tour/HoursReviewVisual";
+import { WebsiteOpenTimesVisual } from "@/components/marketing/tour/WebsiteOpenTimesVisual";
 import { RosterRulesVisual } from "@/components/marketing/tour/RosterRulesVisual";
 
 /** A picture is hidden from screen readers when it is only a drawing; the roster row holds a real screenshot and a real rule, so it is not. */
@@ -12,6 +13,7 @@ const VISUALS: Partial<Record<TourRow["id"], { draw: () => ReactNode; decorative
   intake: { draw: () => <IntakeVisual />, decorative: true },
   roster: { draw: () => <RosterRulesVisual />, decorative: false },
   hours: { draw: () => <HoursReviewVisual />, decorative: true },
+  website: { draw: () => <WebsiteOpenTimesVisual />, decorative: true },
 };
 
 /**
