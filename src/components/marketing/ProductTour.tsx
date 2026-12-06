@@ -35,8 +35,8 @@ export function ProductTour() {
             const visual = VISUALS[t.id];
             return (
               <Reveal key={t.id}>
-                <article data-tour={t.id} className="grid items-center gap-8 md:grid-cols-2 md:gap-14">
-                  <div className={i % 2 === 1 ? "md:order-2" : ""}>
+                <article data-tour={t.id} className="grid grid-cols-1 items-center gap-8 md:grid-cols-2 md:gap-14">
+                  <div className={`min-w-0 ${i % 2 === 1 ? "md:order-2" : ""}`}>
                     <h3 className="text-2xl font-bold tracking-tight text-[var(--ink)]">{t.title}</h3>
                     <p className="mt-3 text-[17px] leading-relaxed text-[var(--tint-ink)]">{t.body}</p>
                     <ul className="mt-5 space-y-2.5" role="list">
@@ -46,7 +46,7 @@ export function ProductTour() {
                     </ul>
                   </div>
                   {visual && (
-                    <figure className={i % 2 === 1 ? "md:order-1" : ""}>
+                    <figure className={`min-w-0 ${i % 2 === 1 ? "md:order-1" : ""}`}>
                       <div data-visual="" aria-hidden={visual.decorative ? "true" : undefined} className="rounded-3xl border border-[var(--banner-edge)] bg-[var(--tint)] p-4 sm:p-6">{visual.draw()}</div>
                       <figcaption className="mt-2.5 text-[12px] text-[var(--sage)]">{t.caption}</figcaption>
                     </figure>

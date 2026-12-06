@@ -188,3 +188,15 @@ describe("the standalone interpreter workspace row", () => {
     assert.ok(!existsSync(join(process.cwd(), "src", "components", "marketing", "tour", "MobileWorkVisual.tsx")));
   });
 });
+
+describe("the tour rows on a narrow phone", () => {
+  it("let a drawing shrink to the screen instead of widening the page: a one-column grid whose items have min-w-0", async () => {
+    const html = await page();
+    for (const t of TOUR) {
+      const r = row(html, t.id);
+      const open = html.slice(html.lastIndexOf("<article", html.indexOf(`data-tour="${t.id}"`)), html.indexOf(`data-tour="${t.id}"`) + 120);
+      assert.ok(open.includes("grid-cols-1"), `${t.id}: grid-cols-1`);
+      assert.ok((r.match(/min-w-0/g) ?? []).length >= 2, `${t.id}: items with min-w-0`);
+    }
+  });
+});
