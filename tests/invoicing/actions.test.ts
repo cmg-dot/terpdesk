@@ -248,3 +248,13 @@ describe("business details", () => {
     assert.ok(!("nextNumber" in row), "the counter is never set from the browser");
   });
 });
+
+describe("the payer cap", () => {
+  it("counts only payers that are not archived, so archiving one makes room", async () => {
+    await payers.savePayer(PAYER as never);
+    const where = state.wheres.find((w) => w.table === T.payers);
+    assert.ok(where);
+    const { renderWhere } = await import("../availability/harness");
+    assert.match((await renderWhere(where.condition)).sql, /"archived_at" is null/);
+  });
+});

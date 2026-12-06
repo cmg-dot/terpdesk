@@ -81,8 +81,11 @@ export function buildInvoiceLayout(invoice: SentInvoiceDetail, fonts: Fonts): In
   let fromEnd = block(first, frozen.from.address, MARGIN, 74, 260, 5, "from-address");
   fromEnd = block(first, frozen.from.contact, MARGIN, fromEnd, 260, 2, "from-contact");
   first.text("INVOICE", RIGHT, 54, 22, { bold: true, align: "right" });
+  const isVoid = invoice.status === "void";
   [`Invoice no. ${number}`, `Invoice date: ${usDate(frozen.invoiceDate)}`, `Due date: ${usDate(frozen.dueDate)}`, `Terms: ${TERMS_LABELS[frozen.terms]}`].forEach((t, i) => first.text(t, RIGHT, 84 + i * 14, 10, { align: "right" }));
-  let top = Math.max(fromEnd, 84 + 4 * 14) + 18;
+  // A voided invoice's jobs can be billed again, so its PDF says VOID where it cannot be missed (the frozen figures are unchanged).
+  if (isVoid) first.text("VOID", RIGHT, 84 + 4 * 14, 12, { bold: true, align: "right" });
+  let top = Math.max(fromEnd, 84 + (isVoid ? 5 : 4) * 14) + 18;
   first.text("Bill to", MARGIN, top, 9, { bold: true });
   first.text(frozen.payer.name, MARGIN, top + 13, 11, { bold: true, group: "payer-name" });
   top = block(first, frozen.payer.address, MARGIN, top + 27, 260, 5, "payer-address");
@@ -119,6 +122,7 @@ export function buildInvoiceLayout(invoice: SentInvoiceDetail, fonts: Fonts): In
   ensure(12 + (showMileage ? 2 : 1) * 15 + 24 + instructionLines * 12 + 12);
   page.rule(top - 3);
   top += 8;
+  if (isVoid) page.text("VOID", MARGIN + 200, top, 14, { bold: true });
   page.text("Services", COLUMNS.miles, top, 10, { align: "right" });
   page.text(formatCents(invoice.serviceCents), COLUMNS.amount, top, 10, { align: "right" });
   top += 15;

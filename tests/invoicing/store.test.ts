@@ -109,3 +109,29 @@ describe("invoicedJobLabels", () => {
     assert.deepEqual(state.ops, []);
   });
 });
+
+describe("a draft follows the payer's current terms (so Mark sent never surprises)", () => {
+  it("readInvoice reprices a draft's lines and totals from the payer as it is now", async () => {
+    state.rows[T.invoices] = [invoiceRow()]; // stored at $95 per hour: 15700
+    state.rows[T.lines] = [lineRow(1)];
+    state.rows[T.payers] = [payerRow({ hourlyCents: 12000 })];
+    const d = await store.readInvoice(ME, uuid(50));
+    assert.ok(d);
+    assert.deepEqual([d.lines[0].serviceCents, d.lines[0].mileageCents, d.lines[0].amountCents], [18000, 1450, 19450]);
+    assert.deepEqual([d.serviceCents, d.mileageCents, d.totalCents], [18000, 1450, 19450]);
+  });
+  it("leaves a sent invoice's lines and totals exactly as they were frozen", async () => {
+    state.rows[T.invoices] = [sentRow()];
+    state.rows[T.lines] = [lineRow(1)];
+    state.rows[T.payers] = [payerRow({ hourlyCents: 12000 })];
+    const d = await store.readInvoice(ME, uuid(50));
+    assert.deepEqual([d?.lines[0].amountCents, d?.totalCents], [15700, 15700]);
+  });
+  it("the list shows a draft's total from the payer as it is now, and a sent invoice's as frozen", async () => {
+    state.rows[T.invoices] = [invoiceRow({ id: uuid(51) }), sentRow({ id: uuid(52) })];
+    state.rows[T.lines] = [lineRow(1, { invoiceId: uuid(51) })];
+    state.rows[T.payers] = [payerRow({ hourlyCents: 12000 })];
+    const list = await store.listInvoices(ME);
+    assert.deepEqual(list.map((i) => i.totalCents), [19450, 15700]);
+  });
+});

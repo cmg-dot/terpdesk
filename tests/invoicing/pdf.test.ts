@@ -137,3 +137,18 @@ describe("renderInvoicePdf", () => {
     assert.ok(bytes.length > 500);
   });
 });
+
+describe("a void invoice's PDF cannot pass for a live bill", () => {
+  it("says VOID beside the number and above the totals, and a sent or paid one does not", async () => {
+    const f = await fonts();
+    const voided = all(buildInvoiceLayout(invoice(undefined, { status: "void" }), f));
+    assert.equal(voided.split("VOID").length - 1, 2, "twice: by the number and by the totals");
+    for (const status of ["sent", "paid"] as const) assert.ok(!all(buildInvoiceLayout(invoice(undefined, { status }), f)).includes("VOID"), status);
+  });
+  it("keeps every frozen figure the same", async () => {
+    const f = await fonts();
+    const a = all(buildInvoiceLayout(invoice(undefined, { status: "sent" }), f)).replace(/VOID\n?/g, "");
+    const b = all(buildInvoiceLayout(invoice(undefined, { status: "void" }), f)).replace(/VOID\n?/g, "");
+    assert.equal(a, b);
+  });
+});

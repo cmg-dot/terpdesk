@@ -3,7 +3,8 @@ import { db } from "@/db";
 import { interpreterInvoiceLines, interpreterInvoiceSettings, interpreterInvoices, interpreterPayers } from "@/db/invoicingSchema";
 import type { SelectInvoice, SelectInvoiceLine, SelectPayer } from "@/db/invoicingSchema";
 import { interpreterPersonalJobs } from "@/db/personalJobsSchema";
-import { formatInvoiceNumber } from "@/lib/invoicing/math";
+import { amountsFor, formatInvoiceNumber, totalsOf } from "@/lib/invoicing/math";
+import type { RateTerms } from "@/lib/invoicing/math";
 import { isInvoiceable } from "@/lib/invoicing/rules";
 import type { FrozenCopy, InvoiceDetail, InvoiceSummary, LineView, PayerView, SettingsView } from "@/lib/invoicing/types";
 import { MAX_INVOICES } from "@/lib/invoicing/limits";
@@ -18,6 +19,10 @@ import { MAX_PERSONAL_JOBS } from "@/lib/validation/personalJob";
  */
 
 const iso = (d: Date): string => d.toISOString();
+
+const termsOf = (p: { hourlyCents: number; minimumMinutes: number; roundingMinutes: number; mileageRateTenths: number }): RateTerms => ({
+  hourlyCents: p.hourlyCents, minimumMinutes: p.minimumMinutes, roundingMinutes: p.roundingMinutes, mileageRateTenths: p.mileageRateTenths,
+});
 
 export function payerView(row: SelectPayer): PayerView {
   return {
@@ -63,9 +68,17 @@ export async function listInvoices(interpreterId: string): Promise<InvoiceSummar
     listPayers(interpreterId, { includeArchived: true }),
   ]);
   const names = new Map(payers.map((p) => [p.id, p.name]));
+  // A draft is worth what its payer's terms say now (Mark sent will freeze exactly that); a sent invoice keeps the figure it was frozen at.
+  const draftIds = rows.filter((r) => r.status === "draft").map((r) => r.id);
+  const draftLines = draftIds.length === 0 ? [] : await db.select().from(interpreterInvoiceLines).where(inArray(interpreterInvoiceLines.invoiceId, draftIds));
+  const draftTotal = (invoiceId: string, payerId: string, stored: number): number => {
+    const payer = payers.find((p) => p.id === payerId);
+    const lines = draftLines.filter((l) => l.invoiceId === invoiceId);
+    return payer && lines.length > 0 ? totalsOf(lines.map((l) => amountsFor(l.workedMinutes, l.countedMilesTenths, termsOf(payer)))).totalCents : stored;
+  };
   return rows.map((r) => ({
     id: r.id, payerId: r.payerId, status: r.status, number: r.number, payerName: r.payerName ?? names.get(r.payerId) ?? "Payer", invoiceDate: r.invoiceDate, dueDate: r.dueDate, paidOn: r.paidOn,
-    totalCents: r.totalCents, createdAt: iso(r.createdAt),
+    totalCents: r.status === "draft" ? draftTotal(r.id, r.payerId, r.totalCents) : r.totalCents, createdAt: iso(r.createdAt),
   }));
 }
 
@@ -77,9 +90,13 @@ export async function readInvoice(interpreterId: string, id: string): Promise<In
     db.select().from(interpreterInvoiceLines).where(eq(interpreterInvoiceLines.invoiceId, row.id)).orderBy(asc(interpreterInvoiceLines.position)),
     db.select().from(interpreterPayers).where(and(eq(interpreterPayers.id, row.payerId), eq(interpreterPayers.interpreterId, interpreterId))).limit(1),
   ]);
+  const views = lines.map(lineView);
+  const live = row.status === "draft" && payer ? views.map((l) => ({ l, amounts: amountsFor(l.workedMinutes, l.countedMilesTenths, termsOf(payer)) })) : null;
+  const totals = live ? totalsOf(live.map((x) => x.amounts)) : null;
   return {
-    id: row.id, status: row.status, payerId: row.payerId, serviceCents: row.serviceCents, mileageCents: row.mileageCents, totalCents: row.totalCents, paidOn: row.paidOn,
-    frozen: frozenOf(row), payer: payer ? payerView(payer) : null, lines: lines.map(lineView),
+    id: row.id, status: row.status, payerId: row.payerId, paidOn: row.paidOn, frozen: frozenOf(row), payer: payer ? payerView(payer) : null,
+    serviceCents: totals?.serviceCents ?? row.serviceCents, mileageCents: totals?.mileageCents ?? row.mileageCents, totalCents: totals?.totalCents ?? row.totalCents,
+    lines: live ? live.map(({ l, amounts }) => ({ ...l, billedMinutes: amounts.billedMinutes, serviceCents: amounts.serviceCents, mileageCents: amounts.mileageCents, amountCents: amounts.amountCents })) : views,
   };
 }
 

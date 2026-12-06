@@ -37,7 +37,7 @@ export async function savePayer(input: PayerInput & { id?: string }): Promise<{ 
       if (!row) return { success: false, error: PAYER_NOT_FOUND };
       id = row.id;
     } else {
-      const [total] = await db.select({ total: count() }).from(interpreterPayers).where(eq(interpreterPayers.interpreterId, interpreterId));
+      const [total] = await db.select({ total: count() }).from(interpreterPayers).where(and(eq(interpreterPayers.interpreterId, interpreterId), isNull(interpreterPayers.archivedAt)));
       if (Number(total?.total ?? 0) >= MAX_PAYERS) return { success: false, error: TOO_MANY_PAYERS };
       const [row] = await db.insert(interpreterPayers).values({ interpreterId, ...parsed.data }).returning({ id: interpreterPayers.id });
       id = row.id;
