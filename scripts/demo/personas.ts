@@ -8,6 +8,8 @@ import type { JobSpec } from "./jobs";
  */
 
 export const SHOTS_EMAIL_DOMAIN = "riverbend-terps.example";
+/** The agency's name on the screens (NEXT_PUBLIC_AGENCY_NAME for the capture build), so the real workspace's name never appears. */
+export const SHOTS_AGENCY_NAME = "Evergreen Interpreting";
 export const SHOTS_ADMIN: { email: string; name: string } = { email: `admin@${SHOTS_EMAIL_DOMAIN}`, name: "Evergreen Admin" };
 /** The interpreter whose phone the mobile shots show (the demo's "login #1": the one with an offer waiting). */
 export const SHOTS_SIGN_IN_KEY: InterpreterKey = "christy";
@@ -51,6 +53,9 @@ export function adaptJobsForShots(specs: JobSpec[]): JobSpec[] {
   return specs.map((s) => ({
     ...s,
     srn: s.srn ? s.srn.replace(/^DEMO-/, "SRN-") : s.srn,
+    // The app scrubs every part of the client's name from the notes an interpreter sees on a pending offer, so a participant called "The Okoro family"
+    // would turn every "the" into "[removed]". Names without a leading article scrub cleanly.
+    participant: s.participant.replace(/^The /, ""),
     meeting: s.meeting ? { ...s.meeting, link: s.meeting.link.replace("evergreen-demo-advisory", "advisory-committee") } : s.meeting,
   }));
 }

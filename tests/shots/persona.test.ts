@@ -2,7 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { demoInterpreters, DEMO_CLIENTS } from "../../scripts/demo/fixtures";
 import type { InterpreterKey } from "../../scripts/demo/fixtures";
-import { SHOTS_ADMIN, SHOTS_EMAIL_DOMAIN, SHOTS_SIGN_IN_KEY, shotsClients, shotsInterpreters } from "../../scripts/demo/personas";
+import { adaptJobsForShots, SHOTS_ADMIN, SHOTS_EMAIL_DOMAIN, SHOTS_SIGN_IN_KEY, shotsClients, shotsInterpreters } from "../../scripts/demo/personas";
+import { demoJobs } from "../../scripts/demo/jobs";
 import { buildShotsExtras } from "../../scripts/demo/shotsExtras";
 import { REAL_EMAIL_FRAGMENTS, REAL_NAMES } from "@/lib/marketing/realNames";
 import { PUBLIC_INTAKE_CHANNEL } from "@/lib/publicIntake";
@@ -69,5 +70,15 @@ describe("the shots persona's extra content", () => {
   it("links each CEU entry to the cycle", () => {
     const cycleId = extras.cycles[0].id;
     for (const e of extras.ceuEntries) assert.equal(e.cycleId, cycleId);
+  });
+});
+
+describe("the demo jobs as the shots persona shows them", () => {
+  const jobs = adaptJobsForShots(demoJobs(new Date("2026-12-07T18:00:00Z")));
+  it("name nothing as a demo, and no note reads as scrubbed", () => {
+    const text = JSON.stringify(jobs);
+    assert.ok(!/\bdemo\b/i.test(text), "a job names the demo");
+    // The app scrubs each word of the participant's name from an offer's notes: an article in it would blank every "the".
+    for (const j of jobs) assert.ok(!/^the /i.test(j.participant), j.title);
   });
 });

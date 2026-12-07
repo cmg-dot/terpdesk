@@ -17,8 +17,9 @@ export interface ShotSpec {
   waitFor: string;
   /** Selectors clicked, in order, after the page loads (the calendar's Day view is state, not an address). */
   clicks?: string[];
-  /** A selector scrolled to the top of the screen before the picture is taken. */
+  /** A selector scrolled to the top of the screen before the picture is taken, and how many pixels back up from there (room for a sticky header). */
   scrollTo?: string;
+  scrollOffset?: number;
   /** The saved picture's width in pixels (its height follows the page's shape). */
   outWidth: number;
   alt: string;
@@ -29,15 +30,15 @@ const MOB = { role: "interpreter", device: "iphone", viewport: { width: 390, hei
 
 export const SHOTS: readonly ShotSpec[] = [
   { id: "desk-requests", route: "/requests", ...DESK, waitFor: "text=Requests & assignments", alt: "The terpDESK Requests and assignments board: requests grouped by status, each with its date, its interpreters and a clear staffing status." },
-  { id: "desk-calendar", route: "/calendar", ...DESK, waitFor: "text=Agency calendar", clicks: ['button:has-text("Day")'], alt: "The terpDESK agency calendar in Day view: the day's appointments as cards with the time, the organization and a status." },
+  { id: "desk-calendar", route: "/calendar", ...DESK, waitFor: "text=Agency calendar", clicks: ['role=button[name=/^day$/i]'], alt: "The terpDESK agency calendar in Day view: the day's appointments as cards with the time, the organization and a status." },
   { id: "desk-interpreters", route: "/interpreters", ...DESK, waitFor: "text=Showing", alt: "The terpDESK Interpreters page: an agency's roster with search and filters, and each interpreter's credentials, contact details and access on a card." },
   { id: "desk-hours", route: "/hours-review", ...DESK, waitFor: "text=Scheduled", alt: "The terpDESK Hours review page: submitted hours with the scheduled time beside the actual time, and the buttons to approve or ask for a correction." },
   { id: "desk-website", route: "/website-requests", ...DESK, waitFor: "text=Needs review", alt: "The terpDESK Website requests page: requests from an agency's website form waiting for staff review, each with its date, place and status." },
-  { id: "mob-home", route: "/interpreter-home", ...MOB, waitFor: "text=Your offers", scrollTo: "text=Your offers", alt: "An interpreter's Home screen on a phone: a new job offer with its date, place and the buttons to ask a question, decline, review or accept." },
+  { id: "mob-home", route: "/interpreter-home", ...MOB, waitFor: "text=Your offers", scrollTo: "text=Your offers", scrollOffset: 84, alt: "An interpreter's Home screen on a phone: a new job offer with its date, place and the buttons to ask a question, decline, review or accept." },
   { id: "mob-jobs", route: "/jobs", ...MOB, waitFor: "main", alt: "An interpreter's Jobs list on a phone: offers waiting for an answer and upcoming booked jobs with their dates and places." },
-  { id: "mob-calendar", route: "/interpreter-calendar", ...MOB, waitFor: "main", alt: "An interpreter's calendar on a phone: the month with booked jobs marked on their days." },
+  { id: "mob-calendar", route: "/interpreter-calendar", ...MOB, waitFor: "main", clicks: ['role=button[name=/^day$/i]'], alt: "An interpreter's calendar on a phone in Day view: the day's booked jobs as cards with their times and places." },
   { id: "mob-mileage", route: "/mileage", ...MOB, waitFor: "main", alt: "An interpreter's Mileage page on a phone: miles reported for reimbursement and the trips behind them." },
-  { id: "mob-work", route: "/my-work", ...MOB, waitFor: "main", alt: "An interpreter's My work page on a phone: personal jobs with their hours and miles, and totals for the last 30 days, 90 days and all time." },
+  { id: "mob-work", route: "/my-work", ...MOB, waitFor: "main", scrollTo: "text=Add a personal job", scrollOffset: 84, alt: "An interpreter's My work page on a phone: personal jobs with their hours and miles, and totals for the last 30 days, 90 days and all time." },
   { id: "mob-prep", route: "/prep", ...MOB, waitFor: "main", alt: "An interpreter's Prep page on a phone: a glossary of terms with how each is signed, for preparing before a job." },
 ];
 

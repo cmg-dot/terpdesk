@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import postgres from "postgres";
+import { SHOTS_AGENCY_NAME } from "./demo/personas";
 import { assertConnectedToSeedTarget, seedTargetFromEnv } from "./demo/guard";
 import { runCapture } from "./marketing/capture";
 import { serverEnvFor } from "./marketing/serverEnv";
@@ -46,7 +47,7 @@ async function main(): Promise<void> {
   const real = new URL(target.url);
   const proxy = await startTlsProxy({ listenPort: 0, targetPort: Number(real.port || 5432), keyPem: readFileSync(cert.keyPath), certPem: readFileSync(cert.certPath) });
   real.port = String(proxy.port);
-  const env = serverEnvFor({ shotsUrl: real.toString(), authSecret: randomBytes(24).toString("hex"), port: PORT, caCert: readFileSync(cert.certPath, "utf8"), base: process.env }) as NodeJS.ProcessEnv;
+  const env = serverEnvFor({ shotsUrl: real.toString(), authSecret: randomBytes(24).toString("hex"), port: PORT, agencyName: SHOTS_AGENCY_NAME, caCert: readFileSync(cert.certPath, "utf8"), base: process.env }) as NodeJS.ProcessEnv;
   const next = join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
 
   let server: ReturnType<typeof spawn> | null = null;

@@ -40,6 +40,21 @@ const textOf = (page: Page) => page.evaluate(() => {
   return { bodyText: document.body.innerText, title: document.title, attributes: [...attributes, ...values] };
 });
 
+/** Only the text that is on screen in the picture: text nodes whose box meets the viewport. */
+const visibleTextOf = (page: Page) => page.evaluate(() => {
+  const out: string[] = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const t = node.textContent?.trim();
+    if (!t) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const b = range.getBoundingClientRect();
+    if (b.width > 0 && b.height > 0 && b.bottom > 0 && b.top < window.innerHeight && b.right > 0 && b.left < window.innerWidth) out.push(t);
+  }
+  return out.join("\n");
+});
+
 async function webp(png: Buffer, width: number): Promise<{ bytes: Buffer; width: number; height: number }> {
   const resized = sharp(png).resize({ width });
   let quality = 84;
@@ -73,11 +88,19 @@ export async function runCapture(opts: CaptureOptions): Promise<void> {
         const landed = new URL(page.url()).pathname;
         if (landed !== spec.route.split("?")[0]) throw new Error(`landed on ${landed}, not ${spec.route}`);
         await page.locator(spec.waitFor).first().waitFor({ timeout: 20_000 });
-        for (const click of spec.clicks ?? []) await page.locator(click).first().click();
-        if (spec.scrollTo) await page.locator(spec.scrollTo).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+        // The page is server-drawn first; a click before it has hydrated does nothing.
+        await page.waitForTimeout(1500);
+        for (const click of spec.clicks ?? []) {
+          await page.locator(click).first().click();
+          await page.waitForTimeout(500);
+        }
+        if (spec.scrollTo) {
+          await page.locator(spec.scrollTo).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+          await page.evaluate((back) => window.scrollBy(0, -back), spec.scrollOffset ?? 0);
+        }
         await page.waitForTimeout(700);
         const text = gatherText(await textOf(page));
-        const violations = checkCapture(text, SHOTS_EMAIL_DOMAIN);
+        const violations = checkCapture(text, SHOTS_EMAIL_DOMAIN, await visibleTextOf(page));
         const png = await page.screenshot({ type: "png" });
         const out = await webp(png, spec.outWidth);
         sheet.push(`<figure><img src="data:image/webp;base64,${out.bytes.toString("base64")}" width="${spec.device === "macbook" ? 520 : 200}"><figcaption>${spec.id} ${spec.route} (${out.bytes.length} bytes)${violations.length ? `<br><b style="color:#b00">${violations.map((v) => `${v.rule}: ${v.match}`).join(", ")}</b>` : ""}</figcaption></figure>`);

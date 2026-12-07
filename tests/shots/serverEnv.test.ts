@@ -13,7 +13,7 @@ const BASE: Record<string, string | undefined> = {
   AWS_S3_BUCKET_NAME: "prod-bucket", AWS_ACCESS_KEY_ID: "AKIA", NEXT_PUBLIC_DEMO_MODE: "true", NEXT_PUBLIC_BILLING_ENABLED: "true",
   NEXT_PUBLIC_DEMO_URL: "https://demo.example", STRIPE_SECRET_KEY: "sk_live", NEXTAUTH_SECRET: "prod-secret",
 };
-const env = () => serverEnvFor({ shotsUrl: SHOTS, authSecret: "capture-secret", port: 3917, base: BASE });
+const env = () => serverEnvFor({ shotsUrl: SHOTS, authSecret: "capture-secret", port: 3917, agencyName: "Evergreen Interpreting", base: BASE });
 
 describe("serverEnvFor", () => {
   it("keeps only the whitelist", () => {
@@ -22,9 +22,10 @@ describe("serverEnvFor", () => {
     assert.equal(e.DATABASE_URL, SHOTS);
     assert.equal(e.NEXTAUTH_SECRET, "capture-secret");
   });
-  it("has no NEXT_PUBLIC_ key at all, and nothing from the production database", () => {
+  it("has no NEXT_PUBLIC_ key but the agency's display name, and nothing from the production database", () => {
     const e = env();
-    assert.deepEqual(Object.keys(e).filter((k) => k.startsWith("NEXT_PUBLIC_")), []);
+    assert.deepEqual(Object.keys(e).filter((k) => k.startsWith("NEXT_PUBLIC_")), ["NEXT_PUBLIC_AGENCY_NAME"]);
+    assert.equal(e.NEXT_PUBLIC_AGENCY_NAME, "Evergreen Interpreting");
     assert.ok(!JSON.stringify(e).includes("prodsecret") && !JSON.stringify(e).includes("prod-bucket"));
   });
   it("sets production mode, the port and the local address", () => {
@@ -35,12 +36,12 @@ describe("serverEnvFor", () => {
     assert.equal(e.PATH, "/bin");
   });
   it("passes the proxy certificate through DATABASE_CA_CERT when given one, and not otherwise", () => {
-    assert.equal(serverEnvFor({ shotsUrl: SHOTS, authSecret: "x", port: 1, base: BASE, caCert: "PEM" }).DATABASE_CA_CERT, "PEM");
+    assert.equal(serverEnvFor({ shotsUrl: SHOTS, authSecret: "x", port: 1, agencyName: "A", base: BASE, caCert: "PEM" }).DATABASE_CA_CERT, "PEM");
     assert.equal(env().DATABASE_CA_CERT, undefined);
   });
   it("refuses a remote shots URL, or one for another database", () => {
-    assert.throws(() => serverEnvFor({ shotsUrl: "postgresql://u:pw@db.example:5432/terpdesk_shots", authSecret: "x", port: 1, base: BASE }), /this machine|loopback/i);
-    assert.throws(() => serverEnvFor({ shotsUrl: "postgresql://u:pw@localhost:5432/terpdesk_demo", authSecret: "x", port: 1, base: BASE }), /terpdesk_shots/);
+    assert.throws(() => serverEnvFor({ shotsUrl: "postgresql://u:pw@db.example:5432/terpdesk_shots", authSecret: "x", port: 1, agencyName: "A", base: BASE }), /this machine|loopback/i);
+    assert.throws(() => serverEnvFor({ shotsUrl: "postgresql://u:pw@localhost:5432/terpdesk_demo", authSecret: "x", port: 1, agencyName: "A", base: BASE }), /terpdesk_shots/);
   });
 });
 

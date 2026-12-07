@@ -49,7 +49,15 @@ describe("the shots manifest", () => {
     assert.equal(MAX_SHOT_BYTES, 110_000);
   });
   it("opens the calendar in Day view by a click, because the view is not in the address", () => {
-    assert.ok(SHOTS.find((s) => s.id === "desk-calendar")!.clicks?.some((c) => /Day/.test(c)));
+    assert.ok(SHOTS.find((s) => s.id === "desk-calendar")!.clicks?.some((c) => /day/i.test(c)));
   });
-  it("scrolls the phone Home to the offers", () => assert.ok(SHOTS.find((s) => s.id === "mob-home")!.scrollTo));
+  it("scrolls the phone Home to the offers, leaving room for the sticky header", () => {
+    const home = SHOTS.find((s) => s.id === "mob-home")!;
+    assert.ok(home.scrollTo && (home.scrollOffset ?? 0) >= 60);
+  });
+  it("keeps the My work tabs (Invoices is still Coming soon) off the screen by scrolling past them", () => {
+    const work = SHOTS.find((s) => s.id === "mob-work")!;
+    assert.ok(work.scrollTo && (work.scrollOffset ?? 0) >= 60);
+  });
+  it("shows the phone calendar as a Day, because the month's columns do not fit 390 pixels", () => assert.ok(SHOTS.find((s) => s.id === "mob-calendar")!.clicks?.some((c) => /day/i.test(c))));
 });

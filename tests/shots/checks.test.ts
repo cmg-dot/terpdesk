@@ -32,6 +32,12 @@ describe("checkCapture", () => {
     assert.deepEqual(rules(`${CLEAN} Something went wrong`), ["error-page"]);
     assert.deepEqual(rules("Requests"), ["empty-page"]);
   });
+  it("catches text the app scrubbed, which reads as a broken sentence", () => assert.deepEqual(rules(`${CLEAN} Arrive to meet [removed] clinician`), ["scrubbed-text"]));
+  it("catches a feature that is not live, but only in what is visible on screen", () => {
+    assert.deepEqual(checkCapture(CLEAN, DOMAIN, "Jobs\nExpenses\nInvoices"), [{ rule: "not-live-feature", match: "Invoices" }]);
+    assert.deepEqual(checkCapture(`${CLEAN} Invoices`, DOMAIN, "Jobs\nExpenses"), [], "offscreen text is not judged");
+    assert.deepEqual(checkCapture(CLEAN, DOMAIN, "Approval does not create pay or an invoice"), []);
+  });
   it("reports the matching text", () => assert.equal(checkCapture(`${CLEAN} Rate $55`, DOMAIN)[0].match, "$"));
 });
 
