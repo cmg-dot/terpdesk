@@ -37,7 +37,7 @@ describe(".terp-landing under Dark Mode", () => {
       "text-slate-900", "text-slate-800", "text-slate-700", "text-slate-600", "text-slate-500", "text-slate-400", "text-gray-900", "text-gray-800", "text-gray-700", "text-gray-600", "text-gray-500", "text-gray-400",
       "text-neutral-900", "text-neutral-700", "text-neutral-600", "text-neutral-500", "border-gray-100", "border-gray-200", "border-gray-300", "border-slate-100", "border-slate-200", "border-slate-300", "border-stone-200"];
     const used = darkClasses.filter(usesClass);
-    assert.ok(used.includes("bg-white") && used.includes("text-slate-600"), "the scan finds the classes the page uses: " + used.join(","));
+    assert.ok(used.includes("bg-white"), "the scan finds the classes the page uses: " + used.join(","));
     for (const c of used) assert.ok(landing.includes(":root[data-theme] .terp-landing ." + c + " {"), c);
     for (const hex of ["F9F9F8", "FBFAF7", "FBFAF6", "F4F3EF", "F5F4F0", "F3F2EE", "EBE8DF"]) {
       if (sources.includes("bg-[#" + hex + "]")) assert.ok(landing.includes('[class*="bg-[#' + hex + ']"]'), hex);

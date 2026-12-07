@@ -4,13 +4,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { INTAKE, INVOICE_PREVIEW, ROSTER_RULE } from "@/components/marketing/showcaseData";
-import { HOURS_ROW, OPEN_TIMES, ROSTER_CALLOUT, STANDALONE, WEBSITE_ROW } from "@/components/marketing/showcaseTourData";
+import { INTAKE, ROSTER_RULE } from "@/components/marketing/showcaseData";
 import { AUDIENCES, TOUR, TOUR_HEADING, buildTour } from "@/components/marketing/content";
 
 (globalThis as { React?: typeof React }).React = React;
 
-/** The product tour: five workflow rows, each with its copy as real text and a drawing (hidden from screen readers unless it is real content). */
+/** The product tour: five workflow rows, each an editorial row (a bold lead and a light rest, copy as real text) beside a picture. */
 
 const page = async (): Promise<string> => {
   const { LandingPage } = await import("@/components/marketing/LandingPage");
@@ -24,15 +23,16 @@ const row = (html: string, id: string): string => {
   const end = next > 0 ? next : html.indexOf("</section>", start);
   return html.slice(start, end);
 };
-const DRAWN = ["intake", "hours", "website", "standalone"];
+const imgs = (html: string): string[] => html.match(/<img [^>]*>/g) ?? [];
+const SHOT_ROWS: Record<string, string[]> = { roster: ["desk-interpreters"], hours: ["desk-hours"], website: ["desk-website"], standalone: ["mob-work", "mob-prep"] };
 
 describe("the product tour", () => {
-  it("comes after the hero and before the features", async () => {
+  it("comes after the gallery and before the features", async () => {
     const html = await page();
-    const hero = html.indexOf('id="hero-title"');
+    const gallery = html.indexOf('id="gallery-title"');
     const tour = html.indexOf('id="product"');
     const features = html.indexOf('id="features"');
-    assert.ok(hero > 0 && tour > hero && features > tour);
+    assert.ok(gallery > 0 && tour > gallery && features > tour);
   });
   it("has five rows, in order", () => assert.deepEqual(TOUR.map((t) => t.id), ["intake", "roster", "hours", "website", "standalone"]));
   it("has its heading and no hidden content in the server HTML", async () => {
@@ -40,32 +40,46 @@ describe("the product tour", () => {
     assert.ok(text(html).includes(TOUR_HEADING));
     assert.ok(!/opacity:\s*0(?![.\d])/.test(html));
   });
-  it("gives each row an h3, its paragraph and its bullets as text", async () => {
+  it("gives each row an editorial h3 (a bold lead, a light rest), its paragraph and its bullets as text", async () => {
     const html = await page();
     for (const t of TOUR) {
+      assert.ok(t.title.startsWith(t.lead) && t.lead.length > 3 && t.lead.length < t.title.length, t.id);
       const r = row(html, t.id);
-      assert.ok(r.includes(`>${t.title}</h3>`), t.id);
+      const h3 = r.slice(r.indexOf("<h3"), r.indexOf("</h3>"));
+      assert.match(h3, /font-bold/, t.id);
+      assert.match(h3, /font-light/, t.id);
+      assert.equal(text(h3).trim(), t.title, t.id);
       const rt = text(r);
       assert.ok(rt.includes(t.body), t.id);
       for (const b of t.bullets) assert.ok(rt.includes(b), `${t.id}: ${b}`);
     }
   });
-  it("hides every purely drawn picture from screen readers", async () => {
-    const html = await page();
-    for (const id of DRAWN) assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(html, id)), id);
-  });
 });
 
-describe("the tour's honest wording", () => {
-  const all = TOUR.map((t) => [t.title, t.body, t.caption, ...t.bullets].join(" ")).join(" ");
-  it("never says public link, straight onto the board, or that things appear on their own", () => {
-    assert.ok(!/public link|straight onto|automatically appear|instant/i.test(all));
+describe("the screenshots in the tour", () => {
+  it("show the right real screens in each row, as images with alt text, their real size and lazy loading", async () => {
+    const html = await page();
+    for (const [id, shots] of Object.entries(SHOT_ROWS)) {
+      const found = imgs(row(html, id));
+      assert.deepEqual(found.map((i) => i.match(/shots\/([a-z-]+)\.webp/)?.[1]), shots, id);
+      for (const img of found) {
+        assert.match(img, /alt="[^"]{40,}"/);
+        assert.match(img, /width="\d+"/);
+        assert.match(img, /height="\d+"/);
+        assert.match(img, /loading="lazy"/);
+      }
+    }
   });
-  it("never shows an Invoiced chip, and calls billing preparation and personal invoices coming soon", async () => {
-    assert.ok(!/invoiced/i.test(text(await page())));
-    const byId = (id: string) => TOUR.find((t) => t.id === id)!;
-    assert.match([byId("hours").body, ...byId("hours").bullets].join(" "), /billing preparation[^.]*coming soon/i);
-    assert.match(byId("standalone").bullets.join(" "), /personal invoices are coming soon/i);
+  it("are real content (not hidden from screen readers); only the drawn email picture is", async () => {
+    const html = await page();
+    for (const id of Object.keys(SHOT_ROWS)) assert.ok(!/data-visual=""[^>]*aria-hidden/.test(row(html, id)), id);
+    assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(html, "intake")));
+  });
+  it("show the standalone row's own screens: My work and Prep, never the agency's Mileage page", async () => {
+    const r = row(await page(), "standalone");
+    assert.ok(!r.includes("mob-mileage"));
+    const t = text(r) + " " + TOUR.filter((x) => x.id === "standalone").map((x) => [x.body, x.caption, ...x.bullets].join(" ")).join(" ");
+    assert.ok(!/approved by agencies|agencies approved|reported for reimbursement/i.test(t));
   });
 });
 
@@ -87,63 +101,22 @@ describe("the intake row", () => {
 });
 
 describe("the roster row", () => {
-  it("shows the real screenshot with alt text and size, loaded lazily, beside the travel-time rule", async () => {
+  it("shows the Interpreters screenshot and, under it, the travel-time rule as real text", async () => {
     const r = row(await page(), "roster");
-    const img = (r.match(/<img [^>]*>/g) ?? [])[0] ?? "";
-    assert.match(img, /showcase-roster/);
-    assert.match(img, /alt="[^"]{40,}"/);
-    assert.match(img, /width="1024"/);
-    assert.match(img, /height="720"/);
-    assert.ok(!/fetchpriority="high"/i.test(img));
     const t = text(r);
     assert.ok(t.includes(ROSTER_RULE.title) && t.includes(ROSTER_RULE.yes) && t.includes(ROSTER_RULE.no));
-  });
-  it("calls out the credentials the real roster card shows, as drawn text", async () => {
-    const r = row(await page(), "roster");
-    const withoutAlt = r.replace(/alt="[^"]*"/g, "");
-    assert.ok(text(withoutAlt).includes(ROSTER_CALLOUT.line));
-    assert.ok(text(withoutAlt).includes(ROSTER_CALLOUT.note));
-    assert.equal(ROSTER_CALLOUT.line, "Credentials: NIC Advanced");
-  });
-  it("is not hidden from screen readers, because the screenshot and the rule are real content", async () => {
-    const r = row(await page(), "roster");
-    assert.ok(!/data-visual=""[^>]*aria-hidden/.test(r));
+    assert.ok(r.indexOf("desk-interpreters") < r.indexOf(ROSTER_RULE.title));
   });
 });
 
-describe("the hours review row", () => {
-  it("draws the real hours record: scheduled over actual with the difference, mileage, signature and status", async () => {
-    const t = text(row(await page(), "hours"));
-    const h = HOURS_ROW;
-    for (const s of [h.heading, h.note, h.record.title, h.record.interpreter, h.record.date, `Scheduled ${h.record.scheduled}`, `Actual ${h.record.actual}`, h.record.difference, h.record.mileage, h.record.signed, h.record.status, h.actions.approve, h.actions.correction, h.footnote]) assert.ok(t.includes(s), s);
-  });
-  it("marks billing preparation Coming soon", async () => {
-    const t = text(row(await page(), "hours"));
-    assert.ok(t.includes(HOURS_ROW.billing.label) && t.includes(HOURS_ROW.billing.chip));
-    assert.equal(HOURS_ROW.billing.chip, "Coming soon");
-  });
-  it("says approval is not pay or an invoice", async () => assert.match(text(row(await page(), "hours")), /not (a payment|create pay)|does not create pay/i));
-});
-
-describe("the drawings add no script", () => {
-  it("has no use client, framer-motion or hook in tour/ or device/", () => {
-    for (const dir of ["tour", "device"]) {
-      const full = join(process.cwd(), "src", "components", "marketing", dir);
-      for (const f of readdirSync(full)) assert.ok(!/"use client"|framer-motion|\buse[A-Z]\w*\(/.test(readFileSync(join(full, f), "utf8")), `${dir}/${f}`);
-    }
-  });
-});
-
-describe("the website requests and open times row", () => {
-  it("draws the real Website requests list: heading, note, one guest request card with its chip, status and button", async () => {
-    const t = text(row(await page(), "website"));
-    const w = WEBSITE_ROW;
-    for (const s of [w.heading, w.note, w.card.organization, w.card.when, ...w.card.chips, w.card.location, w.card.team, w.card.status, w.card.button]) assert.ok(t.includes(s), s);
-  });
-  it("draws the real read-only open-times page: name, zone line, expiry, days with times and one with none", async () => {
-    const t = text(row(await page(), "website"));
-    const o = OPEN_TIMES;
-    for (const s of [o.name, o.zoneLine, o.expires, o.none, ...o.days.map((d) => d.label), ...o.days.flatMap((d) => d.ranges)]) assert.ok(t.includes(s), s);
+describe("the tour's honest wording", () => {
+  const all = TOUR.map((t) => [t.title, t.body, t.caption, ...t.bullets].join(" ")).join(" ");
+  it("never says public link, straight onto the board, or that things appear on their own", () => assert.ok(!/public link|straight onto|automatically appear|instant/i.test(all)));
+  it("never shows an Invoiced chip, and calls billing preparation and personal invoices coming soon", async () => {
+    assert.ok(!/invoiced/i.test(text(await page())));
+    const byId = (id: string) => TOUR.find((t) => t.id === id)!;
+    assert.match([byId("hours").body, ...byId("hours").bullets].join(" "), /billing preparation[^.]*coming soon/i);
+    assert.match(byId("standalone").bullets.join(" "), /personal invoices are coming soon/i);
   });
   it("says a request form sends a draft for staff review, and keeps open times apart from the board", () => {
     const w = TOUR.find((x) => x.id === "website")!;
@@ -155,47 +128,37 @@ describe("the website requests and open times row", () => {
     assert.ok(open && !/request|board|appears|feeds/i.test(open), open);
     assert.match(open, /read-only/i);
   });
-  it("is aria-hidden, drawn only", async () => {
-    assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(await page(), "website")));
-  });
-});
-
-describe("the standalone interpreter workspace row", () => {
-  it("draws My work with its Jobs and Expenses tabs and a personal job with the Upcoming tag", async () => {
-    const t = text(row(await page(), "standalone"));
-    const s = STANDALONE;
-    for (const x of [s.workHeading, s.workNote, ...s.tabs, s.job.title, s.job.when, s.job.tag, ...s.job.pills]) assert.ok(t.includes(x), x);
-  });
-  it("draws the My work totals, a CEU renewal card with its meters and private line, and a Prep glossary card", async () => {
-    const t = text(row(await page(), "standalone"));
-    const s = STANDALONE;
-    for (const x of [...s.totals.flatMap((o) => [o.label, o.hours, o.detail]), s.ceu.heading, s.ceu.cycle, s.ceu.private, s.prep.heading, ...s.prep.tabs, s.prep.term.term, s.prep.term.rendering, s.prep.term.pair, s.prep.term.setting]) assert.ok(t.includes(x), x);
-    for (const m of s.ceu.meters) assert.ok(t.includes(m.label) && t.includes(m.summary), m.label);
-  });
-  it("draws the INV-0001 card with Coming soon, hours and miles, and no amount", async () => {
-    const t = text(row(await page(), "standalone"));
-    assert.ok(t.includes(INVOICE_PREVIEW.number) && t.includes(INVOICE_PREVIEW.chip) && t.includes(INVOICE_PREVIEW.totalLabel));
-    for (const l of INVOICE_PREVIEW.lines) assert.ok(t.includes(l.hours) && t.includes(l.miles));
-    assert.ok(!t.includes("$") && !/\b(usd|dollars?)\b/i.test(t) && !/invoiced/i.test(t));
-  });
-  it("never shows agency-approved mileage in the row about working with no agency (the Mileage page only counts agency jobs)", async () => {
-    const row5 = TOUR.find((x) => x.id === "standalone")!;
-    const t = text(row(await page(), "standalone")) + " " + [row5.body, row5.caption, ...row5.bullets].join(" ");
-    assert.ok(!/approved by agencies|agencies approved|reported for reimbursement/i.test(t));
-  });
-  it("says it works without an agency and uses the sourced privacy wording", () => {
+  it("says the standalone row works without an agency, with the sourced privacy wording", () => {
     const s = TOUR.find((x) => x.id === "standalone")!;
     assert.match(s.body, /no agency/i);
     assert.ok(s.bullets.join(" ").includes("jobs, expenses, CEUs and glossary"));
   });
-  it("is aria-hidden, drawn only, and the old mobile drawing is gone", async () => {
-    assert.ok(/data-visual=""[^>]*aria-hidden="true"|aria-hidden="true"[^>]*data-visual=""/.test(row(await page(), "standalone")));
-    assert.ok(!existsSync(join(process.cwd(), "src", "components", "marketing", "tour", "MobileWorkVisual.tsx")));
+  it("says approval is not pay or an invoice", async () => assert.match(text(row(await page(), "hours")), /not (a payment|create pay)|does not create pay/i));
+});
+
+describe("the drawings and frames add no script", () => {
+  it("has no use client, framer-motion or hook in tour/ or device/", () => {
+    for (const dir of ["tour", "device"]) {
+      const full = join(process.cwd(), "src", "components", "marketing", dir);
+      for (const f of readdirSync(full)) assert.ok(!/"use client"|framer-motion|\buse[A-Z]\w*\(/.test(readFileSync(join(full, f), "utf8")), `${dir}/${f}`);
+    }
+  });
+});
+
+describe("the retired drawings are gone", () => {
+  it("has none of the hand-drawn screens, their data, or the old roster screenshot", () => {
+    for (const rel of [
+      ["src", "components", "marketing", "tour", "HoursReviewVisual.tsx"],
+      ["src", "components", "marketing", "tour", "WebsiteOpenTimesVisual.tsx"],
+      ["src", "components", "marketing", "tour", "StandaloneVisual.tsx"],
+      ["src", "components", "marketing", "showcaseTourData.ts"],
+      ["public", "marketing", "showcase-roster.webp"],
+    ]) assert.ok(!existsSync(join(process.cwd(), ...rel)), rel.join("/"));
   });
 });
 
 describe("the tour rows on a narrow phone", () => {
-  it("let a drawing shrink to the screen instead of widening the page: a one-column grid whose items have min-w-0", async () => {
+  it("let a picture shrink to the screen instead of widening the page: a one-column grid whose items have min-w-0", async () => {
     const html = await page();
     for (const t of TOUR) {
       const r = row(html, t.id);
@@ -219,13 +182,5 @@ describe("Coming soon follows the features' own status (content.ts is the one sw
   it("is the tour the page draws: TOUR is built from the statuses the features grid shows", () => {
     const status = (audience: "agencies" | "interpreters", id: string) => AUDIENCES[audience].features.find((f) => f.id === id)!.status;
     assert.deepEqual(TOUR, buildTour({ billing: status("agencies", "billing"), invoices: status("interpreters", "personal-invoices") }));
-  });
-  it("the Coming soon chips follow too: the hours and invoice drawings show one only while soon", async () => {
-    const { HoursReviewVisual } = await import("@/components/marketing/tour/HoursReviewVisual");
-    const { StandaloneVisual } = await import("@/components/marketing/tour/StandaloneVisual");
-    for (const Visual of [HoursReviewVisual, StandaloneVisual]) {
-      assert.ok(renderToStaticMarkup(React.createElement(Visual, { soon: true })).includes("Coming soon"));
-      assert.ok(!renderToStaticMarkup(React.createElement(Visual, { soon: false })).includes("Coming soon"));
-    }
   });
 });

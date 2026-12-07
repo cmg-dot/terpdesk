@@ -7,7 +7,7 @@ import { ASSETS } from "@/components/marketing/assets";
 /** The page's images exist, fit their size caps, are the size the page says they are, and have real alt text. */
 
 const file = (src: string): string => join(process.cwd(), "public", src.replace(/^\//, ""));
-const CAP: Record<string, number> = { roster: 150_000, poster: 120_000, og: 300_000 };
+const CAP: Record<string, number> = { poster: 120_000, og: 300_000 };
 
 function pixelSize(path: string): { width: number; height: number } {
   const b = readFileSync(path);
@@ -32,7 +32,7 @@ describe("the landing page's images", () => {
   }
   it("the Open Graph image is 1200 by 630", () => assert.deepEqual([ASSETS.og.width, ASSETS.og.height], [1200, 630]));
   it("holds only our own images: nothing from a real person or customer", () => {
-    // The roster screenshot is read with the real names replaced; its alt text names no person, and no file is a photo.
+    // No alt text names a person, and no file is a photo.
     assert.ok(!/Elena|Daniel|Christy|Ralph/.test(JSON.stringify(ASSETS)));
   });
 });

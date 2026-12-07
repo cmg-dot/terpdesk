@@ -95,6 +95,8 @@ export const SECURITY = {
 export interface TourRow {
   id: "intake" | "roster" | "hours" | "website" | "standalone";
   title: string;
+  /** The first words of the title, set in bold; the rest of the title is set light. */
+  lead: string;
   body: string;
   bullets: string[];
   caption: string;
@@ -112,6 +114,7 @@ export function buildTour(s: { billing: FeatureStatus; invoices: FeatureStatus }
     {
       id: "intake",
       title: "From a forwarded email to a staffed job",
+      lead: "From a forwarded email",
       body: "Forward a request email and it becomes a draft. Your staff review it, then it is offered to the interpreters you choose.",
       bullets: ["Requests also arrive from your website form.", "Email import uses programmed text-matching rules, not AI.", "Nothing is offered until staff have reviewed the draft."],
       caption: "A request email, the draft it becomes, and the offer. Invented data.",
@@ -119,38 +122,42 @@ export function buildTour(s: { billing: FeatureStatus; invoices: FeatureStatus }
     {
       id: "roster",
       title: "Your roster, with the rules built in",
+      lead: "Your roster,",
       body: "Interpreters join with your agency code and you approve each one. Each agency sees only its own work with an interpreter.",
       bullets: ["Search and filter your roster, including by credentials.", "Each interpreter's credentials show on their card.", "ODHH travel-time rules are built in."],
-      caption: "The agency's Interpreters page (demo data, names changed) and the travel-time rule.",
+      caption: "The agency's Interpreters page, a real screen with invented people, and the travel-time rule.",
     },
     {
       id: "hours",
       title: "Hours reviewed before anything is billed",
+      lead: "Hours reviewed",
       body: "Interpreters submit their hours from the app or an emailed link. Staff see the scheduled time beside the actual time, then review it, ask for corrections if needed, and approve it.",
       bullets: [
         "A difference from the booking is shown on the row.",
         "Approval records the service. It does not create pay or an invoice.",
         s.billing === "soon" ? "Billing preparation from approved hours is coming soon." : "Billing preparation turns approved hours into billing lines.",
       ],
-      caption: "An hours record waiting for review. Invented data.",
+      caption: "The Hours review page: scheduled time beside actual time. A real screen with invented people.",
     },
     {
       id: "website",
       title: "Website requests arrive ready to review",
+      lead: "Website requests",
       body: "Your website's request form sends each request to terpDESK as a draft for staff review, so nothing is retyped.",
       bullets: ["Guest requests wait in a Website requests list for your staff.", "No interpreter is confirmed until staff create and staff the appointment.", "Interpreters can share their open times with a read-only link they control, and the link expires."],
-      caption: "The Website requests list and an interpreter's open-times page. Invented data.",
+      caption: "The Website requests page: guest requests waiting for staff review. A real screen with invented people.",
     },
     {
       id: "standalone",
       title: "Interpreters can work on their own too",
+      lead: "Interpreters",
       body: "No agency yet? An interpreter can use terpDESK on their own: log personal jobs with their hours and miles, track expenses, keep CEUs and a glossary, and connect an agency later.",
       bullets: [
         "Your own jobs, expenses, CEUs and glossary are private to you.",
         "Totals show your worked hours and counted miles for the last 30 days, 90 days and all time.",
         s.invoices === "soon" ? "Personal invoices are coming soon." : "Turn your own jobs into numbered invoices for the organizations you bill directly.",
       ],
-      caption: "My work, CEUs and Prep for an interpreter with no agency. Invented data.",
+      caption: "My work and Prep on a phone: personal jobs with hours and miles, and a glossary. Real screens with invented people.",
     },
   ];
 }

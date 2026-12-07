@@ -7,13 +7,7 @@ export interface Asset {
   alt: string;
 }
 
-export const ASSETS: Record<"roster" | "poster" | "og", Asset> = {
-  roster: {
-    src: "/marketing/showcase-roster.webp",
-    width: 1024,
-    height: 720,
-    alt: "The terpDESK Interpreters page: an agency's roster of 8 interpreters with search and filters, and each interpreter's credentials, contact details and access shown on a card.",
-  },
+export const ASSETS: Record<"poster" | "og", Asset> = {
   poster: {
     src: "/marketing/demo-poster.webp",
     width: 1280,
