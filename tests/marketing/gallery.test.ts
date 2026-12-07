@@ -1,0 +1,129 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { GALLERY } from "@/components/marketing/content";
+
+(globalThis as { React?: typeof React }).React = React;
+
+/** The gallery band: two opposing CSS-only tracks of real screenshots in MacBook and iPhone frames. */
+
+const read = (...p: string[]): string => readFileSync(join(process.cwd(), ...p), "utf8").replace(/\r\n/g, "\n");
+const band = async (): Promise<string> => {
+  const { GalleryBand } = await import("@/components/marketing/GalleryBand");
+  return renderToStaticMarkup(React.createElement(GalleryBand));
+};
+const page = async (): Promise<string> => {
+  const { LandingPage } = await import("@/components/marketing/LandingPage");
+  return renderToStaticMarkup(React.createElement(LandingPage, { workspaceHref: null }));
+};
+const text = (html: string): string => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const css = read("src", "app", "landing.css");
+const rows = (html: string): { dir: string; html: string }[] =>
+  Array.from(html.matchAll(/<div[^>]*class="marquee"[^>]*data-direction="(left|right)"[^>]*>([\s\S]*?)<\/ul><\/div><\/div>/g), (m) => ({ dir: m[1], html: m[0] }));
+const alts = (html: string): string[] => Array.from(html.matchAll(/<img [^>]*src="\/marketing\/shots\/([a-z-]+)\.webp"/g), (m) => m[1]);
+
+describe("the gallery's heading", () => {
+  it("is one h2 with a bold part and a light part, and says the pictures are real screens with invented people", async () => {
+    const html = await band();
+    assert.equal((html.match(/<h2[\s>]/g) ?? []).length, 1);
+    const h2 = html.slice(html.indexOf("<h2"), html.indexOf("</h2>"));
+    assert.match(h2, /font-bold[^>]*>[^<]*Every screen/);
+    assert.match(h2, /font-light[^>]*>[^<]*one workspace/);
+    assert.equal(text(h2), `${GALLERY.heading[0]} ${GALLERY.heading[1]}`);
+    assert.match(text(html), /invented people/i);
+  });
+  it("sits between the hero and the tour", async () => {
+    const html = await page();
+    const hero = html.indexOf('id="hero-title"');
+    const gallery = html.indexOf('id="gallery-title"');
+    const tour = html.indexOf('id="tour-title"');
+    assert.ok(hero > 0 && gallery > hero && tour > gallery);
+  });
+  it("uses none of the words the page never says", async () => assert.ok(!/\$|instant|guarantee|HIPAA compliant|SOC 2/i.test(text(await band()))));
+});
+
+describe("the tracks", () => {
+  it("hold the five MacBook shots on top (gliding left) and the six iPhone shots below (gliding right), in order", async () => {
+    const [top, bottom] = rows(await band());
+    assert.equal(top.dir, "left");
+    assert.equal(bottom.dir, "right");
+    const half = (list: string[]) => list.slice(0, list.length / 2);
+    assert.deepEqual(half(alts(top.html)), ["desk-requests", "desk-calendar", "desk-interpreters", "desk-hours", "desk-website"]);
+    assert.deepEqual(half(alts(bottom.html)), ["mob-home", "mob-jobs", "mob-calendar", "mob-mileage", "mob-work", "mob-prep"]);
+  });
+  it("each hold their set twice, and the second copy is hidden from screen readers and inert", async () => {
+    for (const row of rows(await band())) {
+      const sets = row.html.match(/<ul [^>]*>/g) ?? [];
+      assert.equal(sets.length, 2);
+      assert.ok(!sets[0].includes("aria-hidden") && !sets[0].includes("inert"));
+      assert.ok(sets[1].includes('aria-hidden="true"') && /inert/.test(sets[1]));
+      assert.equal(alts(row.html).length % 2, 0);
+    }
+  });
+  it("are keyboard-focusable regions with a name, so focus can pause them", async () => {
+    for (const row of rows(await band())) assert.match(row.html, /tabindex="0"[^>]*aria-label="|aria-label="[^"]+"[^>]*tabindex="0"/);
+  });
+  it("reserve their space: every picture has its width and height and loads lazily", async () => {
+    const html = await band();
+    for (const img of html.match(/<img [^>]*>/g) ?? []) {
+      assert.match(img, /width="\d+"/);
+      assert.match(img, /height="\d+"/);
+      assert.match(img, /loading="lazy"/);
+      assert.match(img, /alt="[^"]{40,}"/);
+    }
+  });
+  it("keep their gaps as padding inside each item, so the loop is exactly two equal halves", async () => {
+    assert.ok(!/\.marquee-track\s*\{[^}]*\bgap:/.test(css));
+    assert.ok(!/\.marquee-set\s*\{[^}]*\bgap:/.test(css));
+    assert.match(await band(), /marquee-item[^>]*>\s*<div class="[^"]*pr-/);
+  });
+});
+
+describe("the motion (CSS only)", () => {
+  it("glides left from 0 to -50%, and right from -50% to 0", () => {
+    assert.match(css, /@keyframes marquee-left\s*\{\s*from\s*\{\s*transform:\s*translateX\(0\);?\s*\}\s*to\s*\{\s*transform:\s*translateX\(-50%\);?\s*\}\s*\}/);
+    assert.match(css, /@keyframes marquee-right\s*\{\s*from\s*\{\s*transform:\s*translateX\(-50%\);?\s*\}\s*to\s*\{\s*transform:\s*translateX\(0\);?\s*\}\s*\}/);
+    assert.match(css, /\.marquee-track\s*\{[^}]*animation:\s*marquee-left[^}]*linear infinite/);
+    assert.match(css, /\.marquee\[data-direction="right"\]\s+\.marquee-track\s*\{[^}]*animation-name:\s*marquee-right/);
+  });
+  it("pauses on hover, on focus within, and when the gallery is marked paused", () => {
+    assert.match(css, /\.marquee:hover \.marquee-track/);
+    assert.match(css, /\.marquee:focus-within \.marquee-track/);
+    assert.match(css, /#gallery\[data-paused="true"\] \.marquee-track/);
+    assert.match(css, /animation-play-state:\s*paused/);
+  });
+  it("under reduced motion stops, shows one set, scrolls sideways with snap, and hides the pause button", () => {
+    const start = css.indexOf("@media (prefers-reduced-motion: reduce)", css.indexOf(".marquee-track"));
+    assert.ok(start > 0);
+    const block = css.slice(start, css.indexOf("\n}\n", start));
+    assert.match(block, /\.marquee-track\s*\{[^}]*animation:\s*none/);
+    assert.match(block, /\.marquee-set\[aria-hidden="true"\]\s*\{[^}]*display:\s*none/);
+    assert.match(block, /overflow-x:\s*auto/);
+    assert.match(block, /scroll-snap-type/);
+    assert.match(block, /\.marquee-controls\s*\{[^}]*display:\s*none/);
+  });
+  it("uses no script for the motion: no framer-motion or hook in the band", () => {
+    const src = read("src", "components", "marketing", "GalleryBand.tsx");
+    assert.ok(!/"use client"|framer-motion|\buse[A-Z]\w*\(/.test(src));
+  });
+});
+
+describe("the pause button", () => {
+  it("is the only client code of the band, and renders nothing before hydration", async () => {
+    const { MarqueeControls } = await import("@/components/marketing/MarqueeControls");
+    assert.equal(renderToStaticMarkup(React.createElement(MarqueeControls, { targetId: "gallery", pause: GALLERY.pause, play: GALLERY.play })), "");
+    assert.ok(!(await band()).includes("<button"), "no button in the server HTML");
+    assert.ok(read("src", "components", "marketing", "MarqueeControls.tsx").startsWith('"use client"'));
+  });
+  it("toggles data-paused on the gallery, flips its label, and is at least 44px high", () => {
+    const src = read("src", "components", "marketing", "MarqueeControls.tsx");
+    assert.match(src, /setAttribute\("data-paused"/);
+    assert.match(src, /paused \? play : pause/);
+    assert.match(src, /min-h-11/);
+    assert.equal(GALLERY.pause, "Pause motion");
+    assert.equal(GALLERY.play, "Play motion");
+  });
+});

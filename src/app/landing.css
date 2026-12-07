@@ -111,3 +111,67 @@
   --device-titanium: #3B413E;
   --device-glow: #26332E;
 }
+
+/*
+ * The gallery band (components/marketing/GalleryBand.tsx): two tracks of screenshots moving past each other, by CSS only. Each track holds its
+ * set twice and moves by exactly half its own width (the gaps are padding inside the items, so the halves are equal), then starts again.
+ * They stop under the pointer, when anything inside has keyboard focus, and when the pause button marks the gallery paused.
+ */
+.marquee {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+.marquee:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: -2px;
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-left var(--marquee-s, 70s) linear infinite;
+}
+.marquee[data-direction="right"] .marquee-track {
+  animation-name: marquee-right;
+}
+.marquee-set {
+  display: flex;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@keyframes marquee-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes marquee-right {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track,
+#gallery[data-paused="true"] .marquee-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+  .marquee-set[aria-hidden="true"] {
+    display: none;
+  }
+  .marquee {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .marquee-item {
+    scroll-snap-align: center;
+  }
+  .marquee-controls {
+    display: none;
+  }
+}

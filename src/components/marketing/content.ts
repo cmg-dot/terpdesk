@@ -193,3 +193,13 @@ export const CTA = {
   interpreter: "Interpreters: create your account",
   signIn: "Sign in",
 } as const;
+
+/** The gallery band between the hero and the tour: real screens (with invented people), two tracks, a pause control. Claims only. */
+export const GALLERY = {
+  heading: ["Every screen,", "one workspace."] as [string, string],
+  caption: "Real terpDESK screens with invented people: the agency's desktop above, the interpreter's phone below.",
+  pause: "Pause motion",
+  play: "Play motion",
+  desktopLabel: "Agency screens on a laptop",
+  phoneLabel: "Interpreter screens on a phone",
+} as const;

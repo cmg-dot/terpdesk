@@ -2,7 +2,7 @@ import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CLAIMS, FAQ, NAV, TOUR_HEADING } from "@/components/marketing/content";
+import { CLAIMS, FAQ, NAV, GALLERY, TOUR_HEADING } from "@/components/marketing/content";
 import { LEGAL_CONTACT } from "@/lib/legal/contact";
 
 (globalThis as { React?: typeof React }).React = React;
@@ -24,14 +24,15 @@ describe("structure", () => {
     const html = await page();
     assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1);
     const h2 = Array.from(html.matchAll(/<h2[^>]*>(.*?)<\/h2>/g), (m) => text(m[1]).trim());
-    assert.equal(h2.length, 7, h2.join(" | "));
-    assert.equal(h2[0], TOUR_HEADING);
-    assert.ok(h2[1].startsWith("One place for the whole job"));
-    assert.equal(h2[2], "How it works");
-    assert.equal(h2[3], "A walkthrough of terpDESK");
-    assert.equal(h2[4], "Built to keep client information where it belongs");
-    assert.equal(h2[5], "Questions");
-    assert.equal(h2[6], "Ready when you are");
+    assert.equal(h2.length, 8, h2.join(" | "));
+    assert.equal(h2[0], `${GALLERY.heading[0]} ${GALLERY.heading[1]}`);
+    assert.equal(h2[1], TOUR_HEADING);
+    assert.ok(h2[2].startsWith("One place for the whole job"));
+    assert.equal(h2[3], "How it works");
+    assert.equal(h2[4], "A walkthrough of terpDESK");
+    assert.equal(h2[5], "Built to keep client information where it belongs");
+    assert.equal(h2[6], "Questions");
+    assert.equal(h2[7], "Ready when you are");
   });
   it("every navigation anchor points at a section that exists", async () => {
     const html = await page();

@@ -2,6 +2,7 @@ import { AudienceSections } from "@/components/marketing/AudienceSections";
 import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { DemoSection } from "@/components/marketing/DemoSection";
 import { FaqSection } from "@/components/marketing/FaqSection";
+import { GalleryBand } from "@/components/marketing/GalleryBand";
 import { Hero } from "@/components/marketing/Hero";
 import { MotionRoot } from "@/components/marketing/MotionRoot";
 import { ProductTour } from "@/components/marketing/ProductTour";
@@ -25,6 +26,7 @@ export function LandingPage({ workspaceHref }: { workspaceHref: string | null })
         <SiteHeader workspaceHref={workspaceHref} demoHref={demo} />
         <main id="main" className="outline-none" tabIndex={-1}>
           <Hero demoHref={demo} contactHref={`mailto:${LEGAL_CONTACT.email}`} />
+          <GalleryBand />
           <ProductTour />
           <AudienceSections />
           <DemoSection demoHref={demo} />
