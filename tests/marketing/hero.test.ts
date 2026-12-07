@@ -45,33 +45,33 @@ describe("the calls to action", () => {
 });
 
 describe("the showcase", () => {
-  it("is a drawn stage with no image in the hero", async () => {
+  it("is a stage with two real screenshots: a MacBook and an iPhone, once each, and no drawn screen", async () => {
     const html = await draw();
-    assert.ok(!/<img /.test(html));
     assert.ok(html.includes("var(--forest-deep)") && !html.includes("#163024"));
+    for (const k of ["macbook", "iphone"]) assert.equal((html.match(new RegExp(`data-device="${k}"`, "g")) ?? []).length, 1, k);
+    assert.equal((html.match(/<img /g) ?? []).length, 2);
+    assert.ok(!/data-device="(browser|tablet|phone)"/.test(html));
   });
-  it("has each of the three devices once in the server HTML", async () => {
+  it("loads both pictures first, with their real size and alt text", async () => {
+    const imgs = (await draw()).match(/<img [^>]*>/g) ?? [];
+    assert.equal(imgs.length, 2);
+    for (const img of imgs) {
+      assert.match(img, /fetchpriority="high"/i);
+      assert.ok(!/loading="lazy"/.test(img));
+      assert.match(img, /width="\d+"/);
+      assert.match(img, /height="\d+"/);
+      assert.match(img, /alt="[^"]{40,}"/);
+    }
+    assert.match(imgs[0], /desk-requests\.webp/);
+    assert.match(imgs[1], /mob-home\.webp/);
+  });
+  it("places the devices side by side only from 1280px, and stacks them below", async () => {
     const html = await draw();
-    const at = (k: string) => html.indexOf(`data-device="${k}"`);
-    assert.ok(at("tablet") > 0 && at("browser") > 0 && at("phone") > 0);
-    for (const k of ["tablet", "browser", "phone"]) assert.equal((html.match(new RegExp(`data-device="${k}"`, "g")) ?? []).length, 1, k);
-  });
-  it("hides the tablet below 768px", async () => {
-    const slot = (await draw()).match(/<[^>]*data-slot="tablet"[^>]*>/)?.[0] ?? "";
-    assert.ok(/class="(?:[^"]* )?hidden( |")/.test(slot) && slot.includes("md:block"), slot);
-  });
-  it("places the devices side by side only from 1280px and lets the desktop take the height of its drawing below that", async () => {
-    const html = await draw();
-    for (const k of ["desktop", "tablet", "phone"]) {
+    for (const k of ["macbook", "phone"]) {
       const slot = html.match(new RegExp(`<[^>]*data-slot="${k}"[^>]*>`))?.[0] ?? "";
       assert.ok(slot.includes("xl:absolute") && !slot.includes("lg:absolute") && !slot.includes("md:absolute"), k);
     }
-    const desktop = html.match(/<[^>]*data-slot="desktop"[^>]*>/)?.[0] ?? "";
-    assert.ok(!desktop.includes(" h-[") && !desktop.includes('"h-['), "the desktop has no fixed height when stacked");
-  });
-  it("draws the phone at real size: as wide as its box up to 354px, and as tall as an iPhone", async () => {
-    const slot = (await draw()).match(/<[^>]*data-slot="phone"[^>]*>/)?.[0] ?? "";
-    assert.ok(slot.includes("max-w-[354px]") && slot.includes("aspect-[300/570]"), slot);
+    assert.ok(!/data-slot="tablet"/.test(html), "no tablet");
   });
   it("takes the stage proportions from the geometry, not a copy of its numbers", async () => {
     const html = await draw();
@@ -89,12 +89,8 @@ describe("the showcase", () => {
       assert.ok(start >= 0 && !html.slice(start, at).includes("</span>"), b.text);
     }
   });
-  it("says it is an illustration with invented data", async () => assert.ok(text(await draw()).includes("Illustration with invented data.")));
-  it("uses invented data only, with every device hidden from screen readers", async () => {
-    const html = await draw();
-    assert.ok(!/ASL Professionals|Harborview|Cascadia|Sound Transit|Christy|Ralph/.test(html));
-    for (const d of html.match(/<[^>]*data-device[^>]*>/g) ?? []) assert.match(d, /aria-hidden="true"/);
-  });
+  it("says the pictures are real screens with invented people", async () => assert.ok(text(await draw()).includes("Real screens with invented people.")));
+  it("shows invented people only", async () => assert.ok(!/ASL Professionals|Harborview|Cascadia|Sound Transit|Christy|Ralph/.test(await draw())));
 });
 
 describe("the words we never use", () => {
