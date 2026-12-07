@@ -35,13 +35,14 @@ const SPECS = (clientNames: string[]): WebsiteSpec[] => [
   { org: clientNames[2] ?? "Pinecrest Behavioral Health", person: "Owen Marsh", setting: "Medical", purpose: "Group session, Deaf and hearing participants", format: "In person", days: 9, from: "10:00", to: "12:00", team: "Team of two", venue: clientNames[2], address: "880 Cedar Ridge Blvd, Bellevue, WA 98004" },
 ];
 
-export function buildShotsExtras(p: { now: Date; interpreterId: string; clientNames: string[] }): ShotsExtras {
+/** `now` anchors the appointments (see shotsNow); `realNow` (default `now`) is the real clock, which the website requests were received before. */
+export function buildShotsExtras(p: { now: Date; realNow?: Date; interpreterId: string; clientNames: string[] }): ShotsExtras {
   const { now, interpreterId } = p;
 
   const websiteRequests = SPECS(p.clientNames).map((s, i): InsertRequest => {
     const start = at(now, s.days, s.from);
     const end = at(now, s.days, s.to);
-    const received = plusMinutes(now, -(3 + i * 7) * 60);
+    const received = plusMinutes(p.realNow ?? now, -(3 + i * 7) * 60);
     const virtual = s.format === "Virtual";
     const raw: RequestData = {
       brief: { hearingIdentity: "deaf" },

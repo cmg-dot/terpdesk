@@ -35,7 +35,7 @@ export function IphoneBezel({ children, className = "" }: { children: ReactNode;
       <div data-phone-part="rail" className={`rounded-[15cqw] bg-[linear-gradient(145deg,var(--device-titanium),var(--device-bezel))] p-[0.9cqw] ${SHADOW}`}>
         <div data-phone-part="bezel" className="relative rounded-[14cqw] bg-[var(--device-bezel)] p-[2.8cqw]">
           <div data-phone-part="screen" className="relative aspect-[390/890] overflow-hidden rounded-[11.5cqw] bg-[var(--canvas)]">
-            <div data-phone-part="status-bar" className="relative flex h-[9.8cqw] items-center justify-between px-[8cqw] text-[3.6cqw] font-semibold text-[var(--ink)]">
+            <div data-phone-part="status-bar" aria-hidden="true" className="relative flex h-[9.8cqw] items-center justify-between px-[8cqw] text-[3.6cqw] font-semibold text-[var(--ink)]">
               <span>9:41</span>
               <span data-phone-part="island" className="absolute left-1/2 top-[2.2cqw] h-[6.6cqw] w-[28cqw] -translate-x-1/2 rounded-full bg-[var(--device-bezel)]" />
               <span className="flex items-center gap-[1.2cqw]"><Signal className="h-[3.6cqw] w-[3.6cqw]" aria-hidden="true" /><Wifi className="h-[3.6cqw] w-[3.6cqw]" aria-hidden="true" /><BatteryFull className="h-[4.2cqw] w-[4.2cqw]" aria-hidden="true" /></span>

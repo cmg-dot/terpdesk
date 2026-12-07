@@ -2,10 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { demoInterpreters, DEMO_CLIENTS } from "../../scripts/demo/fixtures";
 import type { InterpreterKey } from "../../scripts/demo/fixtures";
-import { adaptJobsForShots, SHOTS_ADMIN, SHOTS_EMAIL_DOMAIN, SHOTS_SIGN_IN_KEY, shotsClients, shotsInterpreters } from "../../scripts/demo/personas";
+import { adaptJobsForShots, shotsNow, SHOTS_ADMIN, SHOTS_EMAIL_DOMAIN, SHOTS_SIGN_IN_KEY, shotsClients, shotsInterpreters } from "../../scripts/demo/personas";
 import { demoJobs } from "../../scripts/demo/jobs";
 import { buildShotsExtras } from "../../scripts/demo/shotsExtras";
 import { REAL_EMAIL_FRAGMENTS, REAL_NAMES } from "@/lib/marketing/realNames";
+import { formatInTimeZone } from "date-fns-tz";
 import { PUBLIC_INTAKE_CHANNEL } from "@/lib/publicIntake";
 
 /** The shots persona: only invented people, one invented email domain, and enough content on every page a screenshot visits. */
@@ -80,5 +81,27 @@ describe("the demo jobs as the shots persona shows them", () => {
     assert.ok(!/\bdemo\b/i.test(text), "a job names the demo");
     // The app scrubs each word of the participant's name from an offer's notes: an article in it would blank every "the".
     for (const j of jobs) assert.ok(!/^the /i.test(j.participant), j.title);
+  });
+});
+
+describe("the hours the shots show", () => {
+  it("anchors the seed to a mid-morning moment, whatever time the capture is run", () => {
+    for (const real of ["2026-12-07T08:30:00Z", "2026-12-07T14:38:00Z", "2026-12-07T23:10:00Z", "2026-12-07T06:00:00Z"]) {
+      assert.equal(formatInTimeZone(shotsNow(new Date(real)), "America/Los_Angeles", "HH:mm"), "11:00", real);
+    }
+  });
+  it("puts every job between 7 AM and 8 PM Pacific, so no picture shows a 2 AM appointment", () => {
+    for (const real of ["2026-12-07T08:30:00Z", "2026-12-07T14:38:00Z", "2026-12-07T23:10:00Z", "2026-12-07T06:00:00Z"]) {
+      for (const j of adaptJobsForShots(demoJobs(shotsNow(new Date(real))))) {
+        const start = Number(formatInTimeZone(j.start, "America/Los_Angeles", "H"));
+        const end = Number(formatInTimeZone(j.end, "America/Los_Angeles", "H")) + Number(formatInTimeZone(j.end, "America/Los_Angeles", "m")) / 60;
+        assert.ok(start >= 7 && end <= 20, real + " " + j.title + " " + start + "-" + end);
+      }
+    }
+  });
+  it("dates the website requests from the real clock, so none is received in the future", () => {
+    const now = new Date("2026-12-07T14:38:00Z");
+    const extras = buildShotsExtras({ now: shotsNow(now), realNow: now, interpreterId: "11111111-1111-4111-8111-111111111111", clientNames: ["A", "B", "C"] });
+    for (const r of extras.websiteRequests) assert.ok(Date.parse((r.data as unknown as { source: { receivedAt: string } }).source.receivedAt) < now.getTime());
   });
 });

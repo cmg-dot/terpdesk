@@ -49,3 +49,18 @@ describe("gatherText", () => {
   });
   it("is just the body when there is nothing else", () => assert.equal(gatherText({ bodyText: "a", title: "", attributes: [] }).trim(), "a"));
 });
+
+describe("checkCapture on a page whose chrome alone is long", () => {
+  const CHROME = "Dashboard Requests and assignments Calendar Interpreters Organizations Website requests Inbox Billing Settings Sign out ".repeat(8);
+  it("fails when the main area is empty, however long the surrounding page is", () => {
+    assert.ok(CHROME.length >= MIN_TEXT_CHARS);
+    assert.deepEqual(checkCapture(CHROME, DOMAIN, "", "Website requests"), [{ rule: "empty-page", match: "16 characters" }]);
+  });
+  it("passes when the main area has content", () => assert.deepEqual(checkCapture(CHROME, DOMAIN, "", FILLER), []));
+  it("fails on the app's empty-state wording", () => {
+    for (const phrase of ["No requests found", "You have no jobs yet", "Showing 0 of 0 interpreters", "No appointments on this day", "0 records"]) {
+      assert.ok(checkCapture(CHROME, DOMAIN, "", `${FILLER} ${phrase}`).some((v) => v.rule === "empty-state"), phrase);
+    }
+  });
+  it("does not mistake a real count for an empty state", () => assert.deepEqual(checkCapture(CHROME, DOMAIN, "", `${FILLER} Showing 8 of 8 interpreters, 5 records, 3 appointments`), []));
+});

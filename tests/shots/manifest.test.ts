@@ -61,3 +61,9 @@ describe("the shots manifest", () => {
   });
   it("shows the phone calendar as a Day, because the month's columns do not fit 390 pixels", () => assert.ok(SHOTS.find((s) => s.id === "mob-calendar")!.clicks?.some((c) => /day/i.test(c))));
 });
+
+describe("what each shot waits for", () => {
+  it("is content that exists only when the page has rows, never just the page frame", () => {
+    for (const s of SHOTS) assert.ok(s.waitFor !== "main" && !/^h[1-6]$/.test(s.waitFor), `${s.id}: ${s.waitFor}`);
+  });
+});

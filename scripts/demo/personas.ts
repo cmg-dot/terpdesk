@@ -1,5 +1,6 @@
 import type { DemoClient, DemoInterpreter, InterpreterKey } from "./fixtures";
 import type { JobSpec } from "./jobs";
+import { at } from "./schedule";
 
 /**
  * The "shots" persona: the cast of the database the landing page's screenshots are taken from (terpdesk_shots, on this machine only).
@@ -47,6 +48,12 @@ export function shotsClients(): DemoClient[] {
     c("soundTransit", "Metro Access Office", "organization", "401 Union Station Plaza, Seattle, WA 98104", "Conference Room 5B", "Rhys Dalton, ADA Coordinator", "(206) 555-0188", "Rhys Dalton", "(206) 555-0188"),
   ];
 }
+
+/**
+ * The moment the shots seed is anchored to: 11:00 Pacific today, whatever time the capture is run. The demo's jobs are timed from "now", so a
+ * capture at 6 AM would show a 2:30 AM appointment in the calendar.
+ */
+export const shotsNow = (real: Date): Date => at(real, 0, "11:00");
 
 /** The demo's job specs with the few words that name the demo (a state request number, a meeting link) made neutral. */
 export function adaptJobsForShots(specs: JobSpec[]): JobSpec[] {

@@ -28,6 +28,9 @@ export function serverEnvFor(p: { shotsUrl: string; authSecret: string; port: nu
     NEXTAUTH_SECRET: p.authSecret,
     DATABASE_URL: p.shotsUrl,
     NEXT_TELEMETRY_DISABLED: "1",
+    // Next loads the repo's .env into any process started in this folder, adding every key the process lacks (the production bucket and keys).
+    // Telling it the environment is already loaded makes this whitelist the whole environment. (@next/env: processEnv returns early.)
+    __NEXT_PROCESSED_ENV: "true",
     // The agency's display name (src/lib/agency.ts reads it, and Next inlines it at build): the persona's own, not the real workspace's.
     NEXT_PUBLIC_AGENCY_NAME: p.agencyName,
     // The throwaway certificate of the loopback TLS proxy (tlsProxy.ts): the app trusts it in addition to its usual authorities.

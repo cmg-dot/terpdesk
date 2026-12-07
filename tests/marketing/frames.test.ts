@@ -54,8 +54,14 @@ describe("both frames", () => {
     const css = read("src", "app", "landing.css");
     for (const token of ["--device-bezel", "--device-metal", "--device-metal-edge", "--device-titanium", "--device-glow"]) assert.ok(css.includes(`${token}:`), token);
   });
-  it("are not hidden from screen readers: the picture inside carries its own alt text", async () => {
-    for (const kind of ["macbook", "iphone"] as const) assert.ok(!(await frame(kind)).includes('aria-hidden="true"><span>inside'), kind);
+  it("do not hide the picture inside from screen readers (it carries its own alt text), but hide their own chrome: the status bar's 9:41 is not content", async () => {
+    for (const kind of ["macbook", "iphone"] as const) {
+      const html = await frame(kind);
+      const screen = html.match(/<[^>]*data-(?:mac|phone)-part="screen"[^>]*>/)?.[0] ?? "";
+      assert.ok(screen && !screen.includes("aria-hidden"), kind + ": the screen is not hidden");
+    }
+    const bar = (await frame("iphone")).match(/<[^>]*data-phone-part="status-bar"[^>]*>/)?.[0] ?? "";
+    assert.match(bar, /aria-hidden="true"/);
   });
 });
 

@@ -14,7 +14,7 @@ import { assertConnectedToSeedTarget, seedTargetFromEnv } from "./demo/guard";
 import { demoJobs } from "./demo/jobs";
 import { buildPeopleRows } from "./demo/people";
 import { buildJobRows } from "./demo/rows";
-import { SHOTS_ADMIN, SHOTS_SIGN_IN_KEY, adaptJobsForShots, shotsClients, shotsInterpreters } from "./demo/personas";
+import { SHOTS_ADMIN, SHOTS_SIGN_IN_KEY, adaptJobsForShots, shotsClients, shotsInterpreters, shotsNow } from "./demo/personas";
 import { buildShotsExtras } from "./demo/shotsExtras";
 import type { RequestData } from "@/db/schema";
 import { ceuEntries, renewalCycles } from "@/db/ceuSchema";
@@ -81,7 +81,7 @@ async function main(): Promise<void> {
   try {
     await assertConnectedToSeedTarget(client, target);
     const db = drizzle(client, { schema });
-    const now = new Date();
+    const now = shots ? shotsNow(new Date()) : new Date();
 
     const passwordHash = await bcrypt.hash(password, 12);
     const people = buildPeopleRows({
@@ -111,7 +111,7 @@ async function main(): Promise<void> {
       for (const r of jobs.requests) forgetSignoffs(r.data as RequestData);
     }
     const signedIn = people.byKey.get(SHOTS_SIGN_IN_KEY);
-    const extras = shots && signedIn ? buildShotsExtras({ now, interpreterId: signedIn.id, clientNames: clientList.map((c) => c.name) }) : null;
+    const extras = shots && signedIn ? buildShotsExtras({ now, realNow: new Date(), interpreterId: signedIn.id, clientNames: clientList.map((c) => c.name) }) : null;
 
     const oldKeys = shots ? [] : await previousSignoffKeys(client);
     const uploaded: string[] = [];

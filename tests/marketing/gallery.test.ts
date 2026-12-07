@@ -5,6 +5,7 @@ import { join } from "node:path";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GALLERY } from "@/components/marketing/content";
+import { GALLERY_TRACKS, WIDEST_VIEWPORT } from "@/components/marketing/galleryLayout";
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -50,18 +51,23 @@ describe("the tracks", () => {
     const [top, bottom] = rows(await band());
     assert.equal(top.dir, "left");
     assert.equal(bottom.dir, "right");
-    const half = (list: string[]) => list.slice(0, list.length / 2);
-    assert.deepEqual(half(alts(top.html)), ["desk-requests", "desk-calendar", "desk-interpreters", "desk-hours", "desk-website"]);
-    assert.deepEqual(half(alts(bottom.html)), ["mob-home", "mob-jobs", "mob-calendar", "mob-mileage", "mob-work", "mob-prep"]);
+    const first = (list: string[], n: number) => list.slice(0, n);
+    assert.deepEqual(first(alts(top.html), 5), ["desk-requests", "desk-calendar", "desk-interpreters", "desk-hours", "desk-website"]);
+    assert.deepEqual(first(alts(bottom.html), 6), ["mob-home", "mob-jobs", "mob-calendar", "mob-mileage", "mob-work", "mob-prep"]);
   });
-  it("each hold their set twice, and the second copy is hidden from screen readers and inert", async () => {
-    for (const row of rows(await band())) {
+  it("each hold their set in two equal halves, with only the very first set readable and reachable: every other copy is aria-hidden and inert", async () => {
+    const [top, bottom] = rows(await band());
+    for (const [row, track] of [[top!, GALLERY_TRACKS.desktop], [bottom!, GALLERY_TRACKS.phones]] as const) {
       const sets = row.html.match(/<ul [^>]*>/g) ?? [];
-      assert.equal(sets.length, 2);
-      assert.ok(!sets[0].includes("aria-hidden") && !sets[0].includes("inert"));
-      assert.ok(sets[1].includes('aria-hidden="true"') && /inert/.test(sets[1]));
-      assert.equal(alts(row.html).length % 2, 0);
+      assert.equal(sets.length, track.repeat * 2);
+      assert.ok(!sets[0]!.includes("aria-hidden") && !sets[0]!.includes("inert"));
+      for (const copy of sets.slice(1)) assert.ok(copy.includes('aria-hidden="true"') && /inert/.test(copy));
+      assert.equal(alts(row.html).length, sets.length * track.ids.length);
     }
+  });
+  it("make each half at least as wide as the widest screen supported, so the track never runs out before it loops (a blank strip at the edge)", () => {
+    assert.ok(WIDEST_VIEWPORT >= 2560);
+    for (const t of Object.values(GALLERY_TRACKS)) assert.ok(t.repeat * t.ids.length * t.itemPx >= WIDEST_VIEWPORT, t.ids[0]);
   });
   it("are keyboard-focusable regions with a name, so focus can pause them", async () => {
     for (const row of rows(await band())) assert.match(row.html, /tabindex="0"[^>]*aria-label="|aria-label="[^"]+"[^>]*tabindex="0"/);
