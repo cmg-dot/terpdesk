@@ -9,3 +9,4 @@ __pycache__/
 # Local data exports (interpreter rates/emails, historical jobs) - never commit
 *.xlsx
 *.xls
+.shots-contact/

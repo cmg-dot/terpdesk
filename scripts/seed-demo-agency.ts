@@ -77,7 +77,7 @@ async function main(): Promise<void> {
   if (bucketOverride) process.env.AWS_S3_BUCKET_NAME = bucketOverride;
   console.log(shots ? `Target: database "${target.database}" on ${target.host} (shots persona; no pictures are uploaded)` : `Target: database "${target.database}" on ${target.host}; signatures to bucket "${process.env.AWS_S3_BUCKET_NAME ?? "(not set)"}"`);
 
-  const client = postgres(target.url, { prepare: false, ssl: databaseSslOptions(), max: 1, onnotice: () => undefined });
+  const client = postgres(target.url, { prepare: false, ssl: shots ? false : databaseSslOptions(), max: 1, onnotice: () => undefined });
   try {
     await assertConnectedToSeedTarget(client, target);
     const db = drizzle(client, { schema });
