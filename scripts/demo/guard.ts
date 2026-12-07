@@ -31,7 +31,7 @@ function parse(raw: string, label: string): URL {
 const databaseOf = (url: URL): string => decodeURIComponent(url.pathname.replace(/^\//, ""));
 const portOf = (url: URL): string => url.port || "5432";
 
-export function demoTargetFromEnv(env: NodeJS.ProcessEnv): DemoTarget {
+export function demoTargetFromEnv(env: Readonly<Record<string, string | undefined>>): DemoTarget {
   if (env.DEMO_CONFIRM !== "yes") throw new Error('Refusing to run: set DEMO_CONFIRM=yes to confirm the demo database may be wiped.');
   const raw = clean(env.DEMO_DATABASE_URL);
   if (!raw) throw new Error("Refusing to run: DEMO_DATABASE_URL is not set (DATABASE_URL is never used by this script).");
@@ -74,7 +74,7 @@ export const SHOTS_DATABASE = "terpdesk_shots";
  * SHOTS_DATABASE_URL, the database named exactly terpdesk_shots, a loopback host (production lives on a remote host, so it can never be
  * reached), and not the same database as DATABASE_URL. No DEMO_ variable is read.
  */
-export function seedTargetFromEnv(env: NodeJS.ProcessEnv): SeedTarget {
+export function seedTargetFromEnv(env: Readonly<Record<string, string | undefined>>): SeedTarget {
   const persona = clean(env.SEED_PERSONA) || "demo";
   if (persona === "demo") return { ...demoTargetFromEnv(env), persona };
   if (persona !== "shots") throw new Error(`Refusing to run: unknown persona "${persona}" (expected demo or shots).`);

@@ -1,4 +1,5 @@
 import { describe, it } from "node:test";
+import { REAL_NAMES } from "@/lib/marketing/realNames";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -43,7 +44,7 @@ describe("the words we never use", () => {
 
 describe("invented data only", () => {
   it("has no name from the leak list", () => {
-    assert.deepEqual(ALL.filter((s) => /Christy|Ralph|Harborview|Cascadia|Sound Transit|Puget Sound|Olympic|ASL Professionals|McDade|Silva/i.test(s)), []);
+    assert.deepEqual(ALL.filter((s) => REAL_NAMES.some((n) => new RegExp(String.raw`\b${n}\b`, "i").test(s))), []);
   });
   it("has no email address and no phone number", () => {
     assert.deepEqual(ALL.filter((s) => s.includes("@") || /\d{3}[ .)-]+\d{3}/.test(s)), []);

@@ -6,10 +6,10 @@ import { assertConnectedToSeedTarget, demoTargetFromEnv, isLoopbackHost, seedTar
 /** The seed's safety lock: the demo persona keeps its rules, and the shots persona can only ever reach a database on this machine. */
 
 const PROD = "postgresql://u:prodpass@terpdesk-prod.abc.us-east-1.rds.amazonaws.com:5432/postgres";
-const shots = (extra: Record<string, string> = {}): NodeJS.ProcessEnv => ({ SEED_PERSONA: "shots", SHOTS_CONFIRM: "yes", SHOTS_DATABASE_URL: "postgresql://u:pw@localhost:5432/terpdesk_shots", ...extra });
+const shots = (extra: Record<string, string> = {}): Record<string, string | undefined> => ({ SEED_PERSONA: "shots", SHOTS_CONFIRM: "yes", SHOTS_DATABASE_URL: "postgresql://u:pw@localhost:5432/terpdesk_shots", ...extra });
 
 describe("the demo persona", () => {
-  const demo = (extra: Record<string, string> = {}): NodeJS.ProcessEnv => ({ DEMO_CONFIRM: "yes", DEMO_DATABASE_URL: "postgresql://u:pw@db.example:5432/terpdesk_demo", ...extra });
+  const demo = (extra: Record<string, string> = {}): Record<string, string | undefined> => ({ DEMO_CONFIRM: "yes", DEMO_DATABASE_URL: "postgresql://u:pw@db.example:5432/terpdesk_demo", ...extra });
   it("keeps its rules", () => {
     assert.throws(() => demoTargetFromEnv({ ...demo(), DEMO_CONFIRM: "no" }), /DEMO_CONFIRM/);
     assert.throws(() => demoTargetFromEnv(demo({ DEMO_DATABASE_URL: "postgresql://u:pw@db.example:5432/other" })), /expected "terpdesk_demo"/);
