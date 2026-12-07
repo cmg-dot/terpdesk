@@ -29,3 +29,24 @@ export interface Sighting {
 export function isRevealed(s: Sighting, amount: number, viewportHeight: number): boolean {
   return s.isIntersecting && (s.ratio >= amount || s.visibleHeight >= amount * viewportHeight);
 }
+
+/** Where a section is in its reveal: not yet reported by the observer, on screen enough, or off (or not enough on) screen. */
+export type RevealPhase = "unknown" | "in" | "out";
+
+/**
+ * Whether a section is in or out right now: the same fifth-of-it (or fifth-of-the-screen for a tall one) rule as `isRevealed`, applied every time
+ * the observer reports, so a section eases in when scrolled to and out when scrolled past, going down or coming back up.
+ */
+export const phaseFor = (s: Sighting, amount: number, viewportHeight: number): "in" | "out" => (isRevealed(s, amount, viewportHeight) ? "in" : "out");
+
+/**
+ * How a reveal moves. Before the first report there is no animation (a section already on screen at load must not flash); going in takes half
+ * a second after its delay; going out is a little quicker and never waits.
+ */
+export function revealMotion(s: { phase: RevealPhase; delay: number }): { duration: number; delay: number } {
+  if (s.phase === "unknown") return { duration: 0, delay: 0 };
+  return s.phase === "in" ? { duration: 0.5, delay: s.delay } : { duration: 0.35, delay: 0 };
+}
+
+/** How a FAQ answer opens and closes (height and opacity): a third of a second, and at once for someone who asked for less motion. */
+export const faqMotion = (reduce: boolean) => ({ duration: reduce ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] as const });

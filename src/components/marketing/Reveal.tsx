@@ -3,53 +3,52 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { m, useReducedMotion } from "framer-motion";
-import { REVEAL_AMOUNT, isRevealed, shouldHide } from "@/components/marketing/motionRules";
+import { REVEAL_AMOUNT, phaseFor, revealMotion, shouldHide } from "@/components/marketing/motionRules";
+import type { RevealPhase } from "@/components/marketing/motionRules";
 import { useArmed } from "@/components/marketing/useArmed";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 // If the observer never reports (an old or broken browser), nothing may stay hidden.
 const GIVE_UP_MS = 2000;
+// Fine steps, so the observer reports at the moment a fifth of a section (or of the screen, for a tall one) crosses in either direction.
+const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
 
-/** Tells when an element has been seen enough, once. Reports true at once where IntersectionObserver does not exist. */
-function useSeen(ref: React.RefObject<Element>): boolean {
-  const [seen, setSeen] = useState(false);
+/** Watches an element for as long as it is on the page: in while enough of it shows, out when not, every time the observer reports. In at once where IntersectionObserver does not exist. */
+function useReveal(ref: React.RefObject<Element>): RevealPhase {
+  const [phase, setPhase] = useState<RevealPhase>("unknown");
   useEffect(() => {
     const node = ref.current;
-    if (!node || typeof IntersectionObserver === "undefined") return setSeen(true);
+    if (!node || typeof IntersectionObserver === "undefined") return setPhase("in");
     let reported = false;
     const observer = new IntersectionObserver(
       (entries) => {
         reported = true;
-        for (const e of entries) {
-          if (isRevealed({ isIntersecting: e.isIntersecting, ratio: e.intersectionRatio, visibleHeight: e.intersectionRect.height }, REVEAL_AMOUNT, window.innerHeight)) {
-            setSeen(true);
-            observer.disconnect();
-            return;
-          }
-        }
+        const e = entries[entries.length - 1];
+        if (e) setPhase(phaseFor({ isIntersecting: e.isIntersecting, ratio: e.intersectionRatio, visibleHeight: e.intersectionRect.height }, REVEAL_AMOUNT, window.innerHeight));
       },
-      { threshold: [0, 0.05, REVEAL_AMOUNT] },
+      { threshold: THRESHOLDS },
     );
     observer.observe(node);
-    const timer = window.setTimeout(() => !reported && setSeen(true), GIVE_UP_MS);
+    const timer = window.setTimeout(() => !reported && setPhase("in"), GIVE_UP_MS);
     return () => {
       observer.disconnect();
       window.clearTimeout(timer);
     };
   }, [ref]);
-  return seen;
+  return phase;
 }
 
 /**
- * A section that rises into place once it has been seen (once, a fifth of it). It is drawn fully visible on the server and until the page
- * has hydrated, so nothing depends on JavaScript to be read; only then is it eased out of sight and back in as it scrolls into view.
+ * A section that eases into place when a fifth of it is on screen and eases out when it is not, every time (scrolling down or back up). It is
+ * drawn fully visible on the server and until the page has hydrated, so nothing depends on JavaScript to be read; and never moved or hidden
+ * for reduced motion or in print (landing.css).
  */
 export function Reveal({ children, delay = 0, className, id }: { children: ReactNode; delay?: number; className?: string; id?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const armed = useArmed();
   const reduce = Boolean(useReducedMotion());
-  const seen = useSeen(ref);
-  const hidden = shouldHide({ armed, inView: seen, reduce });
+  const phase = useReveal(ref);
+  const hidden = shouldHide({ armed, inView: phase === "in", reduce });
   return (
     <m.div
       ref={ref}
@@ -57,7 +56,7 @@ export function Reveal({ children, delay = 0, className, id }: { children: React
       data-reveal=""
       initial={false}
       animate={hidden ? { opacity: 0, y: 20 } : { opacity: 1, y: 0 }}
-      transition={hidden ? { duration: 0 } : { duration: 0.5, ease: EASE, delay }}
+      transition={{ ...revealMotion({ phase, delay }), ease: EASE }}
       className={className}
     >
       {children}

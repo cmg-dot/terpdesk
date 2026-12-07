@@ -10,6 +10,7 @@ import { SecuritySection } from "@/components/marketing/SecuritySection";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SkipLink } from "@/components/marketing/SkipLink";
+import { SmoothScroll } from "@/components/marketing/SmoothScroll";
 import { LEGAL_CONTACT } from "@/lib/legal/contact";
 import { demoHref } from "@/lib/marketing/entry";
 
@@ -22,6 +23,7 @@ export function LandingPage({ workspaceHref }: { workspaceHref: string | null })
   return (
     <MotionRoot>
       <div className="terp-landing">
+        <SmoothScroll />
         <SkipLink />
         <SiteHeader workspaceHref={workspaceHref} demoHref={demo} />
         <main id="main" className="outline-none" tabIndex={-1}>

@@ -175,3 +175,31 @@
     display: none;
   }
 }
+
+/*
+ * Sections ease in and out as they are scrolled to (Reveal.tsx). A printed page, or one saved as a PDF, has no scrolling: show everything.
+ */
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/*
+ * Inertial smooth scrolling (SmoothScroll.tsx): lenis adds these classes to the page only while it runs, and removes them when it stops
+ * (reduced motion, or the visitor leaves the landing page). The rules are lenis's own recommended ones.
+ */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}

@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SPRING, isRevealed, shouldHide } from "@/components/marketing/motionRules";
+import { SPRING, isRevealed, phaseFor, revealMotion, shouldHide } from "@/components/marketing/motionRules";
 
 (globalThis as { React?: typeof React }).React = React;
 
@@ -20,7 +20,7 @@ describe("SPRING", () => {
   it("is the app's own toggle feel", () => assert.deepEqual(SPRING, { type: "spring", stiffness: 400, damping: 30 }));
 });
 
-describe("isRevealed (once, 20 percent)", () => {
+describe("isRevealed (20 percent)", () => {
   const view = { isIntersecting: true, ratio: 0.2, visibleHeight: 100 };
   it("needs the element to be intersecting", () => assert.equal(isRevealed({ ...view, isIntersecting: false }, 0.2, 800), false));
   it("is true at 20 percent of the element", () => {
@@ -46,5 +46,40 @@ describe("what the server sends", () => {
     const { useArmed } = await import("@/components/marketing/useArmed");
     const Probe = () => React.createElement("span", null, String(useArmed()));
     assert.equal(renderToStaticMarkup(React.createElement(Probe)), "<span>false</span>");
+  });
+});
+
+describe("phaseFor: a section is in while a fifth of it shows and out when less does, and it can go either way again and again", () => {
+  const at = (ratio: number) => ({ isIntersecting: ratio > 0, ratio, visibleHeight: ratio * 400 });
+  it("goes in, out, in and out as the visitor scrolls down and back up", () => {
+    const seen = [0, 0.1, 0.25, 0.6, 1, 0.5, 0.15, 0, 0.3].map((r) => phaseFor(at(r), 0.2, 800));
+    assert.deepEqual(seen, ["out", "out", "in", "in", "in", "in", "out", "out", "in"]);
+  });
+  it("still counts a section taller than the screen as in once a fifth of the screen shows it", () => {
+    assert.equal(phaseFor({ isIntersecting: true, ratio: 0.1, visibleHeight: 200 }, 0.2, 800), "in");
+  });
+});
+
+describe("revealMotion", () => {
+  it("is instant before the first sighting, so a section already on screen does not flash", () => assert.deepEqual(revealMotion({ phase: "unknown", delay: 0.1 }), { duration: 0, delay: 0 }));
+  it("eases in with its delay, and eases out a little quicker and with no delay", () => {
+    assert.deepEqual(revealMotion({ phase: "in", delay: 0.1 }), { duration: 0.5, delay: 0.1 });
+    assert.deepEqual(revealMotion({ phase: "out", delay: 0.1 }), { duration: 0.35, delay: 0 });
+  });
+});
+
+describe("Reveal reveals both ways", () => {
+  it("watches the section for as long as it is on the page: the observer is never disconnected when a section is seen", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "Reveal.tsx"), "utf8");
+    assert.ok(!/observer\.disconnect\(\);\s*return;/.test(src), "disconnects after the first sighting");
+    assert.match(src, /phaseFor\(/);
+  });
+  it("is shown in full for print, so a printed page is never blank", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const css = readFileSync(join(process.cwd(), "src", "app", "landing.css"), "utf8");
+    assert.match(css, /@media print\s*\{[^}]*\[data-reveal\]/);
   });
 });
