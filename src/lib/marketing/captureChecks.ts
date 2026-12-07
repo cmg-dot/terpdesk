@@ -26,8 +26,8 @@ const ERROR = /something went wrong|application error|try again later|this page 
 export function checkCapture(text: string, personaDomain: string): Violation[] {
   const out: Violation[] = [];
   if (text.includes("$")) out.push({ rule: "dollar", match: "$" });
-  for (const m of text.matchAll(/\b(demo|sandbox)\b/gi)) out.push({ rule: "demo-word", match: m[0] });
-  for (const m of text.matchAll(EMAIL)) if (m[1].toLowerCase() !== personaDomain.toLowerCase()) out.push({ rule: "foreign-email", match: m[0] });
+  for (const m of Array.from(text.matchAll(/\b(demo|sandbox)\b/gi))) out.push({ rule: "demo-word", match: m[0] });
+  for (const m of Array.from(text.matchAll(EMAIL))) if (m[1].toLowerCase() !== personaDomain.toLowerCase()) out.push({ rule: "foreign-email", match: m[0] });
   const lower = text.toLowerCase();
   for (const name of REAL_NAMES) if (new RegExp(`\\b${escape(name)}\\b`, "i").test(text)) out.push({ rule: "real-name", match: name });
   for (const f of REAL_EMAIL_FRAGMENTS) if (lower.includes(f)) out.push({ rule: "real-email-fragment", match: f });
