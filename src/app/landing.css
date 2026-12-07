@@ -99,3 +99,15 @@
   width: 100%;
   height: 100%;
 }
+
+/*
+ * The device frames around the landing page's screenshots (components/marketing/device/Bezels.tsx). Their own tokens, so no frame colour is a raw
+ * hex in the markup. Dark Mode (themes.css) only re-points the default palette's tokens and utility classes, so these stay as they are.
+ */
+.terp-landing {
+  --device-bezel: #0E1311;
+  --device-metal: #D8DBD9;
+  --device-metal-edge: #A7ADAA;
+  --device-titanium: #3B413E;
+  --device-glow: #26332E;
+}
