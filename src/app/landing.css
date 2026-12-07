@@ -180,7 +180,7 @@
  * Sections ease in and out as they are scrolled to (Reveal.tsx). A printed page, or one saved as a PDF, has no scrolling: show everything.
  */
 @media print {
-  [data-reveal] {
+  [data-reveal-inner] {
     opacity: 1 !important;
     transform: none !important;
   }
@@ -196,6 +196,9 @@ html.lenis body {
 }
 .lenis.lenis-smooth {
   scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
 }
 .lenis.lenis-smooth [data-lenis-prevent] {
   overscroll-behavior: contain;

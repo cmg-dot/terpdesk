@@ -9,7 +9,12 @@ export const LENIS_OPTIONS = {
   syncTouch: false,
   /** Lenis runs its own animation-frame loop and stops it on destroy. */
   autoRaf: true,
+  /** Same-page links (the header, the skip link) are scrolled by lenis itself, honouring scroll-margin, so a click during wheel inertia is not undone by it. */
+  anchors: true,
 } as const;
 
-/** Off for someone who asked for less motion, on otherwise. */
-export const shouldSmoothScroll = (reducedMotion: boolean): boolean => !reducedMotion;
+/**
+ * Off for someone who asked for less motion, and on a touch screen: lenis leaves touch scrolling alone but still adds non-passive touch listeners
+ * to the window, which make a phone wait on the page's script before it scrolls, for no gain (the phone's own scrolling is already smooth).
+ */
+export const shouldSmoothScroll = (reducedMotion: boolean, coarsePointer: boolean): boolean => !reducedMotion && !coarsePointer;

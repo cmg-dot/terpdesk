@@ -37,11 +37,13 @@ describe("the FAQ as the server sends it (no JavaScript needed)", () => {
 });
 
 describe("the FAQ once the page has hydrated (FaqDisclosure)", () => {
-  it("is a button in a heading with aria-expanded false and aria-controls pointing at its panel, and no answer in the page while closed", async () => {
+  it("is a button in a heading with aria-expanded false and aria-controls pointing at a panel that exists even while closed (at no height), so find-in-page and crawlers still have the answer", async () => {
     const html = await disclosure(false);
     assert.match(html, /<h3[^>]*><button[^>]*aria-expanded="false"[^>]*aria-controls="faq-0-panel"|<h3[^>]*><button[^>]*aria-controls="faq-0-panel"[^>]*aria-expanded="false"/);
     assert.ok(html.includes("A question?"));
-    assert.ok(!html.includes("The full answer."));
+    assert.ok(html.includes('id="faq-0-panel"') && html.includes("The full answer."));
+    assert.match(html, /height:0/);
+    assert.match(html, /opacity:0/);
   });
   it("when open has aria-expanded true and the answer in a labelled region with the id the button controls", async () => {
     const html = await disclosure(true);
@@ -73,16 +75,20 @@ describe("faqMotion", () => {
 });
 
 describe("the FAQ code", () => {
-  it("animates height and opacity with AnimatePresence, and switches to buttons only after hydration (useArmed)", async () => {
+  it("animates height and opacity of an always-mounted panel, and switches to buttons only after hydration (useArmed)", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const dir = join(process.cwd(), "src", "components", "marketing");
     const disc = readFileSync(join(dir, "FaqDisclosure.tsx"), "utf8");
-    assert.match(disc, /AnimatePresence/);
+    // No AnimatePresence: it exists to unmount a closing element, and the answer must stay in the page (find-in-page, crawlers).
     assert.match(disc, /height:\s*0/);
     assert.match(disc, /height:\s*"auto"/);
     assert.match(disc, /opacity/);
     assert.match(disc, /useReducedMotion/);
+    // A closed answer is hidden "until-found": the browser opens it when find-in-page matches inside it (React 18 can not set that value as a prop).
+    assert.match(disc, /until-found/);
+    assert.match(disc, /beforematch/);
+    assert.ok(!/\{open && \(/.test(disc), "the panel must stay mounted while closed");
     assert.match(readFileSync(join(dir, "FaqItem.tsx"), "utf8"), /useArmed\(\)/);
   });
 });

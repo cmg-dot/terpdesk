@@ -68,6 +68,20 @@ describe("revealMotion", () => {
   });
 });
 
+describe("Reveal observes a box that never moves", () => {
+  it("watches a plain outer div and animates an inner one: the 20px move of a section going out must not change what the observer measures, or a section resting at the screen's top edge would flicker in and out for ever", async () => {
+    const { MotionRoot } = await import("@/components/marketing/MotionRoot");
+    const { Reveal } = await import("@/components/marketing/Reveal");
+    const html = renderToStaticMarkup(React.createElement(MotionRoot, null, React.createElement(Reveal, { className: "h-full", children: React.createElement("p", null, "x") })));
+    assert.match(html, /^<div[^>]*data-reveal=""[^>]*><div[^>]*data-reveal-inner=""/);
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "Reveal.tsx"), "utf8");
+    assert.match(src, /<div\s+ref=\{ref\}/);
+    assert.ok(!/<m\.div[^>]*ref=\{ref\}/.test(src), "the observed element is the animated one");
+  });
+});
+
 describe("Reveal reveals both ways", () => {
   it("watches the section for as long as it is on the page: the observer is never disconnected when a section is seen", async () => {
     const { readFileSync } = await import("node:fs");
@@ -80,6 +94,6 @@ describe("Reveal reveals both ways", () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const css = readFileSync(join(process.cwd(), "src", "app", "landing.css"), "utf8");
-    assert.match(css, /@media print\s*\{[^}]*\[data-reveal\]/);
+    assert.match(css, /@media print\s*\{[^}]*\[data-reveal-inner\]/);
   });
 });

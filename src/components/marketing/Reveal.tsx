@@ -50,16 +50,18 @@ export function Reveal({ children, delay = 0, className, id }: { children: React
   const phase = useReveal(ref);
   const hidden = shouldHide({ armed, inView: phase === "in", reduce });
   return (
-    <m.div
-      ref={ref}
-      id={id}
-      data-reveal=""
-      initial={false}
-      animate={hidden ? { opacity: 0, y: 20 } : { opacity: 1, y: 0 }}
-      transition={{ ...revealMotion({ phase, delay }), ease: EASE }}
-      className={className}
-    >
-      {children}
-    </m.div>
+    // The observer watches this plain outer box, which never moves; the section itself (the inner div) rises and falls. Were the moving
+    // element observed, going out (20px down) would show more of a section resting at the top edge, bring it back in, and so for ever.
+    <div ref={ref} id={id} data-reveal="" className={className}>
+      <m.div
+        data-reveal-inner=""
+        initial={false}
+        animate={hidden ? { opacity: 0, y: 20 } : { opacity: 1, y: 0 }}
+        transition={{ ...revealMotion({ phase, delay }), ease: EASE }}
+        className="h-full"
+      >
+        {children}
+      </m.div>
+    </div>
   );
 }
