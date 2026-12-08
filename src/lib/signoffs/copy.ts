@@ -1,0 +1,10 @@
+/** What interpreters and signers read about personal-job sign-offs. No em dashes. */
+
+export const STAFF_LABEL = "I am authorized staff of the organization this service was for. I am not the person who received interpreting.";
+export const HOURS_LOCKED = "These hours are signed off. Remove the sign-off to change the date, times, time zone, break or setting.";
+export const REMOVE_LOCKED_DRAFT = "This job is on a draft invoice. Remove it from the draft before removing its sign-off.";
+export const REMOVE_LOCKED_INVOICE = "This job is on an invoice. Void the invoice before removing its sign-off.";
+export const ALREADY_SIGNED = "This job already has a sign-off. Remove it first to take a new one.";
+export const NOT_STARTED = "You can get a sign-off once the job has started.";
+export const JOB_NOT_FOUND = "That job could not be found.";
+export const SIGNOFF_NOT_FOUND = "That sign-off could not be found.";
