@@ -12,6 +12,7 @@ import { NOT_ALLOWED_MESSAGE, requireRole } from "@/lib/auth/guards";
 import { isRegisteredInterpreter } from "@/lib/interpreterAccount";
 import { logError } from "@/lib/logError";
 import { isPlaceholderEmail } from "@/lib/placeholderEmail";
+import { forgetInvitesFor } from "@/lib/rosterInvite";
 import { updateInterpreterDetailsSchema } from "@/lib/validation/interpreterDetails";
 import type { InterpreterDetailsField } from "@/lib/validation/interpreterDetails";
 
@@ -103,6 +104,8 @@ export async function updateInterpreterDetails(input: {
           .returning({ id: interpreters.id });
         // Claimed by its owner a moment ago: the email is theirs now.
         if (updated.length === 0) throw new ProfileClaimedError();
+        // An invitation sent to the old (perhaps mistyped) address must stop working.
+        await forgetInvitesFor(tx, currentEmail);
         changed.push("email");
       }
 

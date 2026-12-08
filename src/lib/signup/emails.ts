@@ -3,17 +3,23 @@ import { buildTerpDeskEmail, emailActionCard, emailButton, escapeHtml } from "@/
 import { sendEmail } from "@/lib/timesheetEmail";
 
 /**
- * The three sign-up emails. None carries the name the person typed: the form is public, so anything it echoed could be used to send
- * someone else's words from our sender. All are account mail (never muted by the roster switch or EMAIL_ALLOWLIST); silent mode
+ * The sign-up emails, and the invitation an agency sends from its roster. None carries a name someone typed: the sign-up form is public,
+ * so anything it echoed could be used to send someone else's words from our sender (the invitation names only the configured agency). All are account mail (never muted by the roster switch or EMAIL_ALLOWLIST); silent mode
  * still stops them. SERVER ONLY.
  */
 
-export type SignupEmailSpec = { kind: "link"; link: string; claimsProfile: boolean } | { kind: "haveAccount" } | { kind: "profileElsewhere" };
+export type SignupEmailSpec =
+  | { kind: "link"; link: string; claimsProfile: boolean }
+  | { kind: "invite"; link: string; agencyName: string }
+  | { kind: "haveAccount" }
+  | { kind: "profileElsewhere" };
 
 export interface SignupMailer {
   link(to: string, link: string, claimsProfile: boolean): Promise<void>;
   haveAccount(to: string): Promise<void>;
   profileElsewhere(to: string): Promise<void>;
+  /** The agency added this person to its roster: confirm the address and choose a password (7-day link). */
+  invite(to: string, link: string, agencyName: string): Promise<void>;
 }
 
 /**
@@ -41,6 +47,17 @@ function content(spec: SignupEmailSpec): Content {
       ],
       buttons: [{ label: "Confirm and set password", url: spec.link }],
       footer: "This link expires in 24 hours. If you did not ask for it, you can ignore this email.",
+    };
+  }
+  if (spec.kind === "invite") {
+    return {
+      subject: "You're invited to terpDESK",
+      lines: [
+        `${spec.agencyName} added you to its interpreter roster on terpDESK.`,
+        "Confirm this address and choose a password to sign in. Your offers, jobs and calendar are then in one place.",
+      ],
+      buttons: [{ label: "Accept and set password", url: spec.link }],
+      footer: "This link expires in 7 days. If you were not expecting it, you can ignore this email.",
     };
   }
   if (spec.kind === "haveAccount") {
@@ -79,7 +96,7 @@ async function deliver(to: string, spec: SignupEmailSpec): Promise<void> {
   const mail = buildSignupEmail(spec);
   // Development stand-in for the email, as the other account links do. Never in production: logs must not contain live tokens.
   if (process.env.NODE_ENV !== "production") {
-    if (spec.kind === "link") console.log(["", "=== SIGN-UP LINK ===", spec.link, "====================", ""].join("\n"));
+    if (spec.kind === "link" || spec.kind === "invite") console.log(["", `=== ${spec.kind === "invite" ? "INVITE" : "SIGN-UP"} LINK ===`, spec.link, "====================", ""].join("\n"));
     return;
   }
   await sendEmail(to, mail.subject, mail.html, mail.text, { purpose: "account", from: process.env.EMAIL_ACCOUNT_FROM_ADDRESS?.trim() || undefined });
@@ -89,4 +106,5 @@ export const signupMailer: SignupMailer = {
   link: (to, link, claimsProfile) => deliver(to, { kind: "link", link, claimsProfile }),
   haveAccount: (to) => deliver(to, { kind: "haveAccount" }),
   profileElsewhere: (to) => deliver(to, { kind: "profileElsewhere" }),
+  invite: (to, link, agencyName) => deliver(to, { kind: "invite", link, agencyName }),
 };

@@ -10,6 +10,8 @@ import { ensureAgencyInterpreterColumns } from "@/lib/agencyInterpreterColumns";
 import { ilike } from "drizzle-orm";
 import { logError } from "@/lib/logError";
 import { isRosterMember } from "@/lib/rosterMember";
+import { inviteRosterMember } from "@/lib/rosterInvite";
+import { signupMailer } from "@/lib/signup/emails";
 
 export interface AddExternalInterpreterInput {
   name: string;
@@ -21,16 +23,20 @@ export interface AddExternalInterpreterResponse {
   success: boolean;
   interpreter?: SelectInterpreter;
   error?: string;
+  /** What happened to the portal invitation sent right after the add (a failed invitation never undoes the add). */
+  inviteMessage?: string;
 }
 
 /**
  * Server Action to add an external/shadow interpreter profile directly to the PostgreSQL database.
  * External interpreters do not require NextAuth login credentials and can receive AWS SES email dispatch offers.
+ * Right after the add they are emailed an invitation to confirm the address and choose a password (rosterInvite.ts), so they can
+ * use the portal without a join code. A bulk-import placeholder address gets no invitation.
  */
 export async function addExternalInterpreter(
   input: AddExternalInterpreterInput
 ): Promise<AddExternalInterpreterResponse> {
-  await requireRole("agency");
+  const session = await requireRole("agency");
   if (!input || !input.name || typeof input.name !== "string" || !input.name.trim()) {
     return {
       success: false,
@@ -74,7 +80,7 @@ export async function addExternalInterpreter(
         success: false,
         error: onRoster
           ? `An interpreter with email "${normalizedEmail}" is already on the roster (${existing.name}).`
-          : "That email is already in use. Ask them to join with your join code.",
+          : "We can't add that address. If they already use terpDESK, ask them to join with your join code.",
       };
     }
 
@@ -101,6 +107,12 @@ export async function addExternalInterpreter(
       .values({ agencyId: DEFAULT_AGENCY_ID, interpreterId: newInterpreter.id, status: "approved" })
       .onConflictDoNothing();
 
+    const invite = await inviteRosterMember(
+      { id: newInterpreter.id, name: newInterpreter.name, email: newInterpreter.email, phone: newInterpreter.phone, userId: null },
+      { id: session.user.id, email: session.user.email ?? null },
+      { now: new Date(), mailer: signupMailer },
+    );
+
     // Revalidate paths so the roster and dispatch dropdowns update immediately
     try {
       revalidatePath("/interpreters");
@@ -112,6 +124,7 @@ export async function addExternalInterpreter(
     return {
       success: true,
       interpreter: newInterpreter,
+      inviteMessage: invite.success ? invite.message : invite.error,
     };
   } catch (err: any) {
     // HIPAA/PII: neither the log nor the response may carry the raw database error (its message holds the bound name,

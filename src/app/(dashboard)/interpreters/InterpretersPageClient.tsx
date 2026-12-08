@@ -5,6 +5,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useGlobalState } from "@/context/GlobalContext";
 import type { SelectInterpreter } from "@/db/schema";
+import { resendRosterInvite } from "@/app/actions/rosterInvite";
 import { AddExternalInterpreterModal } from "@/components/interpreters/AddExternalInterpreterModal";
 import { ManageAccessModal } from "@/components/interpreters/ManageAccessModal";
 import type { ManageAccessTarget } from "@/components/interpreters/ManageAccessModal";
@@ -112,7 +113,7 @@ export function InterpretersPageClient({
     showToast(message);
   };
 
-  const handleInterpreterAdded = (newInterpreter: SelectInterpreter) => {
+  const handleInterpreterAdded = (newInterpreter: SelectInterpreter, inviteMessage?: string) => {
     // Optimistically update the list if not present
     setInterpreterList((prev) => {
       const exists = prev.some((i) => i.id === newInterpreter.id || i.email.toLowerCase() === newInterpreter.email.toLowerCase());
@@ -123,7 +124,12 @@ export function InterpretersPageClient({
     // Refresh the Next.js App Router tree to pick up the revalidated server data
     router.refresh();
 
-    showToast(`Successfully added ${newInterpreter.name} to the roster.`);
+    showToast(`Added ${newInterpreter.name}.${inviteMessage ? ` ${inviteMessage}` : ""}`);
+  };
+
+  const handleResendInvite = async (interpreterId: string) => {
+    const result = await resendRosterInvite(interpreterId);
+    showToast(result.success ? result.message : result.error);
   };
 
   const handleJoinRequestDecided = (requestId: string, message: string) => {
@@ -274,6 +280,7 @@ export function InterpretersPageClient({
               filtersActive={countActiveFilters(rosterFilters) > 0}
               onManage={setManageTarget}
               onAddExternal={() => setIsAddModalOpen(true)}
+              onResendInvite={handleResendInvite}
             />
           )}
           {activeTab === "requests" && <JoinCodeCard />}

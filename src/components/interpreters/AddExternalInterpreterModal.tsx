@@ -9,7 +9,8 @@ import type { SelectInterpreter } from "@/db/schema";
 interface AddExternalInterpreterModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (interpreter: SelectInterpreter) => void;
+  /** `inviteMessage` says what happened to the portal invitation sent right after the add. */
+  onSuccess: (interpreter: SelectInterpreter, inviteMessage?: string) => void;
 }
 
 export function AddExternalInterpreterModal({
@@ -78,7 +79,7 @@ export function AddExternalInterpreterModal({
 
       const createdInterpreter = response.interpreter;
       resetForm();
-      onSuccess(createdInterpreter);
+      onSuccess(createdInterpreter, response.inviteMessage);
       onClose();
     } catch (err: any) {
       console.error("Error submitting external interpreter:");
@@ -138,7 +139,7 @@ export function AddExternalInterpreterModal({
             <div className="mt-5 rounded-2xl bg-[#F8FAF9] border border-[#E2ECE7] p-4 text-xs text-slate-600 leading-relaxed flex items-start gap-3">
               <Info className="w-4 h-4 text-[var(--forest)] shrink-0 mt-0.5" />
               <span>
-                <strong>Shadow Profile:</strong> External interpreters do not need NextAuth portal credentials. They can accept or decline job offers directly from their email inbox via secure magic links.
+                <strong>Portal invitation:</strong> We'll email them an invitation to set a password, so they can sign in without a join code. Until they do, they can still answer job offers from their email.
               </span>
             </div>
 

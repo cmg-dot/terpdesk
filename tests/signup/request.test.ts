@@ -42,7 +42,7 @@ const mailer = (calls: Call[], fail = false): SignupMailer => {
     calls.push([kind, ...args]);
     if (fail) throw new Error("ses down");
   };
-  return { link: record("link"), haveAccount: record("haveAccount"), profileElsewhere: record("profileElsewhere") };
+  return { link: record("link"), haveAccount: record("haveAccount"), profileElsewhere: record("profileElsewhere"), invite: record("invite") };
 };
 const run = async (input: unknown = form, fail = false) => {
   const calls: Call[] = [];

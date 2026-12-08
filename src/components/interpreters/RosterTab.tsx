@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { BellOff, Mail, Phone, Send, ShieldCheck, UserPlus } from "lucide-react";
@@ -27,6 +28,8 @@ interface RosterTabProps {
   filtersActive?: boolean;
   onManage: (target: ManageAccessTarget) => void;
   onAddExternal: () => void;
+  /** "Resend invite" on a shadow profile with a real email address. */
+  onResendInvite?: (interpreterId: string) => Promise<void>;
 }
 
 function getInterpreterInitials(name: string): string {
@@ -54,7 +57,17 @@ function getAvatarBgColor(name: string, isRegistered: boolean): string {
 }
 
 /** Interpreters page "Roster" tab: approved connections, with the Manage access action per row. */
-export const RosterTab = ({ items, searchQuery, filtersActive = false, onManage, onAddExternal }: RosterTabProps) => {
+export const RosterTab = ({ items, searchQuery, filtersActive = false, onManage, onAddExternal, onResendInvite }: RosterTabProps) => {
+  const [sending, setSending] = useState<string | null>(null);
+  const resend = async (id: string) => {
+    if (!onResendInvite) return;
+    setSending(id);
+    try {
+      await onResendInvite(id);
+    } finally {
+      setSending(null);
+    }
+  };
 
   if (items.length === 0) {
     return (
@@ -183,6 +196,17 @@ export const RosterTab = ({ items, searchQuery, filtersActive = false, onManage,
 
             {/* Action buttons */}
             <div className="flex items-center gap-3 sm:pt-1 self-start sm:self-auto">
+              {!isRegistered && !isPlaceholderEmail(interpreter.email) && onResendInvite && (
+                <button
+                  type="button"
+                  aria-label={`Resend invite to ${interpreter.name}`}
+                  disabled={sending === interpreter.id}
+                  onClick={() => void resend(interpreter.id)}
+                  className="text-xs px-3.5 py-1.5 rounded-full border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--mint-pale)] font-medium transition-colors disabled:opacity-60"
+                >
+                  {sending === interpreter.id ? "Sending…" : "Resend invite"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() =>
