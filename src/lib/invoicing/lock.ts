@@ -15,6 +15,8 @@ export interface JobInvoiceLock {
   /** "INV-0003", or "Draft". */
   label: string;
   draft: boolean;
+  /** A paid invoice cannot be voided until it is set back to Sent. */
+  paid: boolean;
 }
 
 export async function jobInvoiceLock(interpreterId: string, jobId: string): Promise<JobInvoiceLock | null> {
@@ -26,15 +28,18 @@ export async function jobInvoiceLock(interpreterId: string, jobId: string): Prom
       .where(and(eq(interpreterInvoices.interpreterId, interpreterId), eq(interpreterInvoiceLines.personalJobId, jobId), eq(interpreterInvoiceLines.counts, true)))
       .limit(1);
     if (!row) return null;
-    return row.number === null ? { label: "Draft", draft: true } : { label: formatInvoiceNumber(row.number), draft: false };
+    return row.number === null ? { label: "Draft", draft: true, paid: false } : { label: formatInvoiceNumber(row.number), draft: false, paid: row.status === "paid" };
   } catch (err) {
     if (!isMissingTable(err)) logError("invoicing.lock", err);
     return null;
   }
 }
 
-export const lockMessage = (lock: JobInvoiceLock): string =>
-  lock.draft ? "This job is on a draft invoice. Remove it from the draft to change it." : `This job is on invoice ${lock.label}. Void the invoice to change it.`;
+export const lockMessage = (lock: JobInvoiceLock): string => {
+  if (lock.draft) return "This job is on a draft invoice. Remove it from the draft to change it.";
+  if (lock.paid) return `This job is on paid invoice ${lock.label}. Set the invoice back to Sent (Undo paid), then void it, to change this job.`;
+  return `This job is on invoice ${lock.label}. Void the invoice to change it.`;
+};
 
 /** Every job of the interpreter that is on a live invoice, as "INV-0003" or "Draft". Empty when invoicing is not set up or cannot be read. */
 export async function invoicedLabelsForMyWork(interpreterId: string): Promise<Record<string, string>> {

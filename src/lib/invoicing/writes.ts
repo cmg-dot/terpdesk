@@ -22,8 +22,8 @@ export type Reason = "not_found" | "wrong_status";
 export type TransitionOutcome = { ok: true } | { ok: false; reason: Reason };
 export type SaveDraftOutcome =
   | { ok: true; id: string }
-  | { ok: false; reason: Reason | "no_jobs" | "too_many_jobs" | "too_many" | "payer_archived" | "job_taken" | "job_unavailable" | "total_range" };
-export type SendOutcome = { ok: true; number: number } | { ok: false; reason: Reason | "no_settings" | "total_range" };
+  | { ok: false; reason: Reason | "no_jobs" | "too_many_jobs" | "too_many" | "payer_archived" | "job_taken" | "job_unavailable" | "total_range" | "zero_line" };
+export type SendOutcome = { ok: true; number: number } | { ok: false; reason: Reason | "no_settings" | "total_range" | "zero_line" };
 
 /**
  * Saves the business details and, when given, the first invoice number. Run inside a transaction: the upsert locks the settings row, so a
@@ -81,6 +81,8 @@ export async function saveDraft(exec: Exec, interpreterId: string, input: { draf
   const terms = termsOf(payer);
   const priced = jobs.map((job) => ({ job, amounts: lineAmounts(job, terms) as LineAmounts }));
   const totals = totalsOf(priced.map((p) => p.amounts));
+  // Every line must be worth at least a cent (the database requires it); say why before it refuses.
+  if (priced.some((p) => p.amounts.amountCents < 1)) return { ok: false, reason: "zero_line" };
   if (!totalOk(totals.totalCents)) return { ok: false, reason: "total_range" };
 
   const header = { payerId, serviceCents: totals.serviceCents, mileageCents: totals.mileageCents, totalCents: totals.totalCents };
@@ -120,6 +122,7 @@ export async function sendInvoice(exec: Exec, interpreterId: string, id: string,
   const lines = await exec.select().from(interpreterInvoiceLines).where(eq(interpreterInvoiceLines.invoiceId, id)).orderBy(interpreterInvoiceLines.position);
   const repriced = lines.map((l) => ({ id: l.id, amounts: amountsFor(l.workedMinutes, l.countedMilesTenths, terms) }));
   const totals = totalsOf(repriced.map((r) => r.amounts));
+  if (repriced.some((r) => r.amounts.amountCents < 1)) return { ok: false, reason: "zero_line" };
   if (!totalOk(totals.totalCents)) return { ok: false, reason: "total_range" };
 
   const [counter] = await exec

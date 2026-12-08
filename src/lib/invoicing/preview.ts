@@ -1,5 +1,5 @@
 import { MAX_INVOICE_CENTS, MAX_LINES } from "@/lib/invoicing/limits";
-import { TOO_MANY_LINES, TOTAL_RANGE } from "@/lib/invoicing/copy";
+import { TOO_MANY_LINES, TOTAL_RANGE, ZERO_LINE } from "@/lib/invoicing/copy";
 import { lineAmounts, totalsOf } from "@/lib/invoicing/math";
 import type { LineAmounts, RateTerms } from "@/lib/invoicing/math";
 import type { PersonalJobView } from "@/lib/personalJobs";
@@ -27,6 +27,7 @@ export function draftPreview(payer: RateTerms | null, jobs: readonly PersonalJob
   const totals = totalsOf(lines.map((l) => l.amounts));
   let problem: string | null = null;
   if (lines.length > MAX_LINES) problem = TOO_MANY_LINES;
+  else if (lines.some((l) => l.amounts.amountCents < 1)) problem = ZERO_LINE;
   else if (lines.length > 0 && (totals.totalCents < 1 || totals.totalCents > MAX_INVOICE_CENTS)) problem = TOTAL_RANGE;
   return { lines, totals, problem };
 }

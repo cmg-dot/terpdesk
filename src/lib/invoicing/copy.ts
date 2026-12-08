@@ -13,6 +13,8 @@ export const ALREADY_SENT = "That invoice has already been sent.";
 export const ONLY_DRAFT = "Only a draft can be changed.";
 export const ONLY_SENT_PAID = "Only a sent invoice can be marked paid.";
 export const TOTAL_RANGE = "An invoice total must be from $0.01 to $100,000.00.";
+export const ZERO_LINE =
+  "One of these jobs rounds to $0.00: its billed time at this payer's hourly rate is worth less than half a cent, and no mileage is billed for it. Raise the hourly rate or the minimum time, or leave that job off.";
 export const JOB_TAKEN = "One of those jobs is already on another invoice. Refresh and choose again.";
 export const JOB_UNAVAILABLE = "One of those jobs cannot be invoiced (it must have ended and have time worked). Refresh and choose again.";
 export const PAYER_ARCHIVED = "That payer is archived. Choose another payer.";
@@ -33,6 +35,7 @@ export const DRAFT_PROBLEMS: Record<string, string> = {
   job_taken: JOB_TAKEN,
   job_unavailable: JOB_UNAVAILABLE,
   total_range: TOTAL_RANGE,
+  zero_line: ZERO_LINE,
   not_found: "That invoice or payer could not be found.",
   wrong_status: ONLY_DRAFT,
 };
@@ -42,4 +45,5 @@ export const SEND_PROBLEMS: Record<string, string> = {
   wrong_status: ALREADY_SENT,
   no_settings: NO_SETTINGS,
   total_range: TOTAL_RANGE,
+  zero_line: ZERO_LINE,
 };

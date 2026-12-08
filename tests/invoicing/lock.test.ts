@@ -37,7 +37,7 @@ describe("an invoiced job", () => {
     for (const [line, message] of [
       [{ number: null, status: "draft" }, "This job is on a draft invoice. Remove it from the draft to change it."],
       [{ number: 3, status: "sent" }, "This job is on invoice INV-0003. Void the invoice to change it."],
-      [{ number: 12, status: "paid" }, "This job is on invoice INV-0012. Void the invoice to change it."],
+      [{ number: 12, status: "paid" }, "This job is on paid invoice INV-0012. Set the invoice back to Sent (Undo paid), then void it, to change this job."],
     ] as const) {
       reset();
       state.session = interpreter(ME);
