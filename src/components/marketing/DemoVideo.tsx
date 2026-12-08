@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
 import { Play } from "lucide-react";
 import { ASSETS, LAUNCH_VIDEO } from "@/components/marketing/assets";
@@ -14,48 +13,45 @@ interface ViewProps {
   playing: boolean;
   /** The film could not be loaded (an error from the video element). */
   failed?: boolean;
+  videoRef?: React.Ref<HTMLVideoElement>;
   onPlay: () => void;
   onError?: () => void;
   children?: React.ReactNode;
 }
 
 /**
- * Runs when the video is drawn, which is inside the click's own render: focus it (the button it replaces had the focus) and start it, so
- * Safari sees the play call in the gesture. A refused play() is fine: the browser's own controls are there. A stable function, so it runs once.
+ * Starts the film. Called from the tap itself, on the video that is already in the page: iOS WebKit only lets a video with sound start
+ * from a play() made inside the gesture, and a video swapped in after the tap counts as a second one. A refused play() is fine: the
+ * browser's own controls appear and the visitor can press them.
  */
-export function startFilm(el: HTMLVideoElement | null): void {
-  if (!el) return;
-  el.focus();
-  void el.play()?.catch(() => undefined);
+export function playFilm(el: HTMLVideoElement | null): void {
+  void el?.play()?.catch(() => undefined);
 }
 
 /**
- * The demo video frame. Before a click: our own poster and a play button, and nothing of the film is requested. After it: one native
- * video of our own file, with sound and the browser's controls, focused (the button it replaces had the focus). With scripts off, a
- * plain link opens the file.
+ * The demo video frame. The video is in the page from the start (preload "none": none of the film is downloaded, only our own poster is
+ * shown) with the play button over it; a tap plays it and takes the button away, then the browser's controls take over. With scripts
+ * off, a plain link opens the file.
  */
-export function DemoVideoView({ transcript, playing, failed = false, onPlay, onError, children }: ViewProps) {
+export function DemoVideoView({ transcript, playing, failed = false, videoRef, onPlay, onError, children }: ViewProps) {
   const poster = ASSETS.poster;
   return (
     <div>
       <div className="relative aspect-video w-full overflow-hidden rounded-3xl border border-[var(--banner-edge)] bg-[var(--surface)] shadow-[0_40px_80px_-40px_rgb(var(--forest-rgb)/0.55)]">
-        {playing ? (
-          <video
-            ref={startFilm}
-            src={LAUNCH_VIDEO.src}
-            poster={poster.src}
-            aria-label={DEMO_COPY.videoLabel}
-            aria-describedby="demo-caption"
-            onError={onError}
-            controls
-            autoPlay
-            playsInline
-            preload="auto"
-            className="absolute inset-0 h-full w-full bg-black focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-white"
-          />
-        ) : (
+        <video
+          ref={videoRef}
+          src={LAUNCH_VIDEO.src}
+          poster={poster.src}
+          aria-label={DEMO_COPY.videoLabel}
+          aria-describedby="demo-caption"
+          onError={onError}
+          controls={playing}
+          playsInline
+          preload="none"
+          className="absolute inset-0 h-full w-full bg-black object-cover focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-white"
+        />
+        {!playing && (
           <>
-            <Image src={poster.src} alt={poster.alt} width={poster.width} height={poster.height} sizes="(min-width: 1024px) 1000px, 94vw" className="absolute inset-0 h-full w-full object-cover" />
             <m.button
               type="button"
               aria-label={DEMO_COPY.play}
@@ -88,7 +84,16 @@ export function DemoVideoView({ transcript, playing, failed = false, onPlay, onE
 
 /** The frame with its own play state. */
 export function DemoVideo({ transcript, children }: { transcript: string[]; children?: React.ReactNode }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  return <DemoVideoView transcript={transcript} playing={playing} failed={failed} onPlay={() => setPlaying(true)} onError={() => setFailed(true)}>{children}</DemoVideoView>;
+  // The button that had the focus is gone: once the video has its controls (a video without them cannot take focus), the focus goes to it.
+  useEffect(() => {
+    if (playing) videoRef.current?.focus();
+  }, [playing]);
+  const tap = () => {
+    playFilm(videoRef.current);
+    setPlaying(true);
+  };
+  return <DemoVideoView transcript={transcript} playing={playing} failed={failed} videoRef={videoRef} onPlay={tap} onError={() => setFailed(true)}>{children}</DemoVideoView>;
 }

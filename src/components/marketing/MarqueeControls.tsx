@@ -1,28 +1,51 @@
 "use client";
 
-import { useState } from "react";
-import { useArmed } from "@/components/marketing/useArmed";
+import { useEffect, useState } from "react";
+
+/** Each tap or click flips the gallery between paused and playing; the first one pauses it. */
+export const nextPaused = (current: string | null): "true" | "false" => (current === "true" ? "false" : "true");
+
+/** The keys that act like a tap on a focused track. */
+export const isToggleKey = (key: string): boolean => key === "Enter" || key === " ";
 
 /**
- * The gallery's pause button: it marks the gallery paused (the CSS stops the tracks) and flips its own label. It only appears once the page has
- * loaded its script, so with scripts off there is no button that does nothing (the tracks still move, and pause on hover and focus, by CSS).
- * Under reduced motion the tracks do not move and the stylesheet hides this button.
+ * Tap or click a screen in the gallery to pause its motion, again to resume (no separate button). Once the page has loaded its script this
+ * listens on each track itself (a phone does not send a tap to a distant ancestor), marks the tracks armed (the CSS shows a pointer),
+ * adds the instruction to each track's name for screen readers, and says "Motion paused." or "Motion playing." in a polite status. With
+ * scripts off nothing changes: the tracks still pause under a mouse and on keyboard focus, by CSS. Reduced motion has no moving tracks.
  */
-export function MarqueeControls({ targetId, pause, play }: { targetId: string; pause: string; play: string }) {
-  const armed = useArmed();
-  const [paused, setPaused] = useState(false);
-  if (!armed) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        const next = !paused;
-        setPaused(next);
-        document.getElementById(targetId)?.setAttribute("data-paused", String(next));
-      }}
-      className="marquee-controls inline-flex min-h-11 items-center rounded-full border border-[var(--banner-edge)] bg-white px-5 text-sm font-medium text-[var(--forest)] hover:bg-[var(--tint)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--forest)]"
-    >
-      {paused ? play : pause}
-    </button>
-  );
+export function MarqueeControls({ targetId, hint, paused: pausedText, playing: playingText }: { targetId: string; hint: string; paused: string; playing: string }) {
+  const [paused, setPaused] = useState<boolean | null>(null);
+  useEffect(() => {
+    const root = document.getElementById(targetId);
+    if (!root) return;
+    const toggle = () => {
+      const next = nextPaused(root.getAttribute("data-paused"));
+      root.setAttribute("data-paused", next);
+      setPaused(next === "true");
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target !== e.currentTarget || !isToggleKey(e.key)) return;
+      e.preventDefault();
+      toggle();
+    };
+    const tracks = Array.from(root.querySelectorAll<HTMLElement>(".marquee"));
+    const labels = tracks.map((t) => t.getAttribute("aria-label") ?? "");
+    tracks.forEach((t, i) => {
+      t.addEventListener("click", toggle);
+      t.addEventListener("keydown", onKey);
+      t.dataset.armed = "true";
+      t.setAttribute("aria-label", `${labels[i]}. ${hint}`);
+    });
+    return () => {
+      tracks.forEach((t, i) => {
+        t.removeEventListener("click", toggle);
+        t.removeEventListener("keydown", onKey);
+        delete t.dataset.armed;
+        t.setAttribute("aria-label", labels[i]);
+      });
+      root.removeAttribute("data-paused");
+    };
+  }, [targetId, hint]);
+  return <span role="status" className="sr-only">{paused === null ? "" : paused ? pausedText : playingText}</span>;
 }

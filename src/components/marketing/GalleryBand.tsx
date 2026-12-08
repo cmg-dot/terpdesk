@@ -34,17 +34,15 @@ function Track({ ids, repeat, direction, itemClass, label, seconds }: { ids: rea
 
 /**
  * The gallery between the hero and the tour: two tracks of real screenshots in device frames, the laptops gliding left over the phones
- * gliding right. Server markup and CSS only (landing.css); the one client part is the pause button. See MarqueeControls.tsx.
+ * gliding right. Server markup and CSS only (landing.css); the one client part is the tap-to-pause island. See MarqueeControls.tsx.
  */
 export function GalleryBand() {
   return (
     <section id="gallery" aria-labelledby="gallery-title" className="scroll-mt-20 border-t border-[var(--banner-edge)]">
       <div className="mx-auto max-w-[1160px] px-4 pt-20 sm:px-6">
         <EditorialHeading as="h2" id="gallery-title" bold={GALLERY.heading[0]} light={GALLERY.heading[1]} className="max-w-2xl text-3xl tracking-tight text-[var(--forest)] sm:text-5xl" />
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-xl text-[17px] leading-relaxed text-[var(--tint-ink)]">{GALLERY.caption}</p>
-          <MarqueeControls targetId="gallery" pause={GALLERY.pause} play={GALLERY.play} />
-        </div>
+        <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[var(--tint-ink)]">{GALLERY.caption}</p>
+        <MarqueeControls targetId="gallery" hint={GALLERY.hint} paused={GALLERY.statusPaused} playing={GALLERY.statusPlaying} />
       </div>
       <div className="mt-10 space-y-8 pb-20">
         <Track ids={GALLERY_TRACKS.desktop.ids} repeat={GALLERY_TRACKS.desktop.repeat} direction="left" itemClass="w-[300px] sm:w-[440px]" label={GALLERY.desktopLabel} seconds={80} />

@@ -96,6 +96,7 @@ describe("the launch film's words", () => {
     ]) assert.ok(transcript.includes(line), line);
   });
   it("says the film's length in the caption and the hero link, and it is the file's length", () => {
+    assert.equal(content.DEMO_COPY.caption, "See how requests, staffing, and interpreter offers work together in 43 seconds.");
     assert.ok(content.DEMO_COPY.caption.includes(String(LAUNCH_VIDEO.seconds)));
     assert.equal(content.CTA.watch, `Watch the ${LAUNCH_VIDEO.seconds}-second tour`);
   });

@@ -27,14 +27,23 @@ const view = async (props: { transcript?: string[]; playing?: boolean; failed?: 
 const text = (html: string): string => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
 
 describe("before the click", () => {
-  it("shows our own poster and a play button, the caption, and nothing of the film", async () => {
+  it("shows the poster and a play button over a video that is already in the page (so the first tap is a play gesture on a real video), with the caption", async () => {
     const html = await section();
     assert.match(html, /<button[^>]*aria-label="Play the demo walkthrough"/);
     assert.ok(html.includes("demo-poster.webp"));
     assert.ok(html.includes('id="demo"'));
     assert.ok(text(html).includes(DEMO_COPY.caption) && text(html).includes(DEMO_COPY.soundNote));
-    assert.ok(!html.includes("<video") && !html.includes("<iframe"), "no player before a click");
-    assert.ok(!html.replace(/<noscript>[\s\S]*?<\/noscript>/g, "").includes("/videos/"), "the file is named only inside noscript");
+    assert.ok(!html.includes("<iframe"));
+    const videos = html.match(/<video[^>]*>/g) ?? [];
+    assert.equal(videos.length, 1);
+  });
+  it("downloads none of the film before the tap: preload none, no autoplay, no controls yet, sound on, plays inline", async () => {
+    const tag = (await section()).match(/<video[^>]*>/)?.[0] ?? "";
+    assert.ok(tag.includes(`src="${LAUNCH_VIDEO.src}"`), tag);
+    assert.match(tag, /preload="none"/);
+    assert.match(tag, /\splaysinline(=""|\s|>)/i);
+    assert.match(tag, /poster="\/marketing\/demo-poster\.webp"/);
+    assert.ok(!/\sautoplay/i.test(tag) && !/\scontrols/i.test(tag) && !/\smuted/i.test(tag) && !/\sloop/i.test(tag), tag);
   });
   it("no longer says the film is coming soon, and names no third party", async () => {
     const html = await section();
@@ -58,39 +67,41 @@ describe("before the click", () => {
   });
 });
 
-describe("after the click", () => {
-  it("draws exactly one native video of our own file, with sound, controls and the poster, and nothing else", async () => {
+describe("after the tap", () => {
+  it("is the same single video, now with the browser's controls, with sound, playing once", async () => {
     const html = await view({ playing: true });
     const videos = html.match(/<video[^>]*>/g) ?? [];
     assert.equal(videos.length, 1);
     const tag = videos[0];
     assert.ok(tag.includes(`src="${LAUNCH_VIDEO.src}"`), tag);
     assert.match(tag, /\scontrols(=""|\s|>)/);
-    assert.match(tag, /\sautoPlay(=""|\s|>)|\sautoplay(=""|\s|>)/i);
     assert.match(tag, /\splaysinline(=""|\s|>)/i);
-    assert.match(tag, /preload="auto"/);
+    assert.match(tag, /preload="none"/);
     assert.match(tag, /poster="\/marketing\/demo-poster\.webp"/);
     assert.ok(!/\smuted/i.test(tag) && !/\sloop/i.test(tag), "the film has sound and plays once");
     assert.match(tag, /(?:aria-label|title)="[^"]{8,}"/);
     assert.ok(!html.includes("<iframe"));
     assert.ok(!/(?:src|href)="https?:/.test(html), "nothing from another host");
   });
-  it("no longer draws the play button, which the video replaces", async () => {
+  it("takes the play button away, which the video replaces", async () => {
     assert.ok(!(await view({ playing: true })).includes(DEMO_COPY.play));
   });
 });
 
 describe("review fixes", () => {
-  it("starts the film from a stable ref inside the click's own render: it focuses the video and calls play(), and a refused play() is swallowed (Safari may refuse sound without a gesture)", async () => {
-    const { startFilm } = await import("@/components/marketing/DemoVideo");
+  it("plays the film from the tap itself: playFilm calls play() on the video that is already there, and a refused play() is swallowed", async () => {
+    const { playFilm } = await import("@/components/marketing/DemoVideo");
     const calls: string[] = [];
-    const refused = { focus: () => calls.push("focus"), play: () => { calls.push("play"); return Promise.reject(new Error("NotAllowedError")); } };
-    startFilm(refused as unknown as HTMLVideoElement);
+    const refused = { play: () => { calls.push("play"); return Promise.reject(new Error("NotAllowedError")); } };
+    playFilm(refused as unknown as HTMLVideoElement);
     await new Promise((r) => setTimeout(r, 0));
-    assert.deepEqual(calls, ["focus", "play"]);
-    assert.doesNotThrow(() => startFilm(null));
+    assert.deepEqual(calls, ["play"]);
+    assert.doesNotThrow(() => playFilm(null));
+    assert.doesNotThrow(() => playFilm({ play: () => undefined } as unknown as HTMLVideoElement), "an old browser's play() returns nothing");
     const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "DemoVideo.tsx"), "utf8");
-    assert.match(src, /ref=\{startFilm\}/, "an inline ref function would run again on every render");
+    const first = src.indexOf("playFilm(videoRef.current)");
+    assert.ok(first > 0 && first < src.indexOf("setPlaying(true)"), "play() must be called first, inside the tap, before any state change");
+    assert.match(src, /useEffect\([^]*focus\(\)[^]*\[playing\]/, "focus moves to the video after it has its controls (a video without controls cannot take focus)");
   });
   it("when the film cannot load, says so and offers the file and the transcript; otherwise says nothing", async () => {
     const bad = await view({ playing: true, failed: true });

@@ -183,7 +183,7 @@ export const FAQ: { q: string; a: string }[] = [
 export const DEMO_COPY = {
   eyebrow: "See it in action",
   title: "A walkthrough of terpDESK",
-  caption: "A 43-second tour: a forwarded email becomes a draft, your staff choose who gets the offer, and the interpreter answers from the app.",
+  caption: "See how requests, staffing, and interpreter offers work together in 43 seconds.",
   soundNote: "It plays with sound, and it reads fine without it. The words are written out below.",
   play: "Play the demo walkthrough",
   videoLabel: "terpDESK launch video",
@@ -213,8 +213,9 @@ export const CTA = {
 export const GALLERY = {
   heading: ["Every screen,", "one workspace."] as [string, string],
   caption: "Real terpDESK screens with invented people: the agency's desktop above, the interpreter's phone below.",
-  pause: "Pause motion",
-  play: "Play motion",
+  hint: "Press to pause or resume the motion.",
+  statusPaused: "Motion paused.",
+  statusPlaying: "Motion playing.",
   desktopLabel: "Agency screens on a laptop",
   phoneLabel: "Interpreter screens on a phone",
 } as const;

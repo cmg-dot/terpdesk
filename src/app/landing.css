@@ -115,7 +115,8 @@
 /*
  * The gallery band (components/marketing/GalleryBand.tsx): two tracks of screenshots moving past each other, by CSS only. Each track holds its
  * set twice and moves by exactly half its own width (the gaps are padding inside the items, so the halves are equal), then starts again.
- * They stop under the pointer, when anything inside has keyboard focus, and when the pause button marks the gallery paused.
+ * They stop under a mouse pointer (until the visitor has chosen by clicking), when a track has keyboard focus, and when a tap or click marks the
+ * gallery paused (MarqueeControls.tsx: tapping a screen pauses it, tapping again resumes; there is no separate button).
  */
 .marquee {
   position: relative;
@@ -150,10 +151,18 @@
   from { transform: translateX(-50%); }
   to { transform: translateX(0); }
 }
-.marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track,
+.marquee[data-armed] {
+  cursor: pointer;
+}
+.marquee:focus-visible .marquee-track,
 #gallery[data-paused="true"] .marquee-track {
   animation-play-state: paused;
+}
+/* A real pointer pauses a track it rests on, until the visitor has chosen. (A phone's :hover sticks after a tap, so touch does not use it.) */
+@media (hover: hover) and (pointer: fine) {
+  #gallery:not([data-paused]) .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
@@ -171,8 +180,8 @@
   .marquee-item {
     scroll-snap-align: center;
   }
-  .marquee-controls {
-    display: none;
+  .marquee[data-armed] {
+    cursor: auto;
   }
 }
 

@@ -95,13 +95,18 @@ describe("the motion (CSS only)", () => {
     assert.match(css, /\.marquee-track\s*\{[^}]*animation:\s*marquee-left[^}]*linear infinite/);
     assert.match(css, /\.marquee\[data-direction="right"\]\s+\.marquee-track\s*\{[^}]*animation-name:\s*marquee-right/);
   });
-  it("pauses on hover, on focus within, and when the gallery is marked paused", () => {
-    assert.match(css, /\.marquee:hover \.marquee-track/);
-    assert.match(css, /\.marquee:focus-within \.marquee-track/);
+  it("pauses under a real pointer until the visitor has chosen, on keyboard focus, and when the gallery is marked paused (a mouse click or a touch does not leave it stuck)", () => {
+    assert.match(css, /@media \(hover: hover\) and \(pointer: fine\)\s*\{[^}]*#gallery:not\(\[data-paused\]\) \.marquee:hover \.marquee-track/);
+    assert.match(css, /\.marquee:focus-visible \.marquee-track/);
+    assert.ok(!/\.marquee:focus-within/.test(css), "focus-within stays true after a click, so the visitor could not resume");
+    assert.ok(!/^\.marquee:hover \.marquee-track/m.test(css), "plain :hover sticks after a tap on a phone");
     assert.match(css, /#gallery\[data-paused="true"\] \.marquee-track/);
     assert.match(css, /animation-play-state:\s*paused/);
   });
-  it("under reduced motion stops, shows one set, scrolls sideways with snap, and hides the pause button", () => {
+  it("shows a pointer over a track once the script is ready, so the click is discoverable", () => {
+    assert.match(css, /\.marquee\[data-armed\]\s*\{[^}]*cursor:\s*pointer/);
+  });
+  it("under reduced motion stops, shows one set, and scrolls sideways with snap", () => {
     const start = css.indexOf("@media (prefers-reduced-motion: reduce)", css.indexOf(".marquee-track"));
     assert.ok(start > 0);
     const block = css.slice(start, css.indexOf("\n}\n", start));
@@ -109,7 +114,7 @@ describe("the motion (CSS only)", () => {
     assert.match(block, /\.marquee-set\[aria-hidden="true"\]\s*\{[^}]*display:\s*none/);
     assert.match(block, /overflow-x:\s*auto/);
     assert.match(block, /scroll-snap-type/);
-    assert.match(block, /\.marquee-controls\s*\{[^}]*display:\s*none/);
+    assert.ok(!css.includes("marquee-controls"), "the standalone pause pill is gone");
   });
   it("uses no script for the motion: no framer-motion or hook in the band", () => {
     const src = read("src", "components", "marketing", "GalleryBand.tsx");
@@ -117,19 +122,44 @@ describe("the motion (CSS only)", () => {
   });
 });
 
-describe("the pause button", () => {
-  it("is the only client code of the band, and renders nothing before hydration", async () => {
+describe("tap or click a screen to pause and resume (no separate button)", () => {
+  it("has no button and no Pause motion pill in the band, and the server HTML promises nothing a script has to deliver (the hint is added to each track's name by the script)", async () => {
+    const html = await band();
+    assert.ok(!html.includes("<button") && !/Pause motion|Play motion/.test(html));
+    assert.ok(!html.includes(GALLERY.hint));
+  });
+  it("is a client island that draws only an empty polite status before hydration", async () => {
     const { MarqueeControls } = await import("@/components/marketing/MarqueeControls");
-    assert.equal(renderToStaticMarkup(React.createElement(MarqueeControls, { targetId: "gallery", pause: GALLERY.pause, play: GALLERY.play })), "");
-    assert.ok(!(await band()).includes("<button"), "no button in the server HTML");
+    const html = renderToStaticMarkup(React.createElement(MarqueeControls, { targetId: "gallery", hint: GALLERY.hint, paused: GALLERY.statusPaused, playing: GALLERY.statusPlaying }));
+    assert.match(html, /^<span[^>]*role="status"[^>]*class="sr-only"[^>]*><\/span>$|^<span[^>]*class="sr-only"[^>]*role="status"[^>]*><\/span>$/);
     assert.ok(read("src", "components", "marketing", "MarqueeControls.tsx").startsWith('"use client"'));
   });
-  it("toggles data-paused on the gallery, flips its label, and is at least 44px high", () => {
+  it("flips between paused and playing on every tap, starting paused", async () => {
+    const { nextPaused } = await import("@/components/marketing/MarqueeControls");
+    assert.equal(nextPaused(null), "true");
+    assert.equal(nextPaused("true"), "false");
+    assert.equal(nextPaused("false"), "true");
+  });
+  it("answers Enter and Space on a focused track, and nothing else", async () => {
+    const { isToggleKey } = await import("@/components/marketing/MarqueeControls");
+    assert.equal(isToggleKey("Enter"), true);
+    assert.equal(isToggleKey(" "), true);
+    for (const k of ["Tab", "a", "ArrowRight", "Escape"]) assert.equal(isToggleKey(k), false, k);
+  });
+  it("listens on each track itself (a phone does not send clicks to a distant ancestor), marks them armed, and cleans up", () => {
     const src = read("src", "components", "marketing", "MarqueeControls.tsx");
+    assert.match(src, /querySelectorAll[^)]*\.marquee/);
+    assert.match(src, /addEventListener\("click"/);
+    assert.match(src, /addEventListener\("keydown"/);
+    assert.match(src, /removeEventListener\("click"/);
     assert.match(src, /setAttribute\("data-paused"/);
-    assert.match(src, /paused \? play : pause/);
-    assert.match(src, /min-h-11/);
-    assert.equal(GALLERY.pause, "Pause motion");
-    assert.equal(GALLERY.play, "Play motion");
+    assert.match(src, /data-armed|dataset\.armed/);
+    assert.match(src, /setAttribute\("aria-label"/, "the hint joins each track's name once the script can act on it");
+  });
+  it("says the state out loud, and the strings are in content.ts", () => {
+    assert.equal(GALLERY.statusPaused, "Motion paused.");
+    assert.equal(GALLERY.statusPlaying, "Motion playing.");
+    assert.match(GALLERY.hint, /pause/i);
+    assert.ok(!("pause" in GALLERY) && !("play" in GALLERY));
   });
 });
