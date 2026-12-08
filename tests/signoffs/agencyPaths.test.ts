@@ -16,7 +16,7 @@ const USES_SIGNOFFS = /@\/lib\/signoffs|@\/db\/signoffSchema|@\/app\/actions\/jo
 
 /** Everything that may read sign-offs: the sign-off code itself, My work, and the interpreter's own invoices. */
 const ALLOWED = [
-  /^src\/lib\/signoffs\//, /^src\/db\/signoffSchema\.ts$/, /^src\/app\/actions\/jobSignoff\.ts$/, /^src\/app\/actions\/personalJobs\.ts$/, /^src\/app\/actions\/invoices\.ts$/,
+  /^src\/lib\/signoffs\//, /^src\/lib\/validation\/signoff\.ts$/, /^src\/db\/signoffSchema\.ts$/, /^src\/app\/actions\/jobSignoff\.ts$/, /^src\/app\/actions\/personalJobs\.ts$/, /^src\/app\/actions\/invoices\.ts$/,
   /^src\/app\/api\/my-work\//, /^src\/components\/myWork\//, /^src\/components\/invoices\//, /^src\/lib\/invoicing\//, /^src\/lib\/myWorkData\.ts$/,
 ];
 

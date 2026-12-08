@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { decodeSignaturePng } from "@/lib/signatureImage";
+import type { SignedHours } from "@/lib/signoffs/rules";
 
 /**
  * The personal-job sign-off form, checked on the server (the pictures are turned into bytes here, so this is server or test code). The
@@ -13,6 +14,8 @@ export interface SignoffData {
   signerPng: Buffer;
   interpreterName: string;
   interpreterPng: Buffer;
+  /** The hours the capture screen showed the signer: the sign-off is refused if the job no longer has them. */
+  shownHours: SignedHours;
 }
 export type SignoffParse = { ok: true; data: SignoffData } | { ok: false; error: string; fieldErrors: Record<string, string> };
 
@@ -23,6 +26,7 @@ const schema = z.object({
   signerName: z.string().trim().min(2, "Enter the signer's printed name.").max(100, "Enter the signer's printed name."),
   staffConfirmed: z.literal(true, { errorMap: () => ({ message: "Tick the box to confirm the signer is staff of the organization." }) }),
   interpreterName: z.string().trim().max(100, "That name is too long.").optional().default(""),
+  shownHours: z.object({ startsAt: z.string(), endsAt: z.string(), breakMinutes: z.number().int(), timeZone: z.string(), setting: z.string() }, { errorMap: () => ({ message: "Close the sign-off and open it again." }) }),
 });
 
 export function parseSignoff(input: unknown): SignoffParse {

@@ -61,7 +61,7 @@ describe("pngSize and fitWithin", () => {
 });
 
 describe("parseSignoff", () => {
-  const good = () => ({ jobId: "5c1d7f0e-8a2b-4c3d-9e4f-1a2b3c4d5e6f", signerName: "  Pat Lee  ", staffConfirmed: true, signerSignature: dataUrl(png640x180), interpreterName: "  Morgan Vale ", interpreterSignature: dataUrl(png90x300) });
+  const good = () => ({ jobId: "5c1d7f0e-8a2b-4c3d-9e4f-1a2b3c4d5e6f", signerName: "  Pat Lee  ", staffConfirmed: true, signerSignature: dataUrl(png640x180), interpreterName: "  Morgan Vale ", interpreterSignature: dataUrl(png90x300), shownHours: { startsAt: "2026-12-09T17:00:00.000Z", endsAt: "2026-12-09T18:30:00.000Z", breakMinutes: 0, timeZone: "America/Los_Angeles", setting: "" } });
   it("trims the names and gives the pictures as bytes", async () => {
     const { parseSignoff } = await import("@/lib/validation/signoff");
     const r = parseSignoff(good());

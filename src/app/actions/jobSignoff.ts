@@ -10,9 +10,9 @@ import { requireInterpreter } from "@/lib/auth/guards";
 import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { logError } from "@/lib/logError";
 import { toPersonalJobView } from "@/lib/personalJobs";
-import { ALREADY_SIGNED, JOB_NOT_FOUND, NOT_READY, NOT_STARTED, REMOVE_LOCKED_DRAFT, REMOVE_LOCKED_INVOICE, SIGNOFF_NOT_FOUND } from "@/lib/signoffs/copy";
-import { canSign } from "@/lib/signoffs/rules";
-import { insertSignoff, readJobSignoff, removeSignoff } from "@/lib/signoffs/store";
+import { ALREADY_SIGNED, HOURS_CHANGED, JOB_NOT_FOUND, NOT_READY, NOT_STARTED, REMOVE_LOCKED_DRAFT, REMOVE_LOCKED_INVOICE, SIGNOFF_NOT_FOUND, sentWithoutSignoff } from "@/lib/signoffs/copy";
+import { canSign, changedHours } from "@/lib/signoffs/rules";
+import { insertSignoff, jobInvoiceFor, readJobSignoff, removeSignoff } from "@/lib/signoffs/store";
 import type { SignoffMeta } from "@/lib/signoffs/store";
 import { proLockMessage } from "@/lib/subscription/service";
 import { parseSignoff } from "@/lib/validation/signoff";
@@ -44,16 +44,26 @@ export async function captureJobSignoff(input: unknown): Promise<CaptureSignoffR
   const parsed = parseSignoff(input);
   if (!parsed.ok) return { success: false, error: parsed.error, fieldErrors: parsed.fieldErrors };
   try {
-    const [row] = await db
-      .select()
-      .from(interpreterPersonalJobs)
-      .where(and(eq(interpreterPersonalJobs.id, parsed.data.jobId), eq(interpreterPersonalJobs.interpreterId, own.interpreterId)))
-      .limit(1);
-    if (!row) return { success: false, error: JOB_NOT_FOUND };
-    const job = toPersonalJobView(row);
-    if (!canSign(job, Date.now())) return { success: false, error: NOT_STARTED };
-    const made = await insertSignoff(db, own.interpreterId, job, parsed.data);
-    if (!made.ok) return { success: false, error: ALREADY_SIGNED };
+    // The job is read locked for the rest of the save, so an edit cannot change its hours between the check below and the insert.
+    const outcome = await db.transaction(async (tx): Promise<{ error: string } | { jobId: string }> => {
+      const [row] = await tx
+        .select()
+        .from(interpreterPersonalJobs)
+        .where(and(eq(interpreterPersonalJobs.id, parsed.data.jobId), eq(interpreterPersonalJobs.interpreterId, own.interpreterId)))
+        .limit(1)
+        .for("update");
+      if (!row) return { error: JOB_NOT_FOUND };
+      const job = toPersonalJobView(row);
+      if (!canSign(job, Date.now())) return { error: NOT_STARTED };
+      // The signer confirmed what the screen showed; if the job changed since (another device), their signature does not cover it.
+      if (changedHours(parsed.data.shownHours, { startsAt: job.startsAt, endsAt: job.endsAt, breakMinutes: job.breakMinutes, timeZone: job.timeZone, setting: job.setting })) return { error: HOURS_CHANGED };
+      const lock = await jobInvoiceFor(own.interpreterId, job.id);
+      if (lock && !lock.draft) return { error: sentWithoutSignoff(lock.label) };
+      const made = await insertSignoff(tx, own.interpreterId, job, parsed.data);
+      return made.ok ? { jobId: job.id } : { error: ALREADY_SIGNED };
+    });
+    if ("error" in outcome) return { success: false, error: outcome.error };
+    const job = { id: outcome.jobId };
     await writeAuditLog({ userId: own.session.user.id, userEmail: own.session.user.email ?? null, action: "personal_job_signed", details: `jobId=${job.id}` });
     revalidatePath("/my-work");
     const signoff = await readJobSignoff(own.interpreterId, job.id);

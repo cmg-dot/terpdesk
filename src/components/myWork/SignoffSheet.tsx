@@ -54,7 +54,12 @@ export function SignoffSheetBody({ job, onClose, onSigned }: Props) {
     setErrors({});
     try {
       const result = await submitSafely(
-        () => captureJobSignoff({ jobId: job.id, signerName, staffConfirmed, signerSignature, interpreterName, interpreterSignature }),
+        () =>
+          captureJobSignoff({
+            jobId: job.id, signerName, staffConfirmed, signerSignature, interpreterName, interpreterSignature,
+            // What this screen showed: the server refuses if the job changed since (another device).
+            shownHours: { startsAt: job.startsAt, endsAt: job.endsAt, breakMinutes: job.breakMinutes, timeZone: job.timeZone, setting: job.setting },
+          }),
         "We could not save the sign-off. Check your connection and try again.",
       );
       if (result.success) onSigned(result.signoff);
@@ -69,7 +74,7 @@ export function SignoffSheetBody({ job, onClose, onSigned }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex bg-white sm:items-center sm:justify-center sm:bg-black/40 sm:p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="signoff-title" className="h-full w-full overflow-y-auto bg-white p-4 sm:h-auto sm:max-h-[92vh] sm:max-w-2xl sm:rounded-2xl sm:p-6">
+      <div role="dialog" aria-modal="true" aria-labelledby="signoff-title" className="h-full w-full overflow-y-auto bg-white p-4 [scrollbar-gutter:stable] sm:h-auto sm:max-h-[92vh] sm:max-w-2xl sm:rounded-2xl sm:p-6">
         <h2 id="signoff-title" ref={heading} tabIndex={-1} className="text-[20px] font-semibold text-[var(--ink)] outline-none">On-site sign-off</h2>
         <p className="mt-1 text-[14px] text-[var(--ink)]">{personalJobWhen(job)}</p>
         <p className="text-[14px] text-[var(--sage)]">Hours worked: {(job.workedMinutes / 60).toFixed(2)}{job.breakMinutes > 0 ? `, after a ${job.breakMinutes} min break` : ""}{job.setting ? `. Setting: ${job.setting}` : ""}</p>

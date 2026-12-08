@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
+import { shouldRefit } from "@/lib/signaturePadRules";
 
 interface SignaturePadProps {
   /** Called with a PNG data URL after each stroke, or null when cleared. */
@@ -59,7 +60,7 @@ export const SignaturePad = ({ onChange, height = 180, disabled = false, label =
     const observer = new ResizeObserver(() => {
       const rect = canvas.getBoundingClientRect();
       const before = sizeRef.current;
-      if (before && Math.abs(rect.width - before.width) < 1 && Math.abs(rect.height - before.height) < 1) return;
+      if (!shouldRefit(before, rect)) return;
       if (!fit() || !before) return;
       if (!emptyRef.current) {
         emptyRef.current = true;

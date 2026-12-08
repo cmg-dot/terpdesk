@@ -12,6 +12,7 @@ import { hoursLabel, personalJobDateTile, personalJobFormValues, personalJobWhen
 import type { PersonalJobView } from "@/lib/personalJobs";
 import type { SignoffMeta } from "@/lib/signoffs/rules";
 import { submitSafely } from "@/lib/submitSafely";
+import { REMOVE_CONFIRM } from "@/lib/signoffs/copy";
 
 interface PersonalJobRowProps {
   job: PersonalJobView;
@@ -50,6 +51,8 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
   const locked = useProLocked();
   const [signing, setSigning] = useState(false);
   const [removingSignoff, setRemovingSignoff] = useState(false);
+  // A staff signature usually cannot be taken again once the signer has left: removing it asks first, like Delete.
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
 
   const removeSignoff = async () => {
     setRemovingSignoff(true);
@@ -60,6 +63,7 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
       else setError(result.error);
     } finally {
       setRemovingSignoff(false);
+      setConfirmingRemove(false);
     }
   };
 
@@ -140,12 +144,25 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
           <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-800">
             Signed by {signoff.signerName}, {formatInTimeZone(new Date(signoff.signedAt), signoff.hours.timeZone, "MMM d, h:mm a")}
           </span>
-          <button type="button" onClick={() => void removeSignoff()} disabled={removingSignoff} className={`${BUTTON} border border-[var(--banner-edge)] text-[var(--ink)] hover:bg-[var(--surface)]`}>
-            {removingSignoff ? "Removing..." : "Remove sign-off"}
-          </button>
+          {confirmingRemove ? (
+            <>
+              <span className="text-[13px] text-[var(--sage)]">{REMOVE_CONFIRM}</span>
+              <button type="button" onClick={() => void removeSignoff()} disabled={removingSignoff} className={`${BUTTON} bg-red-600 text-white hover:bg-red-700`}>
+                {removingSignoff ? "Removing..." : "Yes, remove"}
+              </button>
+              <button type="button" onClick={() => setConfirmingRemove(false)} disabled={removingSignoff} className={`${BUTTON} border border-[var(--banner-edge)] text-[var(--ink)] hover:bg-[var(--surface)]`}>
+                Keep
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setConfirmingRemove(true)} className={`${BUTTON} border border-[var(--banner-edge)] text-[var(--ink)] hover:bg-[var(--surface)]`}>
+              Remove sign-off
+            </button>
+          )}
         </div>
       )}
-      {!signoff && signable && !locked && !editing && (
+      {/* Not on a job already on a sent or paid invoice: that invoice was frozen without it, so it could never print. */}
+      {!signoff && signable && !locked && !editing && (!invoicedLabel || invoicedLabel === "Draft") && (
         <div className="mt-3 pl-[4.25rem]">
           <button type="button" onClick={() => setSigning(true)} className={`${BUTTON} border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--canvas)]`}>
             Get sign-off

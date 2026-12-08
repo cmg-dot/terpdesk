@@ -28,7 +28,7 @@ const job: PersonalJobView = {
   id: JOB, label: "Dr. Smith, private", setting: "Medical", startsAt: "2026-12-09T21:30:00.000Z", endsAt: "2026-12-09T23:00:00.000Z", timeZone: "America/Los_Angeles",
   breakMinutes: 15, miles: 4, roundTrip: true, countedMiles: 8, workedMinutes: 75,
 };
-const data = { jobId: JOB, signerName: "Pat Lee", staffConfirmed: true as const, signerPng: Buffer.from("signer-png"), interpreterName: "Morgan Vale", interpreterPng: Buffer.from("interp-png") };
+const data = { jobId: JOB, signerName: "Pat Lee", staffConfirmed: true as const, signerPng: Buffer.from("signer-png"), interpreterName: "Morgan Vale", interpreterPng: Buffer.from("interp-png"), shownHours: { startsAt: job.startsAt, endsAt: job.endsAt, breakMinutes: 15, timeZone: job.timeZone, setting: "Medical" } };
 
 describe("reading", () => {
   it("keys the interpreter's sign-offs by job, never reads the pictures, and scopes to the interpreter", async () => {

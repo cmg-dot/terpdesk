@@ -35,12 +35,16 @@ const signoffRow = () => ({
   id: "s-1", personalJobId: JOB, signerName: "Pat Lee", interpreterName: "", signedAt: new Date("2026-12-07T19:35:00Z"), startsAt: new Date("2026-12-07T17:00:00Z"),
   endsAt: new Date("2026-12-07T19:30:00Z"), breakMinutes: 0, timeZone: "America/Los_Angeles", setting: "Medical",
 });
-const input = (over: Record<string, unknown> = {}) => ({ jobId: JOB, signerName: "Pat Lee", staffConfirmed: true, signerSignature: png, interpreterName: "", interpreterSignature: png, ...over });
+const shownHours = { startsAt: "2026-12-07T17:00:00.000Z", endsAt: "2026-12-07T19:30:00.000Z", breakMinutes: 0, timeZone: "America/Los_Angeles", setting: "Medical" };
+const input = (over: Record<string, unknown> = {}) => ({ jobId: JOB, signerName: "Pat Lee", staffConfirmed: true, signerSignature: png, interpreterName: "", interpreterSignature: png, shownHours, ...over });
 const form = { label: "x", setting: "Medical", startDate: "2026-12-07", startTime: "09:00", endDate: "2026-12-07", endTime: "11:30", timeZone: "America/Los_Angeles", breakMinutes: "", miles: "", roundTrip: false };
 const audits = () => state.inserted.filter((i) => i.table === "audit_logs").map((i) => i.values as { action: string; details: string });
 
 before(async () => {
   await install();
+  // The capture runs in a transaction; the harness has none, so it runs on the same fake.
+  const fake = (await import("@/db")).db as unknown as { transaction: (fn: (tx: unknown) => Promise<unknown>) => Promise<unknown> };
+  fake.transaction = async (fn) => fn(fake);
   png = `data:image/png;base64,${(await sharp({ create: { width: 300, height: 100, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } } }).png().toBuffer()).toString("base64")}`;
   const a = await import("@/app/actions/jobSignoff");
   capture = a.captureJobSignoff as unknown as typeof capture;

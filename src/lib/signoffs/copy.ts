@@ -9,3 +9,7 @@ export const NOT_STARTED = "You can get a sign-off once the job has started.";
 export const JOB_NOT_FOUND = "That job could not be found.";
 export const SIGNOFF_NOT_FOUND = "That sign-off could not be found.";
 export const NOT_READY = "Sign-offs are not set up on this database yet. Please check back soon.";
+export const HOURS_CHANGED = "The job's hours changed after this screen opened. Close it, check the hours, and ask for the sign-off again.";
+export const REMOVE_CONFIRM = "Remove this sign-off? It cannot be taken again once the signer has left.";
+/** A job on a sent or paid invoice: that invoice was frozen without a sign-off, so one taken now could never print on it. */
+export const sentWithoutSignoff = (label: string): string => `This job is on invoice ${label}, which was sent without a sign-off, so a sign-off taken now would not print on it. Void the invoice first to add one.`;

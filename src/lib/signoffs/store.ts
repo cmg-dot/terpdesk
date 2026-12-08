@@ -91,6 +91,9 @@ export async function insertSignoff(exec: Exec, interpreterId: string, job: Pers
   }
 }
 
+/** The invoice a job is on, if any ("INV-0003", or a draft), as the invoicing lock sees it. Fails open like that lock. */
+export const jobInvoiceFor = jobInvoiceLock;
+
 /** Removes the job's sign-off; refused while the job is on a draft, sent or paid invoice (the invoice is what printed it). */
 export async function removeSignoff(exec: Exec, interpreterId: string, jobId: string): Promise<{ ok: true } | { ok: false; reason: "not_found" | "on_draft" | "on_invoice" }> {
   const lock = await jobInvoiceLock(interpreterId, jobId);
@@ -129,17 +132,20 @@ export async function signoffImage(interpreterId: string, kind: "job" | "line", 
   }
 }
 
-/** Whether this database has the sign-off tables (0023). Asked before a send, whose transaction a missing table would abort. */
+/**
+ * Whether this database has the sign-off tables (0023). Asked before a send, whose transaction a missing table would abort. Only a missing
+ * table means "no": any error THROWS, so the send fails and can be retried, instead of taking its number without its sign-offs. The plain
+ * name is resolved through the same search path as every other query.
+ */
 export async function signoffTablesReady(): Promise<boolean> {
-  try {
-    const rows = (await db.execute(sql`select to_regclass('public.interpreter_invoice_line_signoffs') is not null as ready`)) as unknown as { ready?: boolean }[];
-    return rows[0]?.ready === true;
-  } catch (err) {
-    return quietly("signoffs.ready", false)(err);
-  }
+  const rows = (await db.execute(sql`select to_regclass('interpreter_invoice_line_signoffs') is not null as ready`)) as unknown as { ready?: boolean }[];
+  return rows[0]?.ready === true;
 }
 
-/** The copies frozen onto these invoice lines, keyed by line id. The caller has already checked the invoice is the interpreter's. */
+/**
+ * The copies frozen onto these invoice lines, keyed by line id. The caller has already checked the invoice is the interpreter's. Fails open
+ * ONLY for a database without the table: any other error throws, so a sent invoice's PDF is never drawn without its sign-offs.
+ */
 export async function readLineSignoffs(lineIds: readonly string[]): Promise<Record<string, SignoffMeta>> {
   if (lineIds.length === 0) return {};
   try {
@@ -150,7 +156,8 @@ export async function readLineSignoffs(lineIds: readonly string[]): Promise<Reco
       .where(inArray(t.lineId, [...lineIds]));
     return Object.fromEntries(rows.map((r) => [r.lineId, metaOf({ ...r, id: r.lineId, personalJobId: "" })]));
   } catch (err) {
-    return quietly<Record<string, SignoffMeta>>("signoffs.lines", {})(err);
+    if (isMissingTable(err)) return {};
+    throw err;
   }
 }
 
