@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BADGES, HERO } from "@/components/marketing/content";
+import { BADGES, CTA, HERO } from "@/components/marketing/content";
 import { LEGAL_CONTACT } from "@/lib/legal/contact";
 
 (globalThis as { React?: typeof React }).React = React;
@@ -37,6 +37,16 @@ describe("the calls to action", () => {
     assert.ok(!without.includes("Explore live demo"));
     const withDemo = await draw("https://demo.example.test/login");
     assert.ok(withDemo.includes('href="https://demo.example.test/login"') && text(withDemo).includes("Explore live demo"));
+  });
+  it("links to the launch film with or without a demo address, after the buttons, with a decorative play icon", async () => {
+    for (const demo of [null, "https://demo.example.test/login"]) {
+      const html = await draw(demo);
+      const link = html.match(/<a [^>]*href="#demo"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+      assert.ok(link.includes(CTA.watch), String(demo));
+      assert.match(link, /<svg[^>]*aria-hidden="true"/);
+      assert.match(link, /min-h-11/);
+      assert.ok(html.indexOf(`href="mailto:${LEGAL_CONTACT.email}"`) < html.indexOf('href="#demo"'), "after the Talk to us button");
+    }
   });
   it("makes every button at least 44 px high", async () => {
     const html = await draw("https://demo.example.test/login");

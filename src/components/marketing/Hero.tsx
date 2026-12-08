@@ -1,3 +1,4 @@
+import { Play } from "lucide-react";
 import { CtaButton } from "@/components/marketing/CtaButton";
 import { CTA, HERO } from "@/components/marketing/content";
 import { Entrance } from "@/components/marketing/Entrance";
@@ -28,6 +29,10 @@ export function Hero({ demoHref, contactHref }: { demoHref: string | null; conta
         <Entrance index={1} className="mt-9 flex flex-wrap items-center gap-3">
           {demoHref && <CtaButton href={demoHref}>{CTA.demo}</CtaButton>}
           <CtaButton href={contactHref} variant={demoHref ? "quiet" : "primary"}>{CTA.contact}</CtaButton>
+          <a href="#demo" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[15px] font-semibold text-[var(--forest)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] focus-visible:ring-offset-2">
+            <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+            {CTA.watch}
+          </a>
         </Entrance>
         <Entrance index={2}>
           <ProductShowcase />
