@@ -32,8 +32,8 @@ describe("readyToSave", () => {
 
 describe("the capture screen", () => {
   const draw = async () => {
-    const { SignoffSheet } = await import("@/components/myWork/SignoffSheet");
-    return renderToStaticMarkup(React.createElement(SignoffSheet, { job, onClose: () => undefined, onSigned: () => undefined }));
+    const { SignoffSheetBody } = await import("@/components/myWork/SignoffSheet");
+    return renderToStaticMarkup(React.createElement(SignoffSheetBody, { job, onClose: () => undefined, onSigned: () => undefined }));
   };
   it("shows the signer the date, times, hours and setting, and never the private label", async () => {
     const html = await draw();
@@ -50,6 +50,11 @@ describe("the capture screen", () => {
     assert.match(html, /aria-label="Interpreter&#x27;s signature"/);
     assert.match(html, /<button[^>]*disabled=""[^>]*>Save sign-off<\/button>|<button[^>]*>Save sign-off<\/button>/);
     assert.match(html, /<button(?=[^>]*disabled="")[^>]*>Save sign-off</);
+  });
+  it("is drawn into the page body, so a moving card (a CSS transform) cannot shrink a full-screen sheet into itself", () => {
+    const src = read("src", "components", "myWork", "SignoffSheet.tsx");
+    assert.match(src, /createPortal\(<SignoffSheetBody[^>]*\/>, host\)/);
+    assert.match(src, /setHost\(document\.body\)/);
   });
   it("keeps both drawings after a failed save (only Clear empties a pad)", () => {
     const src = read("src", "components", "myWork", "SignoffSheet.tsx");

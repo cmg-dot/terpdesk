@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { captureJobSignoff } from "@/app/actions/jobSignoff";
 import { SignaturePad } from "@/components/ui/SignaturePad";
 import { personalJobWhen } from "@/lib/personalJobs";
@@ -24,7 +25,7 @@ const SECTION = "space-y-3 rounded-2xl border border-[var(--banner-edge)] p-4";
  * setting (never the private label, the payer or a rate), prints their name, confirms they are the organization's staff and signs; then the
  * interpreter signs. Both pads stay on one scrolling screen, so going back never loses a drawing, and a failed save keeps both.
  */
-export function SignoffSheet({ job, onClose, onSigned }: Props) {
+export function SignoffSheetBody({ job, onClose, onSigned }: Props) {
   const [signerName, setSignerName] = useState("");
   const [staffConfirmed, setStaffConfirmed] = useState(false);
   const [signerSignature, setSignerSignature] = useState<string | null>(null);
@@ -104,4 +105,15 @@ export function SignoffSheet({ job, onClose, onSigned }: Props) {
       </div>
     </div>
   );
+}
+
+/**
+ * The sheet, drawn straight into the page body. A job card moves (a CSS transform), and anything `position: fixed` inside a transformed
+ * element is fixed to that element instead of the screen, so the sheet would shrink into the card. It opens on a tap, after hydration, so the
+ * one frame without a host is never seen.
+ */
+export function SignoffSheet(props: Props) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => setHost(document.body), []);
+  return host ? createPortal(<SignoffSheetBody {...props} />, host) : null;
 }
