@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { LAUNCH_VIDEO } from "@/components/marketing/assets";
 import * as content from "@/components/marketing/content";
 
 /** Everything the landing page says is in content.ts, so it can be read and signed off in one place, and the claims can be checked. */
@@ -69,13 +70,38 @@ describe("features", () => {
 });
 
 describe("the rest", () => {
-  it("has a FAQ, navigation, hero copy, demo copy and an empty transcript until Christy records", () => {
+  it("has a FAQ, navigation and hero copy", () => {
     assert.ok(content.FAQ.length >= 5 && content.FAQ.every((f) => f.q && f.a));
     assert.deepEqual(content.NAV.map((n) => n.href), ["#features", "#how-it-works", "#demo", "#security"]);
     assert.equal(content.HERO.headline.join(" "), "Your interpreting business. One place.");
     assert.ok(content.HERO.agencies && content.HERO.interpreters);
-    assert.deepEqual(content.DEMO_TRANSCRIPT, []);
-    assert.equal(content.DEMO_COPY.soonTitle, "Demo Walkthrough Coming Soon: Narrated by Christy");
+  });
+});
+
+describe("the launch film's words", () => {
+  const transcript = content.DEMO_TRANSCRIPT.join(" ");
+  it("has a four paragraph transcript: the three acts, then the end card", () => {
+    assert.equal(content.DEMO_TRANSCRIPT.length, 4);
+    for (const p of content.DEMO_TRANSCRIPT) assert.ok(p.length >= 60, p);
+  });
+  it("quotes the film's own on-screen words, so the transcript matches what a viewer reads", () => {
+    for (const line of [
+      "Job submitted directly or forwarded email?",
+      "Forward the request email.",
+      "You choose who gets the offer.",
+      "Hours reviewed before anything is billed.",
+      "Your work, across your agencies.",
+      "Scheduling and dispatch for sign language interpreting agencies and interpreters.",
+      "myterpdesk.com",
+    ]) assert.ok(transcript.includes(line), line);
+  });
+  it("says the film's length in the caption and the hero link, and it is the file's length", () => {
+    assert.ok(content.DEMO_COPY.caption.includes(String(LAUNCH_VIDEO.seconds)));
+    assert.equal(content.CTA.watch, `Watch the ${LAUNCH_VIDEO.seconds}-second tour`);
+  });
+  it("has a sound note, and no longer says the video is coming soon", () => {
+    assert.ok(content.DEMO_COPY.soundNote.length > 20);
+    assert.ok(!("soonTitle" in content.DEMO_COPY) && !("soonNote" in content.DEMO_COPY));
   });
 });
 

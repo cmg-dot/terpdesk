@@ -183,20 +183,26 @@ export const FAQ: { q: string; a: string }[] = [
 export const DEMO_COPY = {
   eyebrow: "See it in action",
   title: "A walkthrough of terpDESK",
-  soonTitle: "Demo Walkthrough Coming Soon: Narrated by Christy",
-  soonNote: "Captions and a full transcript will come with the video. In the meantime, try the live demo or get in touch.",
+  caption: "A 43-second tour: a forwarded email becomes a draft, your staff choose who gets the offer, and the interpreter answers from the app.",
+  soundNote: "It plays with sound, and it reads fine without it. The words are written out below.",
   play: "Play the demo walkthrough",
   transcriptShow: "Read the transcript",
   transcriptHide: "Hide the transcript",
 } as const;
 
-/** The words of Christy's narration, filled in from her script once she records. Empty until then (the transcript control stays hidden). */
-export const DEMO_TRANSCRIPT: string[] = [];
+/** The launch film's words, quoting its on-screen captions in order: the three acts, then the end card. (Christy's voiceover, when it comes, says the same things.) */
+export const DEMO_TRANSCRIPT: string[] = [
+  "Job submitted directly or forwarded email? Forward the request email. Requests in one place, read with text-matching rules, not AI. It lands as a draft. Staff review it first.",
+  "You choose who gets the offer. Offers go to the interpreters you pick, with ODHH travel-time rules built in. Hours reviewed before anything is billed. Approval records the service. It does not create pay or an invoice.",
+  "Your work, across your agencies. Offers: accept or decline from the app. In person for ODHH? Ask for travel time. Accepting books the job. Your agency sees your answers. Interpreters can work on their own too, with jobs, calendar and prep in one place, and CEUs and renewals that are private to you. Agencies never see them.",
+  "terpDESK. Scheduling and dispatch for sign language interpreting agencies and interpreters. myterpdesk.com",
+];
 
 export const CTA = {
   contact: "Talk to us",
   contactClosing: "Contact us for agency onboarding",
   demo: "Explore live demo",
+  watch: "Watch the 43-second tour",
   interpreter: "Interpreters: create your account",
   signIn: "Sign in",
 } as const;
