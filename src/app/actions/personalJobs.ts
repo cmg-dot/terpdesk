@@ -13,6 +13,9 @@ import { logError } from "@/lib/logError";
 import { toPersonalJobView } from "@/lib/personalJobs";
 import type { PersonalJobView } from "@/lib/personalJobs";
 import { readPersonalJobs } from "@/lib/personalJobsStore";
+import { HOURS_LOCKED } from "@/lib/signoffs/copy";
+import { changedHours } from "@/lib/signoffs/rules";
+import { readJobSignoff } from "@/lib/signoffs/store";
 import { MAX_PERSONAL_JOBS, parsePersonalJob } from "@/lib/validation/personalJob";
 import type { PersonalJobField, PersonalJobInput } from "@/lib/validation/personalJob";
 
@@ -81,6 +84,10 @@ export async function savePersonalJob(input: PersonalJobInput & { id?: string })
       if (!idSchema.safeParse(input.id).success) return { success: false, error: NOT_FOUND };
       const invoiced = await jobInvoiceLock(interpreterId, input.id);
       if (invoiced) return { success: false, error: lockMessage(invoiced) };
+      // A sign-off confirmed these hours: they stay as signed until the sign-off is removed. Miles and the label stay free.
+      const signed = await readJobSignoff(interpreterId, input.id);
+      const next = { startsAt: values.startsAt.toISOString(), endsAt: values.endsAt.toISOString(), breakMinutes: values.breakMinutes, timeZone: values.timeZone, setting: values.setting ?? "" };
+      if (signed && changedHours(signed.hours, next)) return { success: false, error: HOURS_LOCKED };
       [saved] = await db
         .update(interpreterPersonalJobs)
         .set({ ...values, updatedAt: new Date() })
