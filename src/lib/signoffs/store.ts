@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { interpreterInvoiceLines, interpreterInvoices } from "@/db/invoicingSchema";
 import { interpreterInvoiceLineSignoffs, interpreterJobSignoffs } from "@/db/signoffSchema";
@@ -6,7 +6,7 @@ import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { jobInvoiceLock } from "@/lib/invoicing/lock";
 import { logError } from "@/lib/logError";
 import type { PersonalJobView } from "@/lib/personalJobs";
-import type { SignedHours } from "@/lib/signoffs/rules";
+import type { SignoffMeta } from "@/lib/signoffs/rules";
 import type { SignoffData } from "@/lib/validation/signoff";
 
 /**
@@ -14,15 +14,7 @@ import type { SignoffData } from "@/lib/validation/signoff";
  * fail open (a database without 0023 has no sign-offs), and the pictures are read only by signoffImage, never with the rest.
  */
 
-export interface SignoffMeta {
-  id: string;
-  jobId: string;
-  signerName: string;
-  interpreterName: string;
-  /** ISO (UTC), the database's time. */
-  signedAt: string;
-  hours: SignedHours;
-}
+export type { SignoffMeta };
 
 export type Exec = Pick<typeof db, "select" | "insert" | "delete">;
 
@@ -134,5 +126,46 @@ export async function signoffImage(interpreterId: string, kind: "job" | "line", 
     return r ? Buffer.from(who === "signer" ? r.signerPng : r.interpreterPng, "base64") : null;
   } catch (err) {
     return quietly<Buffer | null>("signoffs.image", null)(err);
+  }
+}
+
+/** Whether this database has the sign-off tables (0023). Asked before a send, whose transaction a missing table would abort. */
+export async function signoffTablesReady(): Promise<boolean> {
+  try {
+    const rows = (await db.execute(sql`select to_regclass('public.interpreter_invoice_line_signoffs') is not null as ready`)) as unknown as { ready?: boolean }[];
+    return rows[0]?.ready === true;
+  } catch (err) {
+    return quietly("signoffs.ready", false)(err);
+  }
+}
+
+/** The copies frozen onto these invoice lines, keyed by line id. The caller has already checked the invoice is the interpreter's. */
+export async function readLineSignoffs(lineIds: readonly string[]): Promise<Record<string, SignoffMeta>> {
+  if (lineIds.length === 0) return {};
+  try {
+    const t = interpreterInvoiceLineSignoffs;
+    const rows = await db
+      .select({ lineId: t.lineId, signerName: t.signerName, interpreterName: t.interpreterName, signedAt: t.signedAt, startsAt: t.startsAt, endsAt: t.endsAt, breakMinutes: t.breakMinutes, timeZone: t.timeZone, setting: t.setting })
+      .from(t)
+      .where(inArray(t.lineId, [...lineIds]));
+    return Object.fromEntries(rows.map((r) => [r.lineId, metaOf({ ...r, id: r.lineId, personalJobId: "" })]));
+  } catch (err) {
+    return quietly<Record<string, SignoffMeta>>("signoffs.lines", {})(err);
+  }
+}
+
+/** The frozen pictures of an invoice's lines, keyed by line id, for its PDF. Only the interpreter's own invoice. */
+export async function readLineSignoffImages(interpreterId: string, invoiceId: string): Promise<Record<string, { signer: Buffer; interpreter: Buffer }>> {
+  try {
+    const t = interpreterInvoiceLineSignoffs;
+    const rows = await db
+      .select({ lineId: t.lineId, signerPng: t.signerPng, interpreterPng: t.interpreterPng })
+      .from(t)
+      .innerJoin(interpreterInvoiceLines, eq(interpreterInvoiceLines.id, t.lineId))
+      .innerJoin(interpreterInvoices, eq(interpreterInvoices.id, interpreterInvoiceLines.invoiceId))
+      .where(and(eq(interpreterInvoices.id, invoiceId), eq(interpreterInvoices.interpreterId, interpreterId)));
+    return Object.fromEntries(rows.map((r) => [r.lineId, { signer: Buffer.from(r.signerPng, "base64"), interpreter: Buffer.from(r.interpreterPng, "base64") }]));
+  } catch (err) {
+    return quietly<Record<string, { signer: Buffer; interpreter: Buffer }>>("signoffs.lineImages", {})(err);
   }
 }

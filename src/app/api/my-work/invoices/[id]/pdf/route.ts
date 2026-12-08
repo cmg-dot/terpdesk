@@ -5,6 +5,8 @@ import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { isUuid } from "@/lib/invoicing/guard";
 import { formatInvoiceNumber } from "@/lib/invoicing/math";
 import { generateInvoicePdf } from "@/lib/invoicing/pdf";
+import { missingSignoffImages } from "@/lib/invoicing/signoffPages";
+import { readLineSignoffImages } from "@/lib/signoffs/store";
 import { readInvoice } from "@/lib/invoicing/store";
 import { isSent } from "@/lib/invoicing/types";
 import { logError } from "@/lib/logError";
@@ -33,7 +35,10 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   try {
     const invoice = await readInvoice(own.interpreterId, params.id);
     if (!invoice || !isSent(invoice)) return notFound();
-    const body = Buffer.from(await generateInvoicePdf(invoice));
+    const images = await readLineSignoffImages(own.interpreterId, invoice.id);
+    // A sign-off that is on record but whose picture cannot be read: never a PDF with it silently missing.
+    if (missingSignoffImages(invoice.lines, images).length > 0) return new NextResponse(null, { status: 502, headers: { "Cache-Control": "no-store" } });
+    const body = Buffer.from(await generateInvoicePdf(invoice, images));
     await writeAuditLog({ userId: own.session.user.id, userEmail: own.session.user.email ?? null, action: "personal_invoice_downloaded", details: `invoiceId=${invoice.id}` });
     return new NextResponse(body, {
       status: 200,

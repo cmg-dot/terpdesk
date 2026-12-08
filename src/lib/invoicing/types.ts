@@ -1,3 +1,4 @@
+import type { SignoffMeta } from "@/lib/signoffs/rules";
 import type { InvoiceStatus, PaymentTerms } from "@/lib/invoicing/limits";
 import type { RateTerms } from "@/lib/invoicing/math";
 
@@ -39,6 +40,8 @@ export interface LineView {
   countedMilesTenths: number;
   mileageCents: number;
   amountCents: number;
+  /** The sign-off for this line: the job's current one on a draft, the copy frozen at Mark sent afterwards. */
+  signoff?: SignoffMeta | null;
 }
 
 export interface InvoiceSummary {

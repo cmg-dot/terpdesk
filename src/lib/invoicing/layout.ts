@@ -5,6 +5,8 @@ import { formatInvoiceNumber } from "@/lib/invoicing/math";
 import { TERMS_LABELS } from "@/lib/invoicing/limits";
 import type { SentInvoiceDetail } from "@/lib/invoicing/types";
 import { cleanLine, fitBlock, fitOneLine } from "@/lib/verificationPdf/text";
+import { layoutSignoffPages } from "@/lib/invoicing/signoffPages";
+import type { SignoffImages } from "@/lib/invoicing/signoffPages";
 
 /**
  * Where everything goes on an invoice. Pure apart from the fonts' metrics (the standard fonts are built into pdf-lib, so nothing is
@@ -13,8 +15,8 @@ import { cleanLine, fitBlock, fitOneLine } from "@/lib/verificationPdf/text";
  */
 
 export const PAGE = { width: 612, height: 792 } as const;
-const MARGIN = 54;
-const RIGHT = PAGE.width - MARGIN;
+export const MARGIN = 54;
+export const RIGHT = PAGE.width - MARGIN;
 const BODY_BOTTOM = PAGE.height - MARGIN - 24;
 const ROW = 15;
 
@@ -25,16 +27,19 @@ export interface Fonts {
 
 export type Op =
   | { kind: "text"; text: string; x: number; top: number; size: number; bold: boolean; align: "left" | "right"; group?: string }
-  | { kind: "rule"; x1: number; x2: number; top: number };
+  | { kind: "rule"; x1: number; x2: number; top: number }
+  | { kind: "image"; key: string; x: number; top: number; width: number; height: number };
 export interface InvoiceLayout {
   pages: Op[][];
+  /** The pictures the image ops draw, by key (each embedded once). */
+  images?: Record<string, Uint8Array>;
 }
 
 /** The text of the text operations on one page, in drawing order. */
 export const drawnText = (page: readonly Op[]): string[] => page.flatMap((op) => (op.kind === "text" ? [op.text] : []));
 
 const COLUMNS = { date: 54, time: 120, setting: 242, hours: 372, rate: 436, miles: 486, amount: RIGHT } as const;
-class Page {
+export class Page {
   readonly ops: Op[] = [];
   constructor(private readonly fonts: Fonts) {}
   text(value: string, x: number, top: number, size: number, o: { bold?: boolean; align?: "left" | "right"; group?: string } = {}): void {
@@ -45,9 +50,13 @@ class Page {
   rule(top: number, x1 = MARGIN, x2 = RIGHT): void {
     this.ops.push({ kind: "rule", x1, x2, top });
   }
+  image(key: string, x: number, top: number, width: number, height: number): void {
+    this.ops.push({ kind: "image", key, x, top, width, height });
+  }
 }
 
-export function buildInvoiceLayout(invoice: SentInvoiceDetail, fonts: Fonts): InvoiceLayout {
+/** `signoffImages`: the frozen sign-off pictures by line id; signed lines get "Service sign-offs" pages after the totals. */
+export function buildInvoiceLayout(invoice: SentInvoiceDetail, fonts: Fonts, signoffImages: Record<string, SignoffImages> = {}): InvoiceLayout {
   const { frozen, lines } = invoice;
   const number = formatInvoiceNumber(frozen.number);
   const pages: Page[] = [];
@@ -140,10 +149,13 @@ export function buildInvoiceLayout(invoice: SentInvoiceDetail, fonts: Fonts): In
     block(page, frozen.from.paymentInstructions, MARGIN, top + 13, 504, 6, "instructions");
   }
 
+  // The hours confirmed on site, after the totals and how to pay.
+  const images = layoutSignoffPages({ lines, images: signoffImages, number, open, fonts });
+
   // Footers, once the page count is known.
   pages.forEach((p, i) => {
     p.text(`Invoice ${number}`, MARGIN, PAGE.height - 40, 8);
     p.text(`Page ${i + 1} of ${pages.length}`, RIGHT, PAGE.height - 40, 8, { align: "right" });
   });
-  return { pages: pages.map((p) => p.ops) };
+  return { pages: pages.map((p) => p.ops), images };
 }

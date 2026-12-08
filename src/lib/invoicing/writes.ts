@@ -2,6 +2,7 @@ import { and, count, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import type { db } from "@/db";
 import { interpreterInvoiceLines, interpreterInvoiceSettings, interpreterInvoices, interpreterPayers } from "@/db/invoicingSchema";
 import { interpreterPersonalJobs } from "@/db/personalJobsSchema";
+import { interpreterInvoiceLineSignoffs, interpreterJobSignoffs } from "@/db/signoffSchema";
 import { MAX_INVOICES, MAX_INVOICE_CENTS, MAX_LINES } from "@/lib/invoicing/limits";
 import { amountsFor, dueDateOf, lineAmounts, totalsOf } from "@/lib/invoicing/math";
 import type { LineAmounts, RateTerms } from "@/lib/invoicing/math";
@@ -109,7 +110,11 @@ export async function saveDraft(exec: Exec, interpreterId: string, input: { draf
  * the payer's terms as they are now, and dates it. Run inside a transaction. A second send finds the invoice no longer a draft and takes
  * no number.
  */
-export async function sendInvoice(exec: Exec, interpreterId: string, id: string, today: string): Promise<SendOutcome> {
+/**
+ * `copySignoffs`: the database has the sign-off tables (0023). Then each line whose job has a sign-off gets a frozen copy, in this same
+ * transaction, so a failure takes no number. Without the tables nothing is looked up (a missing table would abort the transaction).
+ */
+export async function sendInvoice(exec: Exec, interpreterId: string, id: string, today: string, opts: { copySignoffs?: boolean } = {}): Promise<SendOutcome> {
   const [invoice] = await exec.select().from(interpreterInvoices).where(and(eq(interpreterInvoices.id, id), eq(interpreterInvoices.interpreterId, interpreterId))).limit(1).for("update");
   if (!invoice) return { ok: false, reason: "not_found" };
   if (invoice.status !== "draft") return { ok: false, reason: "wrong_status" };
@@ -148,7 +153,23 @@ export async function sendInvoice(exec: Exec, interpreterId: string, id: string,
   for (const r of repriced) {
     await exec.update(interpreterInvoiceLines).set({ billedMinutes: r.amounts.billedMinutes, serviceCents: r.amounts.serviceCents, mileageCents: r.amounts.mileageCents, amountCents: r.amounts.amountCents }).where(eq(interpreterInvoiceLines.id, r.id));
   }
+  if (opts.copySignoffs) await freezeSignoffs(exec, interpreterId, lines);
   return { ok: true, number: counter.number };
+}
+
+/** Copies each line's job sign-off onto the line, every column, so the sent invoice no longer depends on the job or its sign-off. */
+async function freezeSignoffs(exec: Exec, interpreterId: string, lines: { id: string; personalJobId: string | null }[]): Promise<void> {
+  const jobIds = lines.flatMap((l) => (l.personalJobId ? [l.personalJobId] : []));
+  if (jobIds.length === 0) return;
+  const signed = await exec.select().from(interpreterJobSignoffs).where(and(eq(interpreterJobSignoffs.interpreterId, interpreterId), inArray(interpreterJobSignoffs.personalJobId, jobIds)));
+  const byJob = new Map(signed.map((s) => [s.personalJobId, s]));
+  const copies = lines.flatMap((l) => {
+    const s = l.personalJobId ? byJob.get(l.personalJobId) : undefined;
+    return s
+      ? [{ lineId: l.id, signerName: s.signerName, signerPng: s.signerPng, interpreterName: s.interpreterName, interpreterPng: s.interpreterPng, signedAt: s.signedAt, startsAt: s.startsAt, endsAt: s.endsAt, breakMinutes: s.breakMinutes, timeZone: s.timeZone, setting: s.setting }]
+      : [];
+  });
+  if (copies.length > 0) await exec.insert(interpreterInvoiceLineSignoffs).values(copies);
 }
 
 /** Why a conditioned update changed nothing: there is no such invoice for this interpreter, or it was not in the status the change needs. */

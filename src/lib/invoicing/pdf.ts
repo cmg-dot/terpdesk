@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { PAGE, buildInvoiceLayout } from "@/lib/invoicing/layout";
 import type { Fonts, InvoiceLayout } from "@/lib/invoicing/layout";
+import type { SignoffImages } from "@/lib/invoicing/signoffPages";
 import type { SentInvoiceDetail } from "@/lib/invoicing/types";
 
 /**
@@ -12,9 +13,17 @@ export async function renderInvoicePdf(layout: InvoiceLayout): Promise<Uint8Arra
   doc.setTitle("Invoice");
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  // Each picture is embedded once, however many times it is drawn.
+  const pictures = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>();
+  for (const [key, bytes] of Object.entries(layout.images ?? {})) pictures.set(key, await doc.embedPng(bytes));
   for (const ops of layout.pages) {
     const page = doc.addPage([PAGE.width, PAGE.height]);
     for (const op of ops) {
+      if (op.kind === "image") {
+        const picture = pictures.get(op.key);
+        if (picture) page.drawImage(picture, { x: op.x, y: PAGE.height - op.top - op.height, width: op.width, height: op.height });
+        continue;
+      }
       if (op.kind === "rule") {
         const y = PAGE.height - op.top;
         page.drawLine({ start: { x: op.x1, y }, end: { x: op.x2, y }, thickness: 0.6, color: rgb(0.45, 0.45, 0.45) });
@@ -35,7 +44,7 @@ export async function invoiceFonts(): Promise<Fonts> {
   return { regular: await doc.embedFont(StandardFonts.Helvetica), bold: await doc.embedFont(StandardFonts.HelveticaBold) };
 }
 
-/** A sent, paid or void invoice as PDF bytes, drawn from its frozen copy and lines only. */
-export async function generateInvoicePdf(invoice: SentInvoiceDetail): Promise<Uint8Array> {
-  return renderInvoicePdf(buildInvoiceLayout(invoice, await invoiceFonts()));
+/** A sent, paid or void invoice as PDF bytes, drawn from its frozen copy, lines and frozen sign-off pictures only. */
+export async function generateInvoicePdf(invoice: SentInvoiceDetail, signoffImages: Record<string, SignoffImages> = {}): Promise<Uint8Array> {
+  return renderInvoicePdf(buildInvoiceLayout(invoice, await invoiceFonts(), signoffImages));
 }

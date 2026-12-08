@@ -1,5 +1,6 @@
 "use server";
 
+import { signoffTablesReady } from "@/lib/signoffs/store";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { writeAuditLog } from "@/lib/audit";
@@ -64,7 +65,9 @@ export async function sendInvoiceAction(id: string): Promise<{ success: true; nu
   if (!isUuid(id)) return NOT_FOUND;
   try {
     const today = await interpreterToday(g.own.interpreterId);
-    const out = await db.transaction((tx) => sendInvoice(tx, g.own.interpreterId, id, today));
+    // Asked first: on a database without sign-offs the copy is skipped instead of aborting the send.
+    const copySignoffs = await signoffTablesReady();
+    const out = await db.transaction((tx) => sendInvoice(tx, g.own.interpreterId, id, today, { copySignoffs }));
     if (!out.ok) return { success: false, error: SEND_PROBLEMS[out.reason] ?? INVOICE_NOT_FOUND };
     await audit(g.own, "invoice_sent", id);
     refresh();

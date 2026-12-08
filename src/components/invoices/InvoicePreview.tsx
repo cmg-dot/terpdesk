@@ -1,8 +1,9 @@
+import { formatInTimeZone } from "date-fns-tz";
 import { formatCents, formatRate } from "@/lib/billing/money";
 import { hoursText, lineDate, milesText, timeRange, usDate } from "@/lib/invoicing/format";
 import { TERMS_LABELS } from "@/lib/invoicing/limits";
 import { formatInvoiceNumber } from "@/lib/invoicing/math";
-import type { InvoiceDetail, SettingsView } from "@/lib/invoicing/types";
+import type { InvoiceDetail, LineView, SettingsView } from "@/lib/invoicing/types";
 
 const LABEL = "text-[11px] font-semibold uppercase tracking-wide text-[var(--sage)]";
 
@@ -13,6 +14,30 @@ const Block = ({ title, name, lines }: { title: string; name: string; lines: str
     {lines.filter(Boolean).map((l, i) => <p key={i} className="whitespace-pre-line break-words text-[13px] text-[var(--sage)]">{l}</p>)}
   </div>
 );
+
+/** One line's sign-off, as its Service sign-offs page prints it. Pictures come from the owner-only image route. */
+const Signoff = ({ line, draft }: { line: LineView; draft: boolean }) => {
+  const s = line.signoff!;
+  const src = (who: "signer" | "interpreter") => `/api/my-work/signoffs/${draft ? "job" : "line"}/${draft ? line.personalJobId : line.id}/${who}`;
+  const Signature = ({ label, name, who }: { label: string; name: string; who: "signer" | "interpreter" }) => (
+    <div className="min-w-0">
+      <p className={LABEL}>{label}</p>
+      {name && <p className="mt-1 break-words text-[14px] text-[var(--ink)]">{name}</p>}
+      {/* eslint-disable-next-line @next/next/no-img-element -- a private, never-cached picture from our own route; next/image would cache it */}
+      <img src={src(who)} alt={`Signature${name ? ` of ${name}` : ""}`} className="mt-1 h-16 w-full max-w-[230px] border-b border-[var(--banner-edge)] object-contain object-left-bottom" />
+    </div>
+  );
+  return (
+    <li data-signoff={line.id} className="space-y-2 rounded-xl border border-[var(--banner-edge)] p-3 text-[13px]">
+      <p className="font-medium text-[var(--ink)]">Line {line.position + 1}: {lineDate(s.hours)}, {timeRange(s.hours)}{s.hours.breakMinutes > 0 ? `, ${s.hours.breakMinutes} min break` : ""}{s.hours.setting ? `, ${s.hours.setting}` : ""}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Signature label="Signed for the organization by" name={s.signerName} who="signer" />
+        <Signature label="Interpreter" name={s.interpreterName} who="interpreter" />
+      </div>
+      <p className="text-[12px] text-[var(--sage)]">Signed {formatInTimeZone(new Date(s.signedAt), s.hours.timeZone, "MM/dd/yyyy h:mm a zzz")}</p>
+    </li>
+  );
+};
 
 /**
  * The invoice as it will print. A sent, paid or void invoice shows ONLY its frozen copy; a draft shows the payer and business details
@@ -76,6 +101,14 @@ export function InvoicePreview({ invoice, settings }: { invoice: InvoiceDetail; 
         <p className="flex justify-between border-t border-[var(--banner-edge)] pt-1 text-[16px] font-semibold text-[var(--ink)]"><span>Total due</span><span>{formatCents(invoice.totalCents)}</span></p>
       </div>
       {from.paymentInstructions && <Block title="Payment instructions" name="" lines={[from.paymentInstructions]} />}
+      {invoice.lines.some((l) => l.signoff) && (
+        <section data-signoffs="" className="space-y-2 border-t border-[var(--banner-edge)] pt-4">
+          <p className={LABEL}>Service sign-offs</p>
+          <ul role="list" className="space-y-2">
+            {invoice.lines.filter((l) => l.signoff).map((l) => <Signoff key={l.id} line={l} draft={invoice.status === "draft"} />)}
+          </ul>
+        </section>
+      )}
     </article>
   );
 }

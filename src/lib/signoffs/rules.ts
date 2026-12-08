@@ -9,6 +9,18 @@ export interface SignedHours {
   setting: string;
 }
 
+/** A sign-off as pages show it: never the pictures (those come from the image route, or the server for a PDF). */
+export interface SignoffMeta {
+  id: string;
+  /** The job it was taken on; "" for a copy frozen on an invoice line. */
+  jobId: string;
+  signerName: string;
+  interpreterName: string;
+  /** ISO (UTC), the database's time. */
+  signedAt: string;
+  hours: SignedHours;
+}
+
 /** The job fields a sign-off locks. The time zone is with the times because it changes what they mean. Miles and the label stay free. */
 export const HOURS_FIELDS = ["startsAt", "endsAt", "breakMinutes", "timeZone", "setting"] as const;
 

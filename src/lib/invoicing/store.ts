@@ -11,6 +11,7 @@ import { MAX_INVOICES } from "@/lib/invoicing/limits";
 import { toPersonalJobView } from "@/lib/personalJobs";
 import type { PersonalJobView } from "@/lib/personalJobs";
 import { MAX_PERSONAL_JOBS } from "@/lib/validation/personalJob";
+import { readJobSignoffs, readLineSignoffs } from "@/lib/signoffs/store";
 
 /**
  * The reads of personal invoicing. Plain server code (not a Server Action): every function takes `interpreterId` from the caller's
@@ -90,7 +91,9 @@ export async function readInvoice(interpreterId: string, id: string): Promise<In
     db.select().from(interpreterInvoiceLines).where(eq(interpreterInvoiceLines.invoiceId, row.id)).orderBy(asc(interpreterInvoiceLines.position)),
     db.select().from(interpreterPayers).where(and(eq(interpreterPayers.id, row.payerId), eq(interpreterPayers.interpreterId, interpreterId))).limit(1),
   ]);
-  const views = lines.map(lineView);
+  // Sign-offs: the job's current one while a draft, the frozen copy once sent. Reads fail open (no sign-offs).
+  const bound = row.status === "draft" ? await readJobSignoffs(interpreterId) : await readLineSignoffs(lines.map((l) => l.id));
+  const views = lines.map((l) => ({ ...lineView(l), signoff: (row.status === "draft" ? (l.personalJobId ? bound[l.personalJobId] : undefined) : bound[l.id]) ?? null }));
   const live = row.status === "draft" && payer ? views.map((l) => ({ l, amounts: amountsFor(l.workedMinutes, l.countedMilesTenths, termsOf(payer)) })) : null;
   const totals = live ? totalsOf(live.map((x) => x.amounts)) : null;
   return {
