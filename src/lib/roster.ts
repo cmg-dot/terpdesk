@@ -53,11 +53,22 @@ export async function getRosterCertifications(agencyId: string): Promise<Map<str
   return byInterpreter;
 }
 
+/** Each roster person's Non-state hourly rate, keyed by interpreter id (absent when none). Agency-only: never send it to an interpreter. */
+export async function getRosterNonStateRates(agencyId: string): Promise<Map<string, string>> {
+  const byInterpreter = new Map<string, string>();
+  for (const [id, profile] of Array.from(await getRosterProfileTags(agencyId))) {
+    if (profile.nonStateRate !== "") byInterpreter.set(id, profile.nonStateRate);
+  }
+  return byInterpreter;
+}
+
 export interface RosterProfileTags {
   /** The agency-private certification text, trimmed ("" when none). */
   certification: string;
   /** Service-area tags ("Seattle", "Virtual Only"); a profile saved before tags existed falls back to its one-line service area. */
   areas: string[];
+  /** The agency's Non-state hourly rate as stored ("55.00"), "" when none. Agency-only. */
+  nonStateRate: string;
 }
 
 /**
@@ -73,6 +84,7 @@ export async function getRosterProfileTags(agencyId: string): Promise<Map<string
       certification: interpreterProfiles.certification,
       serviceAreas: interpreterProfiles.serviceAreas,
       serviceArea: interpreterProfiles.serviceArea,
+      nonStateRate: interpreterProfiles.nonStateRate,
     })
     .from(interpreterProfiles)
     .innerJoin(
@@ -91,6 +103,7 @@ export async function getRosterProfileTags(agencyId: string): Promise<Map<string
     byInterpreter.set(row.interpreterId, {
       certification: (row.certification ?? "").trim(),
       areas: tagged.length > 0 ? tagged : areasFromLegacy(row.serviceArea),
+      nonStateRate: row.nonStateRate ?? "",
     });
   }
   return byInterpreter;

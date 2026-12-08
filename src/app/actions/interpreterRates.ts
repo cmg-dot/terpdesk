@@ -10,7 +10,7 @@ import { DEFAULT_AGENCY_ID } from "@/lib/agency";
 import { writeAuditLog } from "@/lib/audit";
 import { NOT_ALLOWED_MESSAGE, requireRole } from "@/lib/auth/guards";
 import { logError } from "@/lib/logError";
-import { rateToText, updateInterpreterRatesSchema } from "@/lib/validation/interpreterRates";
+import { rateToText, updateInterpreterRatesSchema, updateNonStateRateSchema } from "@/lib/validation/interpreterRates";
 import type { InterpreterRatesField, InterpreterRatesInput } from "@/lib/validation/interpreterRates";
 
 export type UpdateInterpreterRatesResult =
@@ -95,5 +95,59 @@ export async function updateInterpreterRates(input: {
   } catch (err) {
     logError("updateInterpreterRates", err);
     return { success: false, error: "We could not save the rates. Please try again." };
+  }
+}
+
+export type UpdateNonStateRateResult = { success: true; nonStateRate: string } | { success: false; error: string; fieldError?: string };
+
+/**
+ * The roster card's inline edit: sets only the Non-state hourly rate, so a State or King County rate saved elsewhere at the same time is
+ * never overwritten. Agency staff only, for an interpreter on this agency's approved roster.
+ */
+export async function updateNonStateRate(input: { interpreterId: string; nonStateRate: string }): Promise<UpdateNonStateRateResult> {
+  let session;
+  try {
+    session = await requireRole("agency");
+  } catch {
+    return { success: false, error: NOT_ALLOWED_MESSAGE };
+  }
+  const parsed = updateNonStateRateSchema.safeParse(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues.find((i) => i.path[0] === "nonStateRate");
+    return issue ? { success: false, error: "Please fix the rate.", fieldError: issue.message } : { success: false, error: "Invalid request." };
+  }
+  const { interpreterId } = parsed.data;
+  const nonStateRate = toStored(parsed.data.nonStateRate);
+
+  try {
+    const [onRoster] = await db
+      .select({ id: agencyInterpreters.id })
+      .from(agencyInterpreters)
+      .where(and(eq(agencyInterpreters.agencyId, DEFAULT_AGENCY_ID), eq(agencyInterpreters.interpreterId, interpreterId), eq(agencyInterpreters.status, "approved")))
+      .limit(1);
+    if (!onRoster) return { success: false, error: "That interpreter isn't on your roster." };
+
+    await ensureAvailabilityTables();
+    const [existing] = await db
+      .select({ id: interpreterProfiles.id })
+      .from(interpreterProfiles)
+      .where(eq(interpreterProfiles.interpreterId, interpreterId))
+      .orderBy(desc(interpreterProfiles.updatedAt))
+      .limit(1);
+    if (existing) await db.update(interpreterProfiles).set({ nonStateRate }).where(eq(interpreterProfiles.id, existing.id));
+    else await db.insert(interpreterProfiles).values({ id: randomUUID(), interpreterId, nonStateRate });
+
+    await writeAuditLog({
+      userId: session.user.id,
+      userEmail: session.user.email ?? null,
+      action: "interpreter_rates_updated",
+      details: `interpreterId=${interpreterId}; nonStateRate=${nonStateRate ?? "none"}`,
+    });
+    revalidatePath("/interpreters");
+    revalidatePath(`/interpreters/${interpreterId}`);
+    return { success: true, nonStateRate: rateToText(nonStateRate) };
+  } catch (err) {
+    logError("updateNonStateRate", err);
+    return { success: false, error: "We could not save the rate. Please try again." };
   }
 }

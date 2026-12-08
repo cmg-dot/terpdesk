@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { BellOff, Mail, Phone, Send, ShieldCheck, UserPlus } from "lucide-react";
 import { AnimatedPaginatedList } from "@/components/ui/AnimatedPaginatedList";
 import type { ManageAccessTarget } from "@/components/interpreters/ManageAccessModal";
+import { NonStateRateField } from "@/components/interpreters/NonStateRateField";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import type { SelectInterpreter } from "@/db/schema";
 import { isRegisteredInterpreter } from "@/lib/interpreterAccount";
@@ -13,9 +14,10 @@ import { isPlaceholderEmail } from "@/lib/placeholderEmail";
 /**
  * A roster row. `rosterActive` is false for archived interpreters (missing = active, e.g. just added);
  * `photoUrl` is the profile photo path, shown instead of initials when present; `emailNotifications` is the agency's
- * email switch for them (missing = off, the default for someone just added).
+ * email switch for them (missing = off, the default for someone just added); `nonStateRate` is the agency's Non-state hourly rate
+ * ("" when none), agency-only.
  */
-export type RosterItem = SelectInterpreter & { rosterActive?: boolean; photoUrl?: string | null; certification?: string; emailNotifications?: boolean };
+export type RosterItem = SelectInterpreter & { rosterActive?: boolean; photoUrl?: string | null; certification?: string; emailNotifications?: boolean; nonStateRate?: string };
 
 interface RosterTabProps {
   /** Rows to show (already filtered by the page's search box). */
@@ -165,6 +167,8 @@ export const RosterTab = ({ items, searchQuery, filtersActive = false, onManage,
                     <span className="font-medium text-gray-700">Credentials:</span> {interpreter.certification}
                   </p>
                 )}
+
+                <NonStateRateField interpreterId={interpreter.id} name={interpreter.name} initial={interpreter.nonStateRate ?? ""} />
 
                 {/* Contextual dispatch note */}
                 <p className="text-[11.5px] text-gray-400 pt-1">

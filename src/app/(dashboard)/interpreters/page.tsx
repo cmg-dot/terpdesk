@@ -4,7 +4,7 @@ import { getWebsiteProfileRequests } from "@/app/actions/websiteProfiles";
 import type { WebsiteProfileRequest } from "@/lib/websiteProfile";
 import { DEFAULT_AGENCY_ID } from "@/lib/agency";
 import { logError } from "@/lib/logError";
-import { getRosterCertifications, getRosterInterpreters } from "@/lib/roster";
+import { getRosterCertifications, getRosterInterpreters, getRosterNonStateRates } from "@/lib/roster";
 import { InterpretersPageClient } from "./InterpretersPageClient";
 import type { InterpretersTab } from "./InterpretersPageClient";
 
@@ -24,16 +24,18 @@ export default async function InterpretersPage({ searchParams }: { searchParams:
       return fallback;
     }
   };
-  const [rosterRows, certifications, joinRequests, websiteProfiles] = await Promise.all([
+  const [rosterRows, certifications, nonStateRates, joinRequests, websiteProfiles] = await Promise.all([
     getRosterInterpreters(DEFAULT_AGENCY_ID),
     // Credentials text for the directory's Credentials filter. Agency-only page, so it may carry it.
     quietly("certifications", new Map<string, string>(), () => getRosterCertifications(DEFAULT_AGENCY_ID)),
+    // The Non-state hourly rate on each roster card. Agency-only, like the certification.
+    quietly("nonStateRates", new Map<string, string>(), () => getRosterNonStateRates(DEFAULT_AGENCY_ID)),
     // Join requests: pending agency_interpreters rows for this agency (scoped on the server, never by the browser).
     quietly<PendingConnection[]>("joinRequests", [], () => getPendingConnectionRequests()),
     // Website profiles: interpreters who opted in (pending) or were approved. Public fields only.
     quietly<WebsiteProfileRequest[]>("websiteProfiles", [], () => getWebsiteProfileRequests()),
   ]);
-  const dbInterpreters = rosterRows.map((row) => ({ ...row, certification: certifications.get(row.id) ?? "" }));
+  const dbInterpreters = rosterRows.map((row) => ({ ...row, certification: certifications.get(row.id) ?? "", nonStateRate: nonStateRates.get(row.id) ?? "" }));
 
   return (
     <InterpretersPageClient

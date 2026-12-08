@@ -11,6 +11,9 @@ export const interpreterRatesFieldsSchema = z.object({ stateRate: rate, kingCoun
 
 export const updateInterpreterRatesSchema = interpreterRatesFieldsSchema.extend({ interpreterId: z.string().uuid() });
 
+/** The roster's inline edit: the non-state rate on its own. */
+export const updateNonStateRateSchema = z.object({ interpreterId: z.string().uuid(), nonStateRate: rate });
+
 export type InterpreterRatesInput = z.input<typeof interpreterRatesFieldsSchema>;
 export type InterpreterRatesField = keyof InterpreterRatesInput;
 
