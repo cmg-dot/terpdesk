@@ -42,19 +42,24 @@ describe("identifiers", () => {
 });
 
 describe("issuing", () => {
-  it("removes every earlier change for this login, then stores only the hash", async () => {
+  it("stores only the hash and removes nothing yet: an earlier change keeps working until this link has actually been emailed", async () => {
     const before = Date.now();
     const raw = await lib.issueEmailChangeToken("approve", USER, "Jordan@Agency.org");
     assert.match(raw, /^[a-f0-9]{64}$/);
-    const del = state.wheres.find((w) => w.table === "verification_tokens");
-    assert.ok(del);
-    const rendered = await renderWhere(del.condition);
-    assert.match(rendered.sql, /like/i);
-    assert.deepEqual(rendered.params, [`email-change-%:${USER}:%`]);
     const row = state.inserted.find((i) => i.table === "verification_tokens")?.values as { identifier: string; token: string; expires: Date };
     assert.deepEqual([row.identifier, row.token], [`email-change-approve:${USER}:jordan@agency.org`, sha(raw)]);
     assert.ok(row.expires.getTime() >= before + 72 * HOUR && row.expires.getTime() <= Date.now() + 72 * HOUR);
-    assert.ok(state.ops.indexOf("delete:verification_tokens") < state.ops.indexOf("insert:verification_tokens"));
+    assert.ok(!state.ops.includes("delete:verification_tokens"));
+  });
+  it("once sent, retires every other change for this login but keeps the new one", async () => {
+    await lib.retireOtherEmailChangeTokens(USER, TOKEN);
+    const rendered = await renderWhere(state.wheres[0].condition);
+    assert.match(rendered.sql, /like[\s\S]*<>/i);
+    assert.deepEqual(rendered.params, [`email-change-%:${USER}:%`, sha(TOKEN)]);
+  });
+  it("when the send fails, drops only the unsent link", async () => {
+    await lib.dropEmailChangeToken(TOKEN);
+    assert.deepEqual((await renderWhere(state.wheres[0].condition)).params, [sha(TOKEN)]);
   });
 });
 

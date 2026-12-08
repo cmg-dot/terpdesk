@@ -1,6 +1,6 @@
 import { before, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
-import { agency, install, interpreter, reset, state } from "../availability/harness";
+import { agency, install, interpreter, renderWhere, reset, state } from "../availability/harness";
 
 /** An agency asks; the interpreter approves from their current address; the new address confirms; only then does the sign-in change. */
 
@@ -122,6 +122,20 @@ describe("the agency's request", () => {
     const [audit] = audits();
     assert.equal(audit.action, "email_change_requested");
     assert.ok(!audit.details.includes("@"));
+    // The sent link replaces any earlier change, and only after the send.
+    assert.ok(state.ops.indexOf("insert:verification_tokens") < state.ops.indexOf("delete:verification_tokens"));
+    assert.deepEqual((await renderWhere(state.wheres.filter((w) => w.table === "verification_tokens")[0].condition)).params, [`email-change-%:${LOGIN}:%`, row.token]);
+  });
+  it("leaves a change that is already waiting alone when the new email cannot be sent: only the unsent link is dropped", async () => {
+    state.session = agency();
+    registered();
+    failing = "approve";
+    assert.deepEqual(await ask(), { success: false, error: "We could not send the request. Try again." });
+    const [row] = inserted("verification_tokens");
+    const deletes = state.wheres.filter((w) => w.table === "verification_tokens");
+    assert.equal(deletes.length, 1);
+    assert.deepEqual((await renderWhere(deletes[0].condition)).params, [row.token]);
+    assert.deepEqual(audits(), []);
   });
 });
 
@@ -154,6 +168,9 @@ describe("approving (the link at the current address)", () => {
     failing = "confirm";
     state.returning.verification_tokens = [{ identifier: `email-change-approve:${LOGIN}:${NEW}`, expires: new Date(Date.now() + HOUR) }];
     assert.equal(await approve(), "/email-change/approve?error=send");
+    const [row] = inserted("verification_tokens");
+    const deletes = state.wheres.filter((w) => w.table === "verification_tokens");
+    assert.deepEqual((await renderWhere(deletes[deletes.length - 1].condition)).params, [row.token]);
   });
 });
 

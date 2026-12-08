@@ -15,7 +15,7 @@ import { authOptions } from "@/lib/auth/options";
 import { endSessions } from "@/lib/auth/sessionRevocation";
 import { getBaseUrl } from "@/lib/baseUrl";
 import { getInterpreterDisplayName } from "@/lib/displayName";
-import { clearEmailChangeTokens, consumeEmailChangeToken, issueEmailChangeToken } from "@/lib/emailChange";
+import { clearEmailChangeTokens, consumeEmailChangeToken, dropEmailChangeToken, issueEmailChangeToken, retireOtherEmailChangeTokens } from "@/lib/emailChange";
 import { emailChangeMailer, maskEmail } from "@/lib/emailChangeEmails";
 import { logError } from "@/lib/logError";
 import { notifyAgencyAdmins } from "@/lib/notifications";
@@ -97,9 +97,10 @@ export async function requestInterpreterEmailChange(input: { interpreterId: stri
       await emailChangeMailer.approve(login.email, `${getBaseUrl()}/email-change/approve?token=${raw}`, newEmail, DEFAULT_AGENCY_NAME);
     } catch (err) {
       logError("emailChange approve send", err);
-      await clearEmailChangeTokens(db, login.id);
+      await dropEmailChangeToken(raw);
       return { success: false, error: "We could not send the request. Try again." };
     }
+    await retireOtherEmailChangeTokens(login.id, raw);
 
     await writeAuditLog({ userId: session.user.id, userEmail: session.user.email ?? null, action: "email_change_requested", details: `interpreterId=${interpreterId}` });
     revalidatePath(`/interpreters/${interpreterId}`);
@@ -135,10 +136,11 @@ export async function approveEmailChange(formData: FormData): Promise<never> {
     await emailChangeMailer.confirm(outcome.newEmail, `${getBaseUrl()}/email-change/confirm?token=${raw}`);
   } catch (err) {
     logError("emailChange confirm send", err);
-    await clearEmailChangeTokens(db, outcome.userId);
+    await dropEmailChangeToken(raw);
     sentOk = false;
   }
   if (!sentOk) redirect("/email-change/approve?error=send");
+  await retireOtherEmailChangeTokens(outcome.userId, raw);
   await writeAuditLog({ userId: outcome.userId, userEmail: null, action: "email_change_approved", details: `userId=${outcome.userId}` });
   redirect("/email-change/approve?sent=1");
 }

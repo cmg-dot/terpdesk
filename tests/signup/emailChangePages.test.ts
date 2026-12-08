@@ -13,6 +13,8 @@ import { install, reset, state } from "../availability/harness";
 before(async () => {
   await install();
   mock.module("next/headers", { namedExports: { cookies: () => ({ set: () => undefined }), headers: () => new Headers() } });
+  // A static render has no app router: stand in for the one the request control asks to refresh (the pages' actions use redirect).
+  mock.module("next/navigation", { namedExports: { useRouter: () => ({ refresh: () => undefined }), redirect: () => undefined } });
 });
 beforeEach(reset);
 

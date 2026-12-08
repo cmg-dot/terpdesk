@@ -1,5 +1,5 @@
 import { randomBytes } from "crypto";
-import { and, desc, eq, gt, like } from "drizzle-orm";
+import { and, desc, eq, gt, like, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { agencyInterpreters, interpreters, verificationTokens } from "@/db/schema";
 import { hashToken } from "@/lib/timesheetToken";
@@ -10,8 +10,9 @@ import { hashToken } from "@/lib/timesheetToken";
  *   approve: emailed to the CURRENT address; the interpreter agrees to the change (72 hours).
  *   confirm: emailed to the NEW address once approved; proves the new mailbox works (24 hours).
  * The identifier is `email-change-<stage>:<userId>:<new address>`: a claim link (a bare address) or a reset link ("password-reset:")
- * can never be read as one, and a link of one stage is never accepted by the other. One pending change per login: issuing deletes every
- * earlier one. Only the SHA-256 hash is stored; opening a link changes nothing (only the button spends it). SERVER ONLY.
+ * can never be read as one, and a link of one stage is never accepted by the other. One pending change per login: once a new link has been
+ * emailed, every earlier one is retired (a send that fails leaves them alone). Only the SHA-256 hash is stored; opening a link changes
+ * nothing (only the button spends it). SERVER ONLY.
  */
 
 export type EmailChangeStage = "approve" | "confirm";
@@ -48,18 +49,28 @@ export async function clearEmailChangeTokens(exec: Exec, userId: string): Promis
   await exec.delete(verificationTokens).where(allForLogin(userId));
 }
 
-/** A new link for this stage, replacing any earlier change for the login. Returns the raw token for the email. */
+/**
+ * A new link for this stage. Returns the raw token for the email. Earlier changes are left in place until this one has really been sent:
+ * call retireOtherEmailChangeTokens after the send, or dropEmailChangeToken if it failed.
+ */
 export async function issueEmailChangeToken(stage: EmailChangeStage, userId: string, newEmail: string): Promise<string> {
   const raw = randomBytes(32).toString("hex");
-  await db.transaction(async (tx) => {
-    await clearEmailChangeTokens(tx, userId);
-    await tx.insert(verificationTokens).values({
-      identifier: emailChangeIdentifier(stage, userId, newEmail),
-      token: hashToken(raw),
-      expires: new Date(Date.now() + EMAIL_CHANGE_TTL_MS[stage]),
-    });
+  await db.insert(verificationTokens).values({
+    identifier: emailChangeIdentifier(stage, userId, newEmail),
+    token: hashToken(raw),
+    expires: new Date(Date.now() + EMAIL_CHANGE_TTL_MS[stage]),
   });
   return raw;
+}
+
+/** The link was emailed: it replaces every other change for this login. */
+export async function retireOtherEmailChangeTokens(userId: string, keepRaw: string): Promise<void> {
+  await db.delete(verificationTokens).where(and(allForLogin(userId), ne(verificationTokens.token, hashToken(keepRaw))));
+}
+
+/** The link could not be emailed: only it goes, so a change already waiting keeps working. */
+export async function dropEmailChangeToken(raw: string): Promise<void> {
+  await db.delete(verificationTokens).where(eq(verificationTokens.token, hashToken(raw)));
 }
 
 /** What the page shows when the link is opened. Read only: never spends the link. */

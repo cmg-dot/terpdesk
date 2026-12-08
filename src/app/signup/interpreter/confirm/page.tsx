@@ -23,7 +23,7 @@ export default async function ConfirmSignupPage({ searchParams }: { searchParams
     <LoginShell
       eyebrow="Interpreter workspace"
       title={usable ? "Choose your password" : "Confirm your email"}
-      subtitle={usable ? "Your email is confirmed by this link. Choose a password to create your account." : "Sign-up links work once and expire after 24 hours."}
+      subtitle={usable ? "Your email is confirmed by this link. Choose a password to create your account." : "These links work once. Invitations last 7 days; a sign-up link you ask for yourself lasts 24 hours."}
     >
       {"problem" in pending ? (
         <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

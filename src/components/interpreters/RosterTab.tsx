@@ -12,6 +12,7 @@ import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import type { SelectInterpreter } from "@/db/schema";
 import { isRegisteredInterpreter } from "@/lib/interpreterAccount";
 import { isPlaceholderEmail } from "@/lib/placeholderEmail";
+import { submitSafely } from "@/lib/submitSafely";
 
 /**
  * A roster row. `rosterActive` is false for archived interpreters (missing = active, e.g. just added);
@@ -64,7 +65,7 @@ export const RosterTab = ({ items, searchQuery, filtersActive = false, onManage,
   const resend = async (id: string) => {
     setSending(id);
     try {
-      const result = await resendRosterInvite(id);
+      const result = await submitSafely(() => resendRosterInvite(id), "We could not send the invitation. Try again.");
       onNotice?.(result.success ? result.message : result.error);
     } finally {
       setSending(null);

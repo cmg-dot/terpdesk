@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Pencil } from "lucide-react";
 import { updateNonStateRate } from "@/app/actions/interpreterRates";
+import { submitSafely } from "@/lib/submitSafely";
 
 interface Props {
   interpreterId: string;
@@ -33,15 +34,18 @@ export function NonStateRateField({ interpreterId, name, initial }: Props) {
   const submit = async () => {
     setSaving(true);
     setError(null);
-    const result = await updateNonStateRate({ interpreterId, nonStateRate: draft });
-    setSaving(false);
-    if (!result.success) {
-      setError(result.fieldError ?? result.error);
-      return;
+    try {
+      const result = await submitSafely(() => updateNonStateRate({ interpreterId, nonStateRate: draft }), "We could not save the rate. Please try again.");
+      if (!result.success) {
+        setError(("fieldError" in result && result.fieldError) || result.error);
+        return;
+      }
+      setSaved(result.nonStateRate);
+      setDraft(result.nonStateRate);
+      setEditing(false);
+    } finally {
+      setSaving(false);
     }
-    setSaved(result.nonStateRate);
-    setDraft(result.nonStateRate);
-    setEditing(false);
   };
 
   if (!editing) {
