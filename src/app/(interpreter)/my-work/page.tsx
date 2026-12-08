@@ -34,7 +34,7 @@ export default async function MyWorkPage({ searchParams }: { searchParams?: { vi
               are; at most they see that you are unavailable at that time.
             </p>
             {data.status === "ok" ? (
-              <PersonalJobsBoard initialJobs={data.jobs} invoiced={data.invoiced} defaultTimeZone={data.timeZone} generatedAt={data.generatedAt} />
+              <PersonalJobsBoard initialJobs={data.jobs} invoiced={data.invoiced} signoffs={data.signoffs} defaultTimeZone={data.timeZone} generatedAt={data.generatedAt} />
             ) : (
               <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
                 {PROBLEMS[data.status]}

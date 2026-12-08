@@ -1,12 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { formatInTimeZone } from "date-fns-tz";
+import { removeJobSignoff } from "@/app/actions/jobSignoff";
+import { SignoffSheet } from "@/components/myWork/SignoffSheet";
 import { AnimatePresence } from "framer-motion";
 import { PersonalJobForm } from "@/components/myWork/PersonalJobForm";
 import { Reveal } from "@/components/myWork/Reveal";
 import { useProLocked } from "@/components/subscription/ProContext";
 import { hoursLabel, personalJobDateTile, personalJobFormValues, personalJobWhen } from "@/lib/personalJobs";
 import type { PersonalJobView } from "@/lib/personalJobs";
+import type { SignoffMeta } from "@/lib/signoffs/rules";
+import { submitSafely } from "@/lib/submitSafely";
 
 interface PersonalJobRowProps {
   job: PersonalJobView;
@@ -21,6 +26,11 @@ interface PersonalJobRowProps {
   onCancelEdit: () => void;
   /** Resolves to an error message, or null when it was deleted. */
   onDelete: (job: PersonalJobView) => Promise<string | null>;
+  /** The job's on-site sign-off, if it has one. */
+  signoff?: SignoffMeta | null;
+  /** The job has started, so a sign-off can be taken. */
+  signable?: boolean;
+  onSignoffChange?: (jobId: string, signoff: SignoffMeta | null) => void;
 }
 
 const CHIP = "inline-flex max-w-full items-center rounded-full border border-[var(--banner-edge)] bg-[var(--canvas)] px-2.5 py-0.5 text-[12px] text-[var(--sage)]";
@@ -32,12 +42,26 @@ const BUTTON = "min-h-11 rounded-full px-4 text-[13px] font-medium transition-co
  * wide card and under the text, in line with it, on a narrow one.
  * Edit opens the form below the summary, inside the card.
  */
-export function PersonalJobRow({ job, upcoming = false, editing = false, invoicedLabel, onEdit, onSaved, onCancelEdit, onDelete }: PersonalJobRowProps) {
+export function PersonalJobRow({ job, upcoming = false, editing = false, invoicedLabel, onEdit, onSaved, onCancelEdit, onDelete, signoff = null, signable = false, onSignoffChange }: PersonalJobRowProps) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const tile = personalJobDateTile(job);
   const locked = useProLocked();
+  const [signing, setSigning] = useState(false);
+  const [removingSignoff, setRemovingSignoff] = useState(false);
+
+  const removeSignoff = async () => {
+    setRemovingSignoff(true);
+    setError(null);
+    try {
+      const result = await submitSafely(() => removeJobSignoff(job.id), "We could not remove the sign-off. Please try again.");
+      if (result.success) onSignoffChange?.(job.id, null);
+      else setError(result.error);
+    } finally {
+      setRemovingSignoff(false);
+    }
+  };
 
   const remove = async () => {
     setDeleting(true);
@@ -88,7 +112,7 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
           <div className="flex shrink-0 flex-wrap items-center gap-2 pl-[4.25rem] sm:pl-0">
             {confirming ? (
               <>
-                <span className="text-[13px] text-[var(--sage)]">Delete this job?</span>
+                <span className="text-[13px] text-[var(--sage)]">{signoff ? "Delete this job and its sign-off?" : "Delete this job?"}</span>
                 <button type="button" onClick={remove} disabled={deleting} className={`${BUTTON} bg-red-600 text-white hover:bg-red-700`}>
                   {deleting ? "Deleting..." : "Yes, delete"}
                 </button>
@@ -111,6 +135,33 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
           </div>
         )}
       </div>
+      {signoff && (
+        <div data-signed={signoff.id} className="mt-3 flex flex-wrap items-center gap-2 pl-[4.25rem]">
+          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-800">
+            Signed by {signoff.signerName}, {formatInTimeZone(new Date(signoff.signedAt), signoff.hours.timeZone, "MMM d, h:mm a")}
+          </span>
+          <button type="button" onClick={() => void removeSignoff()} disabled={removingSignoff} className={`${BUTTON} border border-[var(--banner-edge)] text-[var(--ink)] hover:bg-[var(--surface)]`}>
+            {removingSignoff ? "Removing..." : "Remove sign-off"}
+          </button>
+        </div>
+      )}
+      {!signoff && signable && !locked && !editing && (
+        <div className="mt-3 pl-[4.25rem]">
+          <button type="button" onClick={() => setSigning(true)} className={`${BUTTON} border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--canvas)]`}>
+            Get sign-off
+          </button>
+        </div>
+      )}
+      {signing && (
+        <SignoffSheet
+          job={job}
+          onClose={() => setSigning(false)}
+          onSigned={(s) => {
+            setSigning(false);
+            onSignoffChange?.(job.id, s);
+          }}
+        />
+      )}
       <AnimatePresence initial={false}>
         {editing && (
           <Reveal key="edit">

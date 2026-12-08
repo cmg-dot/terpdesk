@@ -7,6 +7,8 @@ import { PersonalJobRow } from "@/components/myWork/PersonalJobRow";
 import { useHoursMotion } from "@/hooks/useHoursMotion";
 import { isUpcoming } from "@/lib/personalJobFilters";
 import type { PersonalJobView } from "@/lib/personalJobs";
+import type { SignoffMeta } from "@/lib/signoffs/rules";
+import { canSign } from "@/lib/signoffs/rules";
 
 interface Props {
   /** The jobs on the page being shown. */
@@ -20,13 +22,16 @@ interface Props {
   onSaved: (job: PersonalJobView) => void;
   onCancelEdit: () => void;
   onDelete: (job: PersonalJobView) => Promise<string | null>;
+  /** Job id to its on-site sign-off. */
+  signoffs: Record<string, SignoffMeta>;
+  onSignoffChange: (jobId: string, signoff: SignoffMeta | null) => void;
 }
 
 /**
  * One page of cards. A new page fades in as a whole (the old one fades out first); inside a page, a card a filter no longer matches
  * (or one that was deleted) folds away and the cards below it glide up. Reduced motion on the device makes every change land at once.
  */
-export const MyWorkList = forwardRef<HTMLDivElement, Props>(function MyWorkList({ jobs, page, nowMs, editingId, invoiced, onEdit, onSaved, onCancelEdit, onDelete }, ref) {
+export const MyWorkList = forwardRef<HTMLDivElement, Props>(function MyWorkList({ jobs, page, nowMs, editingId, invoiced, onEdit, onSaved, onCancelEdit, onDelete, signoffs, onSignoffChange }, ref) {
   const { reduce, transition } = useHoursMotion();
   return (
     <div ref={ref} className="scroll-mt-4">
@@ -43,7 +48,7 @@ export const MyWorkList = forwardRef<HTMLDivElement, Props>(function MyWorkList(
           <AnimatePresence initial={false}>
             {jobs.map((job, index) => (
               <AnimatedListItem key={job.id} index={index}>
-                <PersonalJobRow job={job} upcoming={isUpcoming(job, nowMs)} editing={editingId === job.id} invoicedLabel={invoiced[job.id]} onEdit={onEdit} onSaved={onSaved} onCancelEdit={onCancelEdit} onDelete={onDelete} />
+                <PersonalJobRow job={job} upcoming={isUpcoming(job, nowMs)} editing={editingId === job.id} invoicedLabel={invoiced[job.id]} onEdit={onEdit} onSaved={onSaved} onCancelEdit={onCancelEdit} onDelete={onDelete} signoff={signoffs[job.id] ?? null} signable={canSign(job, nowMs)} onSignoffChange={onSignoffChange} />
               </AnimatedListItem>
             ))}
           </AnimatePresence>

@@ -7,6 +7,8 @@ import { invoicedLabelsForMyWork } from "@/lib/invoicing/lock";
 import { logError } from "@/lib/logError";
 import type { PersonalJobView } from "@/lib/personalJobs";
 import { readPersonalJobs } from "@/lib/personalJobsStore";
+import { readJobSignoffs } from "@/lib/signoffs/store";
+import type { SignoffMeta } from "@/lib/signoffs/rules";
 import { getIanaZone } from "@/utils/timezone";
 
 /**
@@ -17,7 +19,7 @@ import { getIanaZone } from "@/utils/timezone";
  *  - "error": anything else (logged by code only; nothing the interpreter typed is printed).
  */
 export type MyWorkData =
-  | { status: "ok"; jobs: PersonalJobView[]; timeZone: string; generatedAt: string; invoiced: Record<string, string> }
+  | { status: "ok"; jobs: PersonalJobView[]; timeZone: string; generatedAt: string; invoiced: Record<string, string>; signoffs: Record<string, SignoffMeta> }
   | { status: "not_ready" | "not_linked" | "error" };
 
 export async function loadMyWork(): Promise<MyWorkData> {
@@ -28,12 +30,13 @@ export async function loadMyWork(): Promise<MyWorkData> {
     return { status: "not_linked" };
   }
   try {
-    const [jobs, invoiced, [profile]] = await Promise.all([
+    const [jobs, invoiced, signoffs, [profile]] = await Promise.all([
       readPersonalJobs(interpreterId),
       invoicedLabelsForMyWork(interpreterId),
+      readJobSignoffs(interpreterId),
       db.select({ timeZone: interpreterProfiles.timeZone }).from(interpreterProfiles).where(eq(interpreterProfiles.interpreterId, interpreterId)).limit(1),
     ]);
-    return { status: "ok", jobs, timeZone: getIanaZone(profile?.timeZone ?? "America/Los_Angeles"), generatedAt: new Date().toISOString(), invoiced };
+    return { status: "ok", jobs, timeZone: getIanaZone(profile?.timeZone ?? "America/Los_Angeles"), generatedAt: new Date().toISOString(), invoiced, signoffs };
   } catch (err) {
     if (isMissingTable(err)) return { status: "not_ready" };
     logError("loadMyWork", err);

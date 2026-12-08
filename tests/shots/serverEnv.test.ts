@@ -53,6 +53,6 @@ describe("createShotsDatabase", () => {
     await assert.rejects(createShotsDatabase("postgresql://u:pw@localhost:5432/postgres", "postgresql://u:pw@localhost:5432/postgres"), /terpdesk_shots/);
   });
   it("builds its tables from every file under src/db that defines tables (a new one is noticed here)", () => {
-    assert.deepEqual(schemaFilesOnDisk(), ["availabilityShareSchema", "billingSchema", "calendarFeedSchema", "ceuSchema", "expenseSchema", "glossarySchema", "invoicingSchema", "personalJobsSchema", "schema", "signupSchema", "subscriptionSchema"]);
+    assert.deepEqual(schemaFilesOnDisk(), ["availabilityShareSchema", "billingSchema", "calendarFeedSchema", "ceuSchema", "expenseSchema", "glossarySchema", "invoicingSchema", "personalJobsSchema", "schema", "signoffSchema", "signupSchema", "subscriptionSchema"]);
   });
 });

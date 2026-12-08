@@ -17,26 +17,60 @@ interface Point {
   y: number;
 }
 
+const RESIZED = "The screen changed size, so the signature was cleared. Please sign again.";
+
 export const SignaturePad = ({ onChange, height = 180, disabled = false, label = "Signature drawing area" }: SignaturePadProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawingRef = useRef(false);
   const lastPointRef = useRef<Point | null>(null);
   const [isEmpty, setIsEmpty] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
+  const emptyRef = useRef(true);
+  const sizeRef = useRef<{ width: number; height: number } | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
-  useEffect(() => {
+  // Sizes the drawing surface to the box (sharp on high-density screens). Resizing a canvas empties it.
+  const fit = useCallback((): boolean => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
-    const ratio = window.devicePixelRatio || 1;
+    if (!canvas || !ctx) return false;
     const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return false;
+    const ratio = window.devicePixelRatio || 1;
     canvas.width = rect.width * ratio;
     canvas.height = rect.height * ratio;
-    ctx.scale(ratio, ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.lineWidth = 2.5;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.strokeStyle = "#111827";
+    sizeRef.current = { width: rect.width, height: rect.height };
+    return true;
   }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    // A rotated phone or a resized window changes the box: strokes already drawn would no longer match where a finger is, so the pad
+    // starts again and says why, and the form learns the signature is gone.
+    const observer = new ResizeObserver(() => {
+      const rect = canvas.getBoundingClientRect();
+      const before = sizeRef.current;
+      if (before && Math.abs(rect.width - before.width) < 1 && Math.abs(rect.height - before.height) < 1) return;
+      if (!fit() || !before) return;
+      if (!emptyRef.current) {
+        emptyRef.current = true;
+        setIsEmpty(true);
+        setNotice(RESIZED);
+        onChangeRef.current(null);
+      }
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [fit]);
 
   const toPoint = (clientX: number, clientY: number): Point => {
     const rect = canvasRef.current!.getBoundingClientRect();
@@ -45,6 +79,7 @@ export const SignaturePad = ({ onChange, height = 180, disabled = false, label =
 
   const begin = useCallback((p: Point) => {
     if (disabled) return;
+    setNotice(null);
     drawingRef.current = true;
     lastPointRef.current = p;
     const ctx = canvasRef.current?.getContext("2d");
@@ -71,6 +106,7 @@ export const SignaturePad = ({ onChange, height = 180, disabled = false, label =
     if (!drawingRef.current) return;
     drawingRef.current = false;
     lastPointRef.current = null;
+    emptyRef.current = false;
     setIsEmpty(false);
     onChange(canvasRef.current?.toDataURL("image/png") ?? null);
   }, [onChange]);
@@ -83,6 +119,7 @@ export const SignaturePad = ({ onChange, height = 180, disabled = false, label =
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
+    emptyRef.current = true;
     setIsEmpty(true);
     onChange(null);
   };
@@ -134,6 +171,7 @@ export const SignaturePad = ({ onChange, height = 180, disabled = false, label =
           </span>
         )}
       </div>
+      {notice && <p role="status" className="mt-2 text-sm text-amber-800">{notice}</p>}
       <button
         type="button"
         onClick={clear}

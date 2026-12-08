@@ -42,3 +42,8 @@ export function changedHours(signed: SignedHours, next: SignedHours): boolean {
     (signed.setting ?? "") !== (next.setting ?? "")
   );
 }
+
+/** The capture screen's Save: the signer's printed name, the staff box, and a drawing on both pads. */
+export function readyToSave(v: { signerName: string; staffConfirmed: boolean; signerSignature: string | null; interpreterSignature: string | null }): boolean {
+  return v.signerName.trim().length >= 2 && v.staffConfirmed && Boolean(v.signerSignature) && Boolean(v.interpreterSignature);
+}
