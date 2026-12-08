@@ -81,12 +81,20 @@ describe("after the click", () => {
 });
 
 describe("the transcript", () => {
-  it("is a collapsed region behind a button that says what it will do", async () => {
+  it("is a native details element, closed, whose summary says what it will do: it works with scripts off (no hidden attribute, no script-driven button)", async () => {
     const html = await view({ transcript: ["First paragraph of the narration.", "Second paragraph."] });
-    assert.match(html, /<button[^>]*aria-expanded="false"[^>]*aria-controls="demo-transcript"|<button[^>]*aria-controls="demo-transcript"[^>]*aria-expanded="false"/);
-    assert.ok(html.includes(DEMO_COPY.transcriptShow));
-    assert.match(html, /id="demo-transcript"[^>]*hidden=""|hidden=""[^>]*id="demo-transcript"/);
-    assert.ok(html.includes("First paragraph of the narration."), "the text is in the HTML for crawlers and no-JS");
+    assert.match(html, /<details(?![^>]*\sopen)[^>]*>\s*<summary[^>]*>[\s\S]*?Read the transcript[\s\S]*?<\/summary>/);
+    assert.ok(html.includes("First paragraph of the narration.") && html.includes("Second paragraph."), "the text is inside the details, in the HTML");
+    assert.ok(!/id="demo-transcript"[^>]*hidden|hidden=""/.test(html), "nothing hidden by attribute");
+    assert.ok(!html.includes('aria-controls="demo-transcript"'));
+  });
+  it("is at least 44px high to press, and keeps the page's focus ring", async () => {
+    const html = await view({ transcript: ["A paragraph."] });
+    assert.match(html, /<summary[^>]*min-h-11/);
+    assert.match(html, /<summary[^>]*focus-visible:ring-2/);
+  });
+  it("draws nothing when there is no transcript", async () => {
+    assert.ok(!(await view({ transcript: [] })).includes("<details"));
   });
   it("is the film's own, in the section's HTML", async () => {
     const t = text(await section());

@@ -187,7 +187,6 @@ export const DEMO_COPY = {
   soundNote: "It plays with sound, and it reads fine without it. The words are written out below.",
   play: "Play the demo walkthrough",
   transcriptShow: "Read the transcript",
-  transcriptHide: "Hide the transcript",
 } as const;
 
 /** The launch film's words, quoting its on-screen captions in order: the three acts, then the end card. (Christy's voiceover, when it comes, says the same things.) */
