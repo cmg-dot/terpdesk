@@ -58,7 +58,7 @@ describe("security", () => {
 describe("the FAQ", () => {
   it("uses native details, so it works without JavaScript, and holds every question and answer", async () => {
     const html = await page();
-    assert.equal((html.match(/<details[\s>]/g) ?? []).length, FAQ.length + 1, "the questions plus the header's mobile menu");
+    assert.equal((html.match(/<details[\s>]/g) ?? []).length, FAQ.length + 2, "the questions, the header's mobile menu and the film's transcript");
     const t = text(html);
     for (const f of FAQ) assert.ok(t.includes(f.q) && t.includes(f.a), f.q);
   });
