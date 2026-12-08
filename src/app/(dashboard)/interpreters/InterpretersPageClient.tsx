@@ -5,7 +5,6 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useGlobalState } from "@/context/GlobalContext";
 import type { SelectInterpreter } from "@/db/schema";
-import { resendRosterInvite } from "@/app/actions/rosterInvite";
 import { AddExternalInterpreterModal } from "@/components/interpreters/AddExternalInterpreterModal";
 import { ManageAccessModal } from "@/components/interpreters/ManageAccessModal";
 import type { ManageAccessTarget } from "@/components/interpreters/ManageAccessModal";
@@ -125,11 +124,6 @@ export function InterpretersPageClient({
     router.refresh();
 
     showToast(`Added ${newInterpreter.name}.${inviteMessage ? ` ${inviteMessage}` : ""}`);
-  };
-
-  const handleResendInvite = async (interpreterId: string) => {
-    const result = await resendRosterInvite(interpreterId);
-    showToast(result.success ? result.message : result.error);
   };
 
   const handleJoinRequestDecided = (requestId: string, message: string) => {
@@ -280,7 +274,7 @@ export function InterpretersPageClient({
               filtersActive={countActiveFilters(rosterFilters) > 0}
               onManage={setManageTarget}
               onAddExternal={() => setIsAddModalOpen(true)}
-              onResendInvite={handleResendInvite}
+              onNotice={showToast}
             />
           )}
           {activeTab === "requests" && <JoinCodeCard />}

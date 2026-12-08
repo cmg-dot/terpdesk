@@ -162,7 +162,7 @@ describe("the Resend invite button", () => {
     (globalThis as { React?: unknown }).React = React;
     const { RosterTab } = await import("@/components/interpreters/RosterTab");
     const item = { id: ID, name: "Sam Rivera", email: "sam@example.com", phone: null, userId: null, rosterAgencyId: null, createdAt: new Date(0), updatedAt: new Date(0), ...over };
-    return renderToStaticMarkup(React.createElement(RosterTab, { items: [item], searchQuery: "", onManage: () => undefined, onAddExternal: () => undefined, onResendInvite: async () => undefined }));
+    return renderToStaticMarkup(React.createElement(RosterTab, { items: [item], searchQuery: "", onManage: () => undefined, onAddExternal: () => undefined, onNotice: () => undefined }));
   };
   it("is on a shadow profile with a real address, named for the person", async () => {
     assert.match(await draw({}), /<button[^>]*aria-label="Resend invite to Sam Rivera"/);

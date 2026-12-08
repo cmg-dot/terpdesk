@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { resendRosterInvite } from "@/app/actions/rosterInvite";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { BellOff, Mail, Phone, Send, ShieldCheck, UserPlus } from "lucide-react";
@@ -28,8 +29,8 @@ interface RosterTabProps {
   filtersActive?: boolean;
   onManage: (target: ManageAccessTarget) => void;
   onAddExternal: () => void;
-  /** "Resend invite" on a shadow profile with a real email address. */
-  onResendInvite?: (interpreterId: string) => Promise<void>;
+  /** Shows a short message (the result of "Resend invite"). */
+  onNotice?: (message: string) => void;
 }
 
 function getInterpreterInitials(name: string): string {
@@ -57,13 +58,14 @@ function getAvatarBgColor(name: string, isRegistered: boolean): string {
 }
 
 /** Interpreters page "Roster" tab: approved connections, with the Manage access action per row. */
-export const RosterTab = ({ items, searchQuery, filtersActive = false, onManage, onAddExternal, onResendInvite }: RosterTabProps) => {
+export const RosterTab = ({ items, searchQuery, filtersActive = false, onManage, onAddExternal, onNotice }: RosterTabProps) => {
   const [sending, setSending] = useState<string | null>(null);
+  // "Resend invite" on a shadow profile with a real address: the action checks the roster and the pace, and says what happened.
   const resend = async (id: string) => {
-    if (!onResendInvite) return;
     setSending(id);
     try {
-      await onResendInvite(id);
+      const result = await resendRosterInvite(id);
+      onNotice?.(result.success ? result.message : result.error);
     } finally {
       setSending(null);
     }
@@ -196,7 +198,7 @@ export const RosterTab = ({ items, searchQuery, filtersActive = false, onManage,
 
             {/* Action buttons */}
             <div className="flex items-center gap-3 sm:pt-1 self-start sm:self-auto">
-              {!isRegistered && !isPlaceholderEmail(interpreter.email) && onResendInvite && (
+              {!isRegistered && !isPlaceholderEmail(interpreter.email) && (
                 <button
                   type="button"
                   aria-label={`Resend invite to ${interpreter.name}`}

@@ -117,7 +117,8 @@ describe("add external interpreter", () => {
   it("an off-roster address in use never names the person", async () => {
     state.rows.interpreters = [existing];
     const result = await addExternal(form);
-    assert.deepEqual(result, { success: false, error: "That email is already in use. Ask them to join with your join code." });
+    // Neutral: it does not say whether the address has an account or a profile (roster-access design).
+    assert.deepEqual(result, { success: false, error: "We can't add that address. If they already use terpDESK, ask them to join with your join code." });
     assert.ok(!JSON.stringify(result).includes("Hidden"));
     assert.ok(!state.ops.some((op) => op.startsWith("insert:")));
   });
