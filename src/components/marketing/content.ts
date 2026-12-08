@@ -186,6 +186,7 @@ export const DEMO_COPY = {
   caption: "See how requests, staffing, and interpreter offers work together in 43 seconds.",
   soundNote: "It plays with sound, and it reads fine without it. The words are written out below.",
   play: "Play the demo walkthrough",
+  starting: "Starting the film",
   videoLabel: "terpDESK launch video",
   openFilm: "Open the film",
   failed: "The film could not be loaded here. Open it on its own page, or read the transcript below.",
