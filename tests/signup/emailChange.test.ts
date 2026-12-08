@@ -73,6 +73,11 @@ describe("the emails", () => {
     assert.ok(changed.text.includes("j***@agency.org"));
     for (const m of [approve, confirm, changed]) assert.ok(!m.text.includes(String.fromCharCode(0x2014)));
   });
+  it("the approve email says plainly that whoever uses the new address could open the account, and to approve only if it is theirs alone", () => {
+    const approve = mails.buildEmailChangeEmail({ kind: "approve", link: "https://x.test/a", newEmail: NEW, agencyName: "Evergreen Interpreting" });
+    assert.ok(approve.text.includes("Whoever uses that address will be able to reset your password and open your account, including your private records (CEUs, invoices, mileage)."), approve.text);
+    assert.ok(approve.text.includes("Approve only if that inbox is yours alone."));
+  });
 });
 
 describe("the agency's request", () => {

@@ -1,5 +1,5 @@
-import { createHmac } from "node:crypto";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { createHash, createHmac } from "node:crypto";
+import { and, eq, gt, ne, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { interpreterSignups } from "@/db/signupSchema";
@@ -19,6 +19,12 @@ const EMAIL_PER_HOUR = 5;
 const IP_PER_HOUR = 10;
 const IP_PER_DAY = 30;
 const DEFAULT_DAILY_CAP = 200;
+
+/**
+ * Stands in for the caller's address on agency invitation rows (src/lib/rosterInvite.ts). Those rows are left out of every count below,
+ * so an agency inviting its roster never uses up the public daily cap or a person's own sign-up allowance.
+ */
+export const INVITE_IP_HASH = createHash("sha256").update("agency-invite").digest("hex");
 
 export interface SignupCounts {
   emailRecent: number;
@@ -56,7 +62,7 @@ export async function readSignupCounts(email: string, ipHash: string, now: Date)
       allDay: sql<number>`count(*)`,
     })
     .from(interpreterSignups)
-    .where(since(DAY));
+    .where(and(since(DAY), ne(interpreterSignups.ipHash, INVITE_IP_HASH)));
   const n = (value: unknown) => Number(value ?? 0);
   return { emailRecent: n(row?.emailRecent), emailHour: n(row?.emailHour), ipHour: n(row?.ipHour), ipDay: n(row?.ipDay), allDay: n(row?.allDay) };
 }

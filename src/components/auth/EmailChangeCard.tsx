@@ -39,7 +39,7 @@ export function EmailChangeCard({ stage, token, newEmail, problem, sent }: { sta
           <>
             <p className="mb-6 text-sm leading-relaxed text-[var(--sage)]">
               {stage === "approve" ? (
-                <>Your agency asked to change the email you sign in with to <strong className="text-[var(--ink)]">{newEmail}</strong>. Approve it to get a confirmation link at that address. Nothing changes until it is confirmed.</>
+                <>Your agency asked to change the email you sign in with to <strong className="text-[var(--ink)]">{newEmail}</strong>. Whoever uses that address will be able to reset your password and open your account, including your private records. Approve only if that inbox is yours alone. Nothing changes until it is confirmed.</>
               ) : (
                 <>Confirm <strong className="text-[var(--ink)]">{newEmail}</strong> as the email you sign in with. Your password stays the same. You will be signed out everywhere and sign in again with this address.</>
               )}

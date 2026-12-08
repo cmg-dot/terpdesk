@@ -24,7 +24,8 @@ function content(spec: EmailChangeEmailSpec): { subject: string; lines: string[]
       subject: "Approve a change to your terpDESK sign-in email",
       lines: [
         `${spec.agencyName} asked to change the email you sign in to terpDESK with to ${spec.newEmail}.`,
-        "If you agree, approve it below. We will then send a link to the new address to finish the change.",
+        "Whoever uses that address will be able to reset your password and open your account, including your private records (CEUs, invoices, mileage).",
+        "Approve only if that inbox is yours alone. We will then send a link to the new address to finish the change.",
       ],
       button: { label: "Approve the change", url: spec.link },
       footer: "Nothing changes unless you approve. This link expires in 3 days.",

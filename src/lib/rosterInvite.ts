@@ -1,5 +1,5 @@
-import { createHash, randomBytes } from "crypto";
-import { and, count, eq, gt, sql } from "drizzle-orm";
+import { randomBytes } from "crypto";
+import { and, count, eq, gt, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { agencyInterpreters, auditLogs, interpreters, users } from "@/db/schema";
 import { interpreterSignups } from "@/db/signupSchema";
@@ -10,6 +10,7 @@ import { getBaseUrl } from "@/lib/baseUrl";
 import { logError } from "@/lib/logError";
 import { isPlaceholderEmail } from "@/lib/placeholderEmail";
 import { canSendAccountEmail } from "@/lib/signup/emails";
+import { INVITE_IP_HASH } from "@/lib/signup/throttle";
 import type { SignupMailer } from "@/lib/signup/emails";
 import { hashToken } from "@/lib/timesheetToken";
 
@@ -21,8 +22,8 @@ import { hashToken } from "@/lib/timesheetToken";
  */
 
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-/** Stands in for the caller's address on invitation rows, so they never count toward a real visitor's sign-up limits. */
-export const INVITE_IP_HASH = createHash("sha256").update("agency-invite").digest("hex");
+/** Marks invitation rows; readSignupCounts leaves them out, so invitations never use up a real visitor's sign-up limits. */
+export { INVITE_IP_HASH };
 const COOLDOWN_MS = 2 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAILY_MAX = 5;
@@ -82,18 +83,27 @@ export async function inviteRosterMember(person: InviteTarget, actor: { id: stri
         await deps.mailer.haveAccount(email);
       } else {
         const token = randomBytes(32).toString("hex");
-        // The newest link replaces any earlier one for this address.
-        await forgetInvitesFor(db, email);
+        const tokenHash = hashToken(token);
         await db.insert(interpreterSignups).values({
           email,
           name: person.name.trim().slice(0, 100),
           phone: (person.phone ?? "").trim().slice(0, 20),
-          tokenHash: hashToken(token),
+          tokenHash,
           expiresAt: new Date(deps.now.getTime() + INVITE_TTL_MS),
           ipHash: INVITE_IP_HASH,
           createdAt: deps.now,
         });
-        await deps.mailer.invite(email, `${getBaseUrl()}/signup/interpreter/confirm?token=${token}`, DEFAULT_AGENCY_NAME);
+        try {
+          await deps.mailer.invite(email, `${getBaseUrl()}/signup/interpreter/confirm?token=${token}`, DEFAULT_AGENCY_NAME);
+        } catch (err) {
+          // Not sent: only this row goes, so an earlier invitation that did arrive keeps working.
+          await db.delete(interpreterSignups).where(eq(interpreterSignups.tokenHash, tokenHash));
+          throw err;
+        }
+        // Sent: the newest invitation replaces earlier ones. A sign-up link the person asked for themselves is left alone.
+        await db
+          .delete(interpreterSignups)
+          .where(and(eq(interpreterSignups.email, email), eq(interpreterSignups.ipHash, INVITE_IP_HASH), ne(interpreterSignups.tokenHash, tokenHash)));
       }
     } catch (err) {
       logError("rosterInvite send", err);

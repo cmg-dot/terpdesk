@@ -33,6 +33,9 @@ describe("the page card", () => {
     assert.match(html, /Approve the change/);
     assert.match(await card({ stage: "confirm" }), /Confirm this address/);
   });
+  it("the approve page warns that whoever uses the new address could open the account", async () => {
+    assert.match(await card({}), /Whoever uses that address will be able to reset your password and open your account, including your private records\. Approve only if that inbox is yours alone\./);
+  });
   it("for a bad link: the reason, and no form", async () => {
     for (const [problem, words] of [["invalid", /not valid/], ["expired", /expired/], ["taken", /used by another account/], ["send", /could not send/]] as const) {
       const html = await card({ problem, newEmail: null });

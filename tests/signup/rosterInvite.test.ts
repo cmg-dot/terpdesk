@@ -62,14 +62,10 @@ describe("inviteThrottle", () => {
 });
 
 describe("inviting a shadow profile", () => {
-  it("replaces earlier links for the address, stores only the hash of a 7-day link and mails it with the agency's name", async () => {
+  it("stores only the hash of a 7-day link, mails it with the agency's name, then retires only earlier INVITATIONS for the address", async () => {
     const { mailer, calls } = fakeMailer();
     const r = await lib.inviteRosterMember(shadow(), ACTOR, { now: NOW, mailer });
     assert.deepEqual(r, { success: true, message: "Invitation sent to sam@example.com." });
-    const del = state.wheres.find((w) => w.table === "interpreter_signups");
-    assert.ok(del);
-    assert.deepEqual((await renderWhere(del.condition)).params, ["sam@example.com"]);
-    assert.ok(state.ops.indexOf("delete:interpreter_signups") < state.ops.indexOf("insert:interpreter_signups"));
     const [row] = inserted("interpreter_signups");
     assert.equal(calls.length, 1);
     assert.deepEqual([calls[0].kind, calls[0].to, calls[0].agencyName], ["invite", "sam@example.com", DEFAULT_AGENCY_NAME]);
@@ -78,6 +74,12 @@ describe("inviting a shadow profile", () => {
     assert.deepEqual([row.email, row.name, row.phone, row.ipHash], ["sam@example.com", "Sam Rivera", "", lib.INVITE_IP_HASH]);
     assert.equal((row.expiresAt as Date).getTime(), NOW.getTime() + lib.INVITE_TTL_MS);
     assert.equal(lib.INVITE_TTL_MS, 7 * 24 * 60 * 60 * 1000);
+    // The new link exists before older ones go, and a public sign-up link the person asked for themselves is left alone.
+    assert.ok(state.ops.indexOf("insert:interpreter_signups") < state.ops.indexOf("delete:interpreter_signups"));
+    const del = state.wheres.find((w) => w.table === "interpreter_signups");
+    assert.ok(del);
+    const params = (await renderWhere(del.condition)).params;
+    assert.ok(params.includes("sam@example.com") && params.includes(lib.INVITE_IP_HASH) && params.includes(row.tokenHash), JSON.stringify(params));
     assert.deepEqual(audits().map((a) => [a.action, a.details]), [["roster_invite_sent", `interpreterId=${ID}`]]);
   });
   it("when the address already has a login, sends the existing have-an-account email instead and answers exactly the same", async () => {
@@ -96,10 +98,14 @@ describe("inviting a shadow profile", () => {
     assert.deepEqual(calls, []);
     assert.deepEqual(inserted("interpreter_signups"), []);
   });
-  it("says so when the email cannot be sent, and records nothing as sent", async () => {
+  it("says so when the email cannot be sent, records nothing as sent, and keeps the earlier invitation working (only the unsent row goes)", async () => {
     const { mailer } = fakeMailer(true);
     assert.deepEqual(await lib.inviteRosterMember(shadow(), ACTOR, { now: NOW, mailer }), { success: false, error: "We could not send the invitation. Try again." });
     assert.deepEqual(audits(), []);
+    const [row] = inserted("interpreter_signups");
+    const deletes = state.wheres.filter((w) => w.table === "interpreter_signups");
+    assert.equal(deletes.length, 1);
+    assert.deepEqual((await renderWhere(deletes[0].condition)).params, [row.tokenHash]);
   });
 });
 
@@ -139,6 +145,20 @@ describe("adding one interpreter", () => {
     const r = await addExternal({ name: "Riley Test", email: "taken@example.com" });
     assert.deepEqual([r.success, r.error], [false, "We can't add that address. If they already use terpDESK, ask them to join with your join code."]);
     assert.deepEqual(inserted("interpreter_signups"), []);
+  });
+});
+
+describe("the public sign-up limits", () => {
+  it("never count agency invitations: the daily cap and the per-address counts leave invitation rows out", async () => {
+    const { readSignupCounts, INVITE_IP_HASH } = await import("@/lib/signup/throttle");
+    assert.equal(INVITE_IP_HASH, lib.INVITE_IP_HASH);
+    state.rows.interpreter_signups = [{ emailRecent: 0, emailHour: 0, ipHour: 0, ipDay: 0, allDay: 0 }];
+    await readSignupCounts("sam@example.com", "f".repeat(64), NOW);
+    const where = state.wheres.find((w) => w.table === "interpreter_signups");
+    assert.ok(where);
+    const rendered = await renderWhere(where.condition);
+    assert.ok(rendered.params.includes(INVITE_IP_HASH), JSON.stringify(rendered.params));
+    assert.match(rendered.sql, /<>/);
   });
 });
 
