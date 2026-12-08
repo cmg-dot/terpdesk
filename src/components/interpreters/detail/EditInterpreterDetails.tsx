@@ -32,7 +32,7 @@ export const EditInterpreterDetails = ({ interpreterId, name, isRegistered, hasP
     setOpen(true);
   };
   const emailHint = isRegistered
-    ? "They sign in with this address, so only they can change it."
+    ? "They sign in with this address. Use Request email change to switch it; they approve it by email."
     : hasPlaceholderEmail
       ? "No email on file yet. Add their real address so they can receive offers and claim their profile."
       : "Offers and the profile-claim link are sent here.";

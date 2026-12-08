@@ -50,6 +50,8 @@ export interface LoginFlow {
   verifySent: boolean;
   /** Arrived from confirming a profile claim, which set a new password. */
   claimed: boolean;
+  /** Arrived from a confirmed email change: sign in with the new address. */
+  emailChanged: boolean;
   /** Signed in: the welcome is showing and the workspace is about to open. */
   welcomed: boolean;
   submit: ReturnType<UseFormReturn<LoginFormValues>["handleSubmit"]>;
@@ -64,12 +66,14 @@ export function useLoginFlow(portal: AppRole): LoginFlow {
   const [justRegistered, setJustRegistered] = useState(false);
   const [verifySent, setVerifySent] = useState(false);
   const [claimed, setClaimed] = useState(false);
+  const [emailChanged, setEmailChanged] = useState(false);
   // Read after mount so the server and first client render match.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setJustRegistered(params.get("registered") === "true");
     setVerifySent(params.get("verify") === "sent");
     setClaimed(params.get("claimed") === "true");
+    setEmailChanged(params.get("emailChanged") === "true");
   }, []);
   // Two-step verification: the form moves to the code step once the server says this account needs one.
   const [step, setStep] = useState<LoginStep>("credentials");
@@ -168,5 +172,5 @@ export function useLoginFlow(portal: AppRole): LoginFlow {
     setMood("idle");
   };
 
-  return { form, step, useRecovery, formError, justRegistered, verifySent, claimed, welcomed, submit: form.handleSubmit(onSubmit), toggleRecovery, backToCredentials };
+  return { form, step, useRecovery, formError, justRegistered, verifySent, claimed, emailChanged, welcomed, submit: form.handleSubmit(onSubmit), toggleRecovery, backToCredentials };
 }

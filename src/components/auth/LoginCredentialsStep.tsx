@@ -19,6 +19,8 @@ interface LoginCredentialsStepProps {
   justRegistered: boolean;
   verifySent: boolean;
   claimed: boolean;
+  /** Arrived from a confirmed email change. */
+  emailChanged?: boolean;
   /** Signed in: the button says welcome while the workspace opens. */
   welcomed: boolean;
   /** The form's error box, shown above the button. */
@@ -33,7 +35,14 @@ const LABEL = "block text-xs lg:text-sm text-[var(--sage)]";
  * The first sign-in step: email and password. Focusing a field tells the owl (it glances at the email, covers its eyes for the
  * password, and peeks with one eye while the password is shown); typing again after a refusal clears its speech bubble.
  */
-export const LoginCredentialsStep = ({ register, errors, isSubmitting, justRegistered, verifySent, claimed, welcomed, error }: LoginCredentialsStepProps) => {
+/** After a confirmed email change (src/app/actions/emailChange.ts). */
+export const EmailChangedNotice = () => (
+  <p role="status" className="rounded-xl bg-green-50 px-4 py-2.5 text-xs text-green-800">
+    Your sign-in email was changed. Sign in with your new address.
+  </p>
+);
+
+export const LoginCredentialsStep = ({ register, errors, isSubmitting, justRegistered, verifySent, claimed, emailChanged = false, welcomed, error }: LoginCredentialsStepProps) => {
   const setMood = useSetMascotMood();
   const mood = useMascotMood();
   const email = register("email");
@@ -54,6 +63,7 @@ export const LoginCredentialsStep = ({ register, errors, isSubmitting, justRegis
           Password set. Please sign in.
         </p>
       )}
+      {emailChanged && <EmailChangedNotice />}
       {justRegistered && (
         <p role="status" className="rounded-xl bg-green-50 px-4 py-2.5 text-xs text-green-800">
           Account created successfully. Please log in.

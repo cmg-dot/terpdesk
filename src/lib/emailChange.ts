@@ -1,7 +1,7 @@
 import { randomBytes } from "crypto";
 import { and, desc, eq, gt, like } from "drizzle-orm";
 import { db } from "@/db";
-import { verificationTokens } from "@/db/schema";
+import { agencyInterpreters, interpreters, verificationTokens } from "@/db/schema";
 import { hashToken } from "@/lib/timesheetToken";
 
 /**
@@ -93,4 +93,15 @@ export async function pendingEmailChange(userId: string): Promise<{ newEmail: st
     .limit(1);
   const parsed = row ? parseEmailChangeIdentifier(row.identifier) : null;
   return parsed ? { newEmail: parsed.newEmail, stage: parsed.stage } : null;
+}
+
+/** The pending change for an interpreter on this agency's approved roster (never by id alone); null for a shadow profile. */
+export async function pendingEmailChangeForInterpreter(agencyId: string, interpreterId: string): Promise<{ newEmail: string; stage: EmailChangeStage } | null> {
+  const [person] = await db
+    .select({ userId: interpreters.userId })
+    .from(interpreters)
+    .innerJoin(agencyInterpreters, eq(agencyInterpreters.interpreterId, interpreters.id))
+    .where(and(eq(interpreters.id, interpreterId), eq(agencyInterpreters.agencyId, agencyId), eq(agencyInterpreters.status, "approved")))
+    .limit(1);
+  return person?.userId ? pendingEmailChange(person.userId) : null;
 }

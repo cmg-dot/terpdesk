@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Award, Lock, Mail, MapPin, Phone } from "lucide-react";
 import { EditInterpreterDetails } from "@/components/interpreters/detail/EditInterpreterDetails";
+import { RequestEmailChange } from "@/components/interpreters/detail/RequestEmailChange";
+import { pendingEmailChangeForInterpreter } from "@/lib/emailChange";
 import { AvailabilitySection } from "@/components/interpreters/detail/AvailabilitySection";
 import { EmailNotificationsToggle } from "@/components/interpreters/detail/EmailNotificationsToggle";
 import { InterpreterRatesCard } from "@/components/interpreters/detail/InterpreterRatesCard";
@@ -37,6 +39,8 @@ export default async function AgencyInterpreterPage({ params }: { params: { inte
   const view = await loadAgencyInterpreterView(DEFAULT_AGENCY_ID, params.interpreterId);
   // Not on this agency's roster (or not a valid id): behave as if the page does not exist.
   if (!view) notFound();
+  // A registered interpreter's sign-in email changes only through the two-step request (src/app/actions/emailChange.ts).
+  const pendingChange = view.isRegistered ? await pendingEmailChangeForInterpreter(DEFAULT_AGENCY_ID, view.id).catch(() => null) : null;
 
   const zoneLabel = PROFILE_TIME_ZONES.find((z) => z.value === view.timeZone)?.label ?? view.timeZone;
   const auto = view.credentials.find((c) => c.insuranceKind === "commercial_auto");
@@ -69,6 +73,7 @@ export default async function AgencyInterpreterPage({ params }: { params: { inte
             </span>
           </p>
           <p className="text-[12px] text-gray-500">{view.isRegistered ? "Registered app user" : "Shadow / external profile"}</p>
+          {view.isRegistered && <RequestEmailChange interpreterId={view.id} name={view.name} pending={pendingChange} />}
           {view.commercialAuto && (
             <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800" data-commercial-auto="">
               {COMMERCIAL_AUTO_BADGE}

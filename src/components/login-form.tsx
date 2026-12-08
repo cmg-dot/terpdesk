@@ -71,6 +71,7 @@ export function LoginForm({ portal }: { portal: AppRole }) {
               justRegistered={flow.justRegistered}
               verifySent={flow.verifySent}
               claimed={flow.claimed}
+              emailChanged={flow.emailChanged}
               welcomed={flow.welcomed}
               error={error}
             />
