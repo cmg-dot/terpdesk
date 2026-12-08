@@ -186,6 +186,9 @@ export const DEMO_COPY = {
   caption: "A 43-second tour: a forwarded email becomes a draft, your staff choose who gets the offer, and the interpreter answers from the app.",
   soundNote: "It plays with sound, and it reads fine without it. The words are written out below.",
   play: "Play the demo walkthrough",
+  videoLabel: "terpDESK launch video",
+  openFilm: "Open the film",
+  failed: "The film could not be loaded here. Open it on its own page, or read the transcript below.",
   transcriptShow: "Read the transcript",
 } as const;
 

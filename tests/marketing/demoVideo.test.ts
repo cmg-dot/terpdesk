@@ -19,7 +19,7 @@ const section = async (demoHref: string | null = null): Promise<string> => {
   const { DemoSection } = await import("@/components/marketing/DemoSection");
   return renderToStaticMarkup(React.createElement(MotionRoot, null, React.createElement(DemoSection, { demoHref })));
 };
-const view = async (props: { transcript?: string[]; playing?: boolean }): Promise<string> => {
+const view = async (props: { transcript?: string[]; playing?: boolean; failed?: boolean }): Promise<string> => {
   const { DemoVideoView } = await import("@/components/marketing/DemoVideo");
   const { MotionRoot } = await import("@/components/marketing/MotionRoot");
   return renderToStaticMarkup(React.createElement(MotionRoot, null, React.createElement(DemoVideoView, { transcript: [], playing: false, onPlay: () => undefined, ...props })));
@@ -77,6 +77,45 @@ describe("after the click", () => {
   });
   it("no longer draws the play button, which the video replaces", async () => {
     assert.ok(!(await view({ playing: true })).includes(DEMO_COPY.play));
+  });
+});
+
+describe("review fixes", () => {
+  it("starts the film from a stable ref inside the click's own render: it focuses the video and calls play(), and a refused play() is swallowed (Safari may refuse sound without a gesture)", async () => {
+    const { startFilm } = await import("@/components/marketing/DemoVideo");
+    const calls: string[] = [];
+    const refused = { focus: () => calls.push("focus"), play: () => { calls.push("play"); return Promise.reject(new Error("NotAllowedError")); } };
+    startFilm(refused as unknown as HTMLVideoElement);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(calls, ["focus", "play"]);
+    assert.doesNotThrow(() => startFilm(null));
+    const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "DemoVideo.tsx"), "utf8");
+    assert.match(src, /ref=\{startFilm\}/, "an inline ref function would run again on every render");
+  });
+  it("when the film cannot load, says so and offers the file and the transcript; otherwise says nothing", async () => {
+    const bad = await view({ playing: true, failed: true });
+    assert.ok(text(bad).includes(DEMO_COPY.failed));
+    assert.ok(bad.includes(`href="${LAUNCH_VIDEO.src}"`));
+    assert.ok(!text(await view({ playing: true })).includes(DEMO_COPY.failed));
+    const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "DemoVideo.tsx"), "utf8");
+    assert.match(src, /onError=/);
+  });
+  it("shows the keyboard focus ring on the video even though the frame clips its overflow (an inset outline)", async () => {
+    const tag = (await view({ playing: true })).match(/<video[^>]*>/)?.[0] ?? "";
+    assert.match(tag, /focus-visible:outline-4/);
+    assert.match(tag, /focus-visible:-outline-offset-4/);
+  });
+  it("describes the video by the caption", async () => {
+    const html = await view({ playing: true });
+    assert.match(html, /<video[^>]*aria-describedby="demo-caption"/);
+    assert.match(html, /<p[^>]*id="demo-caption"[^>]*>/);
+  });
+  it("keeps every sentence it shows or announces in content.ts, for sign-off", async () => {
+    const html = await view({ playing: true });
+    assert.ok(html.includes(`aria-label="${DEMO_COPY.videoLabel}"`));
+    assert.ok(text(await section()).includes(DEMO_COPY.openFilm));
+    const src = readFileSync(join(process.cwd(), "src", "components", "marketing", "DemoVideo.tsx"), "utf8");
+    assert.ok(!src.includes("Open the film") && !src.includes("terpDESK launch video"));
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { LAUNCH_VIDEO } from "@/components/marketing/assets";
 
@@ -29,6 +30,14 @@ describe("the launch film file", () => {
   it("is a versioned mp4 under public/videos, so a new cut is a new name (the file is cached as immutable)", () => {
     assert.match(LAUNCH_VIDEO.src, /^\/videos\/terpdesk-launch-v\d+\.mp4$/);
     assert.ok(statSync(file).isFile());
+  });
+  it("is the cut that belongs to its name: a new cut must be a new -vN file, because browsers keep the old one for a year", () => {
+    const KNOWN: Record<string, string> = { "terpdesk-launch-v1.mp4": "63efef8554847a2851383ecb5627d6d09e6ed884a91f14ee4e9242e893d362da" };
+    const dir = join(process.cwd(), "public", "videos");
+    for (const name of readdirSync(dir)) {
+      assert.match(name, /-v\d+\.mp4$/, `${name} has no version in its name`);
+      assert.equal(createHash("sha256").update(readFileSync(join(dir, name))).digest("hex"), KNOWN[name], `${name} changed under the same name: save it as a new -vN file and add its hash here`);
+    }
   });
   it("is between 1 MB and 12 MB", () => {
     const size = statSync(file).size;
