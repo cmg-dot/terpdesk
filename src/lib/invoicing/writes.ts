@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import type { db } from "@/db";
 import { interpreterInvoiceLines, interpreterInvoiceSettings, interpreterInvoices, interpreterPayers } from "@/db/invoicingSchema";
 import { interpreterPersonalJobs } from "@/db/personalJobsSchema";
@@ -7,6 +7,7 @@ import { amountsFor, dueDateOf, lineAmounts, totalsOf } from "@/lib/invoicing/ma
 import type { LineAmounts, RateTerms } from "@/lib/invoicing/math";
 import { isInvoiceable } from "@/lib/invoicing/rules";
 import { toPersonalJobView } from "@/lib/personalJobs";
+import type { SettingsData } from "@/lib/validation/invoicing";
 
 /**
  * The writes of personal invoicing. Each takes `exec` (the database, or the transaction the action runs it in) and the interpreter id
@@ -23,6 +24,28 @@ export type SaveDraftOutcome =
   | { ok: true; id: string }
   | { ok: false; reason: Reason | "no_jobs" | "too_many_jobs" | "too_many" | "payer_archived" | "job_taken" | "job_unavailable" | "total_range" };
 export type SendOutcome = { ok: true; number: number } | { ok: false; reason: Reason | "no_settings" | "total_range" };
+
+/**
+ * Saves the business details and, when given, the first invoice number. Run inside a transaction: the upsert locks the settings row, so a
+ * send that is taking a number either finished before the check below or waits for this transaction. Once any invoice has a number the
+ * starting number is refused, and the caller must roll the whole save back.
+ */
+export async function saveSettings(exec: Exec, interpreterId: string, data: SettingsData): Promise<{ ok: true } | { ok: false; reason: "numbering_started" }> {
+  const { startingNumber, ...details } = data;
+  await exec
+    .insert(interpreterInvoiceSettings)
+    .values({ interpreterId, ...details })
+    .onConflictDoUpdate({ target: interpreterInvoiceSettings.interpreterId, set: { ...details, updatedAt: new Date() } });
+  if (startingNumber === null) return { ok: true };
+  const [numbered] = await exec
+    .select({ id: interpreterInvoices.id })
+    .from(interpreterInvoices)
+    .where(and(eq(interpreterInvoices.interpreterId, interpreterId), isNotNull(interpreterInvoices.number)))
+    .limit(1);
+  if (numbered) return { ok: false, reason: "numbering_started" };
+  await exec.update(interpreterInvoiceSettings).set({ nextNumber: startingNumber }).where(eq(interpreterInvoiceSettings.interpreterId, interpreterId));
+  return { ok: true };
+}
 
 const termsOf = (p: { hourlyCents: number; minimumMinutes: number; roundingMinutes: number; mileageRateTenths: number }): RateTerms => ({
   hourlyCents: p.hourlyCents, minimumMinutes: p.minimumMinutes, roundingMinutes: p.roundingMinutes, mileageRateTenths: p.mileageRateTenths,

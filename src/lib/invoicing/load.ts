@@ -73,7 +73,8 @@ export async function loadBuilder(draftId?: string): Promise<BuilderData> {
   }
 }
 
-export type PayersData = { status: "ok"; payers: PayerView[]; settings: SettingsView | null; invoiceCounts: Record<string, number> } | { status: Problem };
+/** `numberingStarted`: some invoice already has a number, so the starting number is fixed. */
+export type PayersData = { status: "ok"; payers: PayerView[]; settings: SettingsView | null; invoiceCounts: Record<string, number>; numberingStarted: boolean } | { status: Problem };
 
 export async function loadPayersPage(): Promise<PayersData> {
   const me = await whoAmI();
@@ -82,7 +83,7 @@ export async function loadPayersPage(): Promise<PayersData> {
     const [payers, settings, invoices] = await Promise.all([listPayers(me.interpreterId, { includeArchived: false }), readSettings(me.interpreterId), listInvoices(me.interpreterId)]);
     const invoiceCounts: Record<string, number> = {};
     for (const i of invoices) invoiceCounts[i.payerId] = (invoiceCounts[i.payerId] ?? 0) + 1;
-    return { status: "ok", payers, settings, invoiceCounts };
+    return { status: "ok", payers, settings, invoiceCounts, numberingStarted: invoices.some((i) => i.number !== null) };
   } catch (err) {
     return { status: problemOf("loadPayersPage", err) };
   }

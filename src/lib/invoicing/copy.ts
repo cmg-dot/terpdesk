@@ -8,6 +8,7 @@ export const INVOICE_NOT_FOUND = "That invoice could not be found.";
 export const PAYER_NOT_FOUND = "That payer could not be found.";
 export const GENERIC_FAILURE = "We could not save that. Please try again.";
 export const NO_SETTINGS = "Add your business name and address under Business details before sending.";
+export const NUMBERING_STARTED = "You've already sent an invoice, so the starting number can't change. Reload the page.";
 export const ALREADY_SENT = "That invoice has already been sent.";
 export const ONLY_DRAFT = "Only a draft can be changed.";
 export const ONLY_SENT_PAID = "Only a sent invoice can be marked paid.";

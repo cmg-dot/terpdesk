@@ -6,23 +6,36 @@ import { saveInvoiceSettings } from "@/app/actions/invoiceSettings";
 import { Field, inputClass } from "@/components/profile/formParts";
 import { useProLocked } from "@/components/subscription/ProContext";
 import { ProNotice } from "@/components/subscription/ProNotice";
+import { formatInvoiceNumber } from "@/lib/invoicing/math";
 import { parseSettings } from "@/lib/validation/invoicing";
 import type { SettingsValues } from "@/lib/validation/invoicing";
 
+interface Props {
+  initial: SettingsValues;
+  /** The number the next sent invoice will take. */
+  nextNumber: number;
+  /** Some invoice already has a number: the starting number is fixed. */
+  numberingStarted: boolean;
+  onSaved: () => void;
+}
+
 /** Who the invoices are from, and how to pay. Printed on every invoice. The business name and address are needed before an invoice can be sent. */
-export function BusinessDetailsForm({ initial, onSaved }: { initial: SettingsValues; onSaved: () => void }) {
+export function BusinessDetailsForm({ initial, nextNumber, numberingStarted, onSaved }: Props) {
   const locked = useProLocked();
   const [values, setValues] = useState<SettingsValues>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const bind = (key: keyof SettingsValues) => ({ id: `biz-${key}`, value: values[key], disabled: locked, "aria-invalid": Boolean(errors[key]), onChange: (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value })) });
+  const [start, setStart] = useState(String(nextNumber));
+  const bind = (key: Exclude<keyof SettingsValues, "startingNumber">) => ({ id: `biz-${key}`, value: values[key], disabled: locked, "aria-invalid": Boolean(errors[key]), onChange: (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value })) });
 
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
     if (saving || locked) return;
     setMessage(null);
-    const check = parseSettings(values);
+    // Sent only when changed, so a tab opened before the first invoice went out can still save an address.
+    const input = !numberingStarted && start !== String(nextNumber) ? { ...values, startingNumber: start } : values;
+    const check = parseSettings(input);
     if (!check.ok) {
       setErrors(check.fieldErrors);
       setMessage({ ok: false, text: check.error });
@@ -31,7 +44,7 @@ export function BusinessDetailsForm({ initial, onSaved }: { initial: SettingsVal
     setErrors({});
     setSaving(true);
     try {
-      const result = await saveInvoiceSettings(values);
+      const result = await saveInvoiceSettings(input);
       if (result.success) {
         setMessage({ ok: true, text: "Saved." });
         onSaved();
@@ -64,7 +77,16 @@ export function BusinessDetailsForm({ initial, onSaved }: { initial: SettingsVal
         <Field id="biz-paymentInstructions" label="Payment instructions (optional)" hint="How the payer should pay you, like a check payee or a Zelle address." error={errors.paymentInstructions} className="md:col-span-2">
           <textarea rows={3} className={inputClass} {...bind("paymentInstructions")} />
         </Field>
+        {!numberingStarted && (
+          <Field id="biz-startingNumber" label="Starting invoice number" hint="Your first invoice uses this number. You can change it until you send one." error={errors.startingNumber}>
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="text-[14px] font-medium text-[var(--sage)]">INV-</span>
+              <input id="biz-startingNumber" type="text" inputMode="numeric" autoComplete="off" value={start} disabled={locked} aria-invalid={Boolean(errors.startingNumber)} onChange={(e) => setStart(e.target.value)} className={inputClass} />
+            </div>
+          </Field>
+        )}
       </div>
+      {numberingStarted && <p className="text-[13px] text-[var(--sage)]">Next invoice number: {formatInvoiceNumber(nextNumber)}. It can&apos;t be changed after your first invoice is sent.</p>}
       {message && <p role={message.ok ? "status" : "alert"} className={`rounded-xl px-4 py-2 text-[13px] ${message.ok ? "bg-emerald-50 text-emerald-800" : "border border-red-200 bg-red-50 text-red-800"}`}>{message.text}</p>}
       {!locked && <button type="submit" disabled={saving} className="inline-flex min-h-11 items-center rounded-full bg-[var(--forest)] px-6 text-[14px] font-medium text-white hover:opacity-90 disabled:opacity-50 sm:min-h-10">{saving ? "Saving..." : "Save business details"}</button>}
     </form>

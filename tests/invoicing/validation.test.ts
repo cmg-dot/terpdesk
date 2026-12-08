@@ -80,7 +80,7 @@ describe("parseSettings", () => {
   it("allows blanks (Mark sent asks for the business name and address) and trims", () => {
     const r = parseSettings({ businessName: "  Jo Terp ASL  ", address: "", contact: "jo@x.test", paymentInstructions: "Zelle to jo@x.test" });
     assert.ok(r.ok);
-    assert.deepEqual(r.data, { businessName: "Jo Terp ASL", address: "", contact: "jo@x.test", paymentInstructions: "Zelle to jo@x.test" });
+    assert.deepEqual(r.data, { businessName: "Jo Terp ASL", address: "", contact: "jo@x.test", paymentInstructions: "Zelle to jo@x.test", startingNumber: null });
     assert.ok(parseSettings({}).ok);
   });
   it("enforces the lengths", () => {

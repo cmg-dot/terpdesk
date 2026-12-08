@@ -11,7 +11,7 @@ import { payerFormValues } from "@/lib/invoicing/payerForm";
 import type { PayerView, SettingsView } from "@/lib/invoicing/types";
 
 /** Business details, the payers and their rate cards. After any change the server-rendered page is refreshed. */
-export function PayersPageClient({ payers, settings, invoiceCounts }: { payers: PayerView[]; settings: SettingsView | null; invoiceCounts: Record<string, number> }) {
+export function PayersPageClient({ payers, settings, invoiceCounts, numberingStarted }: { payers: PayerView[]; settings: SettingsView | null; invoiceCounts: Record<string, number>; numberingStarted: boolean }) {
   const router = useRouter();
   const locked = useProLocked();
   const [form, setForm] = useState<{ id?: string; values: PayerFormValues } | null>(null);
@@ -19,7 +19,7 @@ export function PayersPageClient({ payers, settings, invoiceCounts }: { payers: 
 
   return (
     <div className="space-y-6">
-      <BusinessDetailsForm initial={{ businessName: settings?.businessName ?? "", address: settings?.address ?? "", contact: settings?.contact ?? "", paymentInstructions: settings?.paymentInstructions ?? "" }} onSaved={refresh} />
+      <BusinessDetailsForm initial={{ businessName: settings?.businessName ?? "", address: settings?.address ?? "", contact: settings?.contact ?? "", paymentInstructions: settings?.paymentInstructions ?? "" }} nextNumber={settings?.nextNumber ?? 1} numberingStarted={numberingStarted} onSaved={refresh} />
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-[18px] font-semibold text-[var(--ink)]">Payers</h2>

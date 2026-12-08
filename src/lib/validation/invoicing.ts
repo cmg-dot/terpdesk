@@ -111,9 +111,21 @@ export interface SettingsValues {
   address: string;
   contact: string;
   paymentInstructions: string;
+  /** The first invoice number, as typed. Absent or blank leaves the counter alone. Accepted only before any invoice has a number. */
+  startingNumber?: string;
 }
 
+export type SettingsData = Omit<SettingsValues, "startingNumber"> & { startingNumber: number | null };
+
+const startingNumber = z
+  .string()
+  .trim()
+  .optional()
+  .refine((v) => !v || (/^\d{1,6}$/.test(v) && Number(v) >= 1), "Enter a whole number from 1 to 999999.")
+  .transform((v) => (v ? Number(v) : null));
+
 const settingsSchema = z.object({
+  startingNumber,
   businessName: text(NAME_MAX, "The business name"),
   address: text(ADDRESS_MAX, "The address", ADDRESS_LINES),
   contact: text(CONTACT_MAX, "The contact line"),
@@ -121,7 +133,7 @@ const settingsSchema = z.object({
 });
 
 /** Blanks are allowed here: "Mark sent" is what asks for the business name and address. */
-export function parseSettings(input: unknown): ParseResult<SettingsValues> {
+export function parseSettings(input: unknown): ParseResult<SettingsData> {
   const parsed = settingsSchema.safeParse(input ?? {});
   if (!parsed.success) return { ok: false, error: FIX, fieldErrors: collect(parsed.error) };
   return { ok: true, data: parsed.data };
