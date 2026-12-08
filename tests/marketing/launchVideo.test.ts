@@ -58,3 +58,23 @@ describe("the launch film file", () => {
     assert.equal(Math.floor(duration / timescale), LAUNCH_VIDEO.seconds);
   });
 });
+
+describe("how the film is served", () => {
+  type Rule = { source: string; headers: { key: string; value: string }[] };
+  const rules = async (): Promise<Rule[]> => ((await import("../../next.config.mjs")).default as { headers: () => Promise<Rule[]> }).headers();
+  it("is cached for a year as immutable and not sniffed (the file name carries the version)", async () => {
+    const rule = (await rules()).find((r) => r.source === "/videos/:path*");
+    assert.ok(rule, "no rule for /videos");
+    const map = Object.fromEntries(rule.headers.map((h) => [h.key, h.value]));
+    assert.equal(map["Cache-Control"], "public, max-age=31536000, immutable");
+    assert.equal(map["X-Content-Type-Options"], "nosniff");
+  });
+  it("leaves the front page and open-times rules as they were", async () => {
+    const sources = (await rules()).map((r) => r.source);
+    assert.ok(sources.includes("/") && sources.includes("/open-times/:token*"));
+  });
+  it("is public: the middleware does not match /videos", () => {
+    const src = readFileSync(join(process.cwd(), "src", "middleware.ts"), "utf8");
+    assert.ok(!src.includes('"/videos'));
+  });
+});

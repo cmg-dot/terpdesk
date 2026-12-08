@@ -13,6 +13,14 @@ const nextConfig = {
         ],
       },
       {
+        // The launch film: its file name carries a version (terpdesk-launch-v1.mp4), so a browser may keep it for good. A new cut is a new name.
+        source: "/videos/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
         source: "/open-times/:token*",
         headers: [
           { key: "Referrer-Policy", value: "no-referrer" },
