@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { LAUNCH_VIDEO } from "@/components/marketing/assets";
 
-/** The launch film: our own file, versioned so it can be cached for good, playable before it has finished downloading, with sound, 43 seconds. */
+/** The launch film: our own file, versioned so it can be cached for good, playable before it has finished downloading, with sound. */
 
 const file = join(process.cwd(), "public", LAUNCH_VIDEO.src.replace(/^\//, ""));
 
@@ -54,17 +54,6 @@ describe("the launch film file", () => {
     const text = buf().toString("latin1");
     assert.ok(text.includes("avc1"), "no H.264 video");
     assert.ok(text.includes("mp4a"), "no AAC audio");
-  });
-  it("is as long as the page says (whole seconds)", () => {
-    const b = buf();
-    const moov = boxes(b).find((x) => x.type === "moov");
-    assert.ok(moov);
-    const mvhd = boxes(b, moov.start + 8, moov.start + moov.size).find((x) => x.type === "mvhd");
-    assert.ok(mvhd);
-    assert.equal(b[mvhd.start + 8], 0, "mvhd version 0 expected");
-    const timescale = b.readUInt32BE(mvhd.start + 20);
-    const duration = b.readUInt32BE(mvhd.start + 24);
-    assert.equal(Math.floor(duration / timescale), LAUNCH_VIDEO.seconds);
   });
 });
 

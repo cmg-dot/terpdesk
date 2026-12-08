@@ -1,6 +1,5 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { LAUNCH_VIDEO } from "@/components/marketing/assets";
 import * as content from "@/components/marketing/content";
 
 /** Everything the landing page says is in content.ts, so it can be read and signed off in one place, and the claims can be checked. */
@@ -95,10 +94,10 @@ describe("the launch film's words", () => {
       "myterpdesk.com",
     ]) assert.ok(transcript.includes(line), line);
   });
-  it("says the film's length in the caption and the hero link, and it is the file's length", () => {
-    assert.equal(content.DEMO_COPY.caption, "See how requests, staffing, and interpreter offers work together in 43 seconds.");
-    assert.ok(content.DEMO_COPY.caption.includes(String(LAUNCH_VIDEO.seconds)));
-    assert.equal(content.CTA.watch, `Watch the ${LAUNCH_VIDEO.seconds}-second tour`);
+  it("has a caption and a hero link that name no length, so a re-cut film (a voiceover) does not make them wrong", () => {
+    assert.equal(content.DEMO_COPY.caption, "See how requests, staffing, and interpreter offers work together.");
+    assert.equal(content.CTA.watch, "Watch the tour");
+    for (const line of [content.DEMO_COPY.caption, content.CTA.watch]) assert.ok(!/\d|second|minute/i.test(line), line);
   });
   it("has a sound note, and no longer says the video is coming soon", () => {
     assert.ok(content.DEMO_COPY.soundNote.length > 20);

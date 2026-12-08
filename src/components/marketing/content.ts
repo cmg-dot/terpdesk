@@ -183,7 +183,7 @@ export const FAQ: { q: string; a: string }[] = [
 export const DEMO_COPY = {
   eyebrow: "See it in action",
   title: "A walkthrough of terpDESK",
-  caption: "See how requests, staffing, and interpreter offers work together in 43 seconds.",
+  caption: "See how requests, staffing, and interpreter offers work together.",
   soundNote: "It plays with sound, and it reads fine without it. The words are written out below.",
   play: "Play the demo walkthrough",
   starting: "Starting the film",
@@ -205,7 +205,7 @@ export const CTA = {
   contact: "Talk to us",
   contactClosing: "Contact us for agency onboarding",
   demo: "Explore live demo",
-  watch: "Watch the 43-second tour",
+  watch: "Watch the tour",
   interpreter: "Interpreters: create your account",
   signIn: "Sign in",
 } as const;

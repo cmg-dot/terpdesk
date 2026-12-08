@@ -26,4 +26,4 @@ export const ASSETS: Record<"poster" | "og", Asset> = {
  * The launch film, played from our own server after a click. A new cut is a new `-vN` file name and a change here, because `/videos/*`
  * is cached as immutable (next.config.mjs): the same name would be served stale for a year.
  */
-export const LAUNCH_VIDEO = { src: "/videos/terpdesk-launch-v1.mp4", width: 1920, height: 1080, seconds: 43 } as const;
+export const LAUNCH_VIDEO = { src: "/videos/terpdesk-launch-v1.mp4", width: 1920, height: 1080 } as const;
