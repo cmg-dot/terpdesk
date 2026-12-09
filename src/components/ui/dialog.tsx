@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useId, useRef } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { SCROLLBAR_CLASS } from "@/components/ui/popoverStyles";
 
 /**
  * Small accessible dialog with the same shape as Shadcn's Dialog API
@@ -60,7 +61,7 @@ export const DialogTrigger = ({ children, onClick, ...props }: ButtonHTMLAttribu
 };
 
 /** Keeps a tall dialog inside a small laptop window: it scrolls instead of running off the screen. */
-const SCROLL_CLASSES = "max-h-[85vh] overflow-y-auto";
+const SCROLL_CLASSES = `max-h-[85vh] overflow-y-auto ${SCROLLBAR_CLASS}`;
 
 export const DialogContent = ({ children, className = "", hideClose = false }: { children: ReactNode; className?: string; hideClose?: boolean }) => {
   const { open, setOpen, titleId, descriptionId } = useDialog();
