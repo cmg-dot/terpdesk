@@ -1,4 +1,5 @@
 import { formatInTimeZone } from "date-fns-tz";
+import { SignoffSignature } from "@/components/invoices/SignoffSignature";
 import { SCROLLBAR_CLASS } from "@/components/ui/popoverStyles";
 import { formatCents, formatRate } from "@/lib/billing/money";
 import { hoursText, lineDate, milesText, timeRange, usDate } from "@/lib/invoicing/format";
@@ -16,24 +17,25 @@ const Block = ({ title, name, lines }: { title: string; name: string; lines: str
   </div>
 );
 
+/** One signature with its label and printed name. */
+const SignatureBlock = ({ label, name, src }: { label: string; name: string; src: string }) => (
+  <div className="min-w-0">
+    <p className={LABEL}>{label}</p>
+    {name && <p className="mt-1 break-words text-[14px] text-[var(--ink)]">{name}</p>}
+    <SignoffSignature src={src} alt={`Signature${name ? ` of ${name}` : ""}`} />
+  </div>
+);
+
 /** One line's sign-off, as its Service sign-offs page prints it. Pictures come from the owner-only image route. */
 const Signoff = ({ line, draft }: { line: LineView; draft: boolean }) => {
   const s = line.signoff!;
   const src = (who: "signer" | "interpreter") => `/api/my-work/signoffs/${draft ? "job" : "line"}/${draft ? line.personalJobId : line.id}/${who}`;
-  const Signature = ({ label, name, who }: { label: string; name: string; who: "signer" | "interpreter" }) => (
-    <div className="min-w-0">
-      <p className={LABEL}>{label}</p>
-      {name && <p className="mt-1 break-words text-[14px] text-[var(--ink)]">{name}</p>}
-      {/* eslint-disable-next-line @next/next/no-img-element -- a private, never-cached picture from our own route; next/image would cache it */}
-      <img src={src(who)} alt={`Signature${name ? ` of ${name}` : ""}`} className="mt-1 h-16 w-full max-w-[230px] border-b border-[var(--banner-edge)] object-contain object-left-bottom" />
-    </div>
-  );
   return (
     <li data-signoff={line.id} className="space-y-2 rounded-xl border border-[var(--banner-edge)] p-3 text-[13px]">
       <p className="font-medium text-[var(--ink)]">Line {line.position + 1}: {lineDate(s.hours)}, {timeRange(s.hours)}{s.hours.breakMinutes > 0 ? `, ${s.hours.breakMinutes} min break` : ""}{s.hours.setting ? `, ${s.hours.setting}` : ""}</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Signature label="Signed for the organization by" name={s.signerName} who="signer" />
-        <Signature label="Interpreter" name={s.interpreterName} who="interpreter" />
+        <SignatureBlock label="Signed for the organization by" name={s.signerName} src={src("signer")} />
+        <SignatureBlock label="Interpreter" name={s.interpreterName} src={src("interpreter")} />
       </div>
       <p className="text-[12px] text-[var(--sage)]">Signed {formatInTimeZone(new Date(s.signedAt), s.hours.timeZone, "MM/dd/yyyy h:mm a zzz")}</p>
     </li>

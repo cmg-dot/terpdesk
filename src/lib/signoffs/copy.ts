@@ -13,3 +13,5 @@ export const HOURS_CHANGED = "The job's hours changed after this screen opened. 
 export const REMOVE_CONFIRM = "Remove this sign-off? It cannot be taken again once the signer has left.";
 /** A job on a sent or paid invoice: that invoice was frozen without a sign-off, so one taken now could never print on it. */
 export const sentWithoutSignoff = (label: string): string => `This job is on invoice ${label}, which was sent without a sign-off, so a sign-off taken now would not print on it. Void the invoice first to add one.`;
+/** A sign-off picture that could not be fetched (the preview says so instead of showing an empty, unsigned-looking box). */
+export const SIGNATURE_LOAD_ERROR = "Couldn't load this signature. Refresh to try again.";
