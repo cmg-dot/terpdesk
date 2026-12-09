@@ -205,9 +205,8 @@ describe("the emails", () => {
     }
     assert.equal(sources[0], "hello@example.invalid");
     assert.equal(sources[1], process.env.EMAIL_FROM_ADDRESS?.trim() || "dispatch@aslprofessionals.net");
+    // The sign-up sender itself is now chosen once, inside sendEmail, for every account mail: tests/email/accountSender.test.ts.
     assert.ok(!state.ops.some((op) => op.startsWith("select:")), "account mail skips the roster gate");
-    const source = readFileSync(join(process.cwd(), "src", "lib", "signup", "emails.ts"), "utf8");
-    assert.match(source, /purpose: "account", from: process\.env\.EMAIL_ACCOUNT_FROM_ADDRESS\?\.trim\(\) \|\| undefined/);
   });
   it("the action answers no sooner than the floor", () => {
     const action = readFileSync(join(process.cwd(), "src", "app", "actions", "signup.ts"), "utf8");

@@ -11,10 +11,14 @@ import type { RecipientDecision } from "@/lib/emailGate";
 import { isPlaceholderEmail } from "@/lib/placeholderEmail";
 
 /**
- * Production sends as ASL Professionals' dispatch address. Another deployment (the demo) sets EMAIL_FROM_ADDRESS to its own
- * SES-verified sender, so its mail, and any reply to it, never involves the agency's real mailbox.
+ * The agency's own mail (offers, timesheet links, reminders) is sent as ASL Professionals' dispatch address. Another deployment (the demo)
+ * sets EMAIL_FROM_ADDRESS to its own SES-verified sender, so its mail, and any reply to it, never involves the agency's real mailbox.
+ * Account mail (sign-up, roster invite, password reset, security notices) is terpDESK's own, not the agency's: it is sent from
+ * EMAIL_ACCOUNT_FROM_ADDRESS when that is set (a display name is allowed: "terpDESK <hello@myterpdesk.com>"), otherwise as above. Both
+ * are read when the mail is sent. SES must have the account sender's domain or address verified before the variable is set.
  */
-const SENDER = process.env.EMAIL_FROM_ADDRESS?.trim() || "dispatch@aslprofessionals.net";
+const agencySender = (): string => process.env.EMAIL_FROM_ADDRESS?.trim() || "dispatch@aslprofessionals.net";
+const senderFor = (purpose: SendEmailOptions["purpose"]): string => (purpose === "account" && process.env.EMAIL_ACCOUNT_FROM_ADDRESS?.trim()) || agencySender();
 
 /**
  * What happened to an email: "sent" (handed to SES), "muted" (the agency has this interpreter's email notifications off),
@@ -25,7 +29,7 @@ export type EmailOutcome = "sent" | "muted" | "suppressed";
 export interface SendEmailOptions {
   /** "account": self-triggered sign-up verification or a two-step security notice. Skips the per-recipient gate only. */
   purpose?: "operational" | "account";
-  /** Another SES-verified sender for this message; the usual one otherwise. */
+  /** Another SES-verified sender for this message; the usual one for its purpose otherwise. */
   from?: string;
 }
 
@@ -67,7 +71,7 @@ export const sendEmail = async (to: string, subject: string, html: string, text:
   });
   await ses.send(
     new SendEmailCommand({
-      Source: options.from ?? SENDER,
+      Source: options.from ?? senderFor(options.purpose),
       Destination: { ToAddresses: [to] },
       Message: {
         Subject: { Data: subject, Charset: "UTF-8" },

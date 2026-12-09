@@ -99,7 +99,7 @@ async function deliver(to: string, spec: SignupEmailSpec): Promise<void> {
     if (spec.kind === "link" || spec.kind === "invite") console.log(["", `=== ${spec.kind === "invite" ? "INVITE" : "SIGN-UP"} LINK ===`, spec.link, "====================", ""].join("\n"));
     return;
   }
-  await sendEmail(to, mail.subject, mail.html, mail.text, { purpose: "account", from: process.env.EMAIL_ACCOUNT_FROM_ADDRESS?.trim() || undefined });
+  await sendEmail(to, mail.subject, mail.html, mail.text, { purpose: "account" });
 }
 
 export const signupMailer: SignupMailer = {

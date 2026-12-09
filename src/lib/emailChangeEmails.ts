@@ -66,7 +66,7 @@ async function deliver(to: string, spec: EmailChangeEmailSpec): Promise<void> {
     if (spec.kind !== "changed") console.log(["", `=== EMAIL CHANGE ${spec.kind.toUpperCase()} LINK ===`, spec.link, "====================", ""].join("\n"));
     return;
   }
-  await sendEmail(to, mail.subject, mail.html, mail.text, { purpose: "account", from: process.env.EMAIL_ACCOUNT_FROM_ADDRESS?.trim() || undefined });
+  await sendEmail(to, mail.subject, mail.html, mail.text, { purpose: "account" });
 }
 
 export const emailChangeMailer = {
