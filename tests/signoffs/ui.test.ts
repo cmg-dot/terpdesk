@@ -52,12 +52,14 @@ describe("the capture screen", () => {
     assert.match(html, /<button(?=[^>]*disabled="")[^>]*>Save sign-off</);
   });
   it("is drawn into the page body, so a moving card (a CSS transform) cannot shrink a full-screen sheet into itself", () => {
-    const src = read("src", "components", "myWork", "SignoffSheet.tsx");
-    assert.match(src, /createPortal\(<SignoffSheetBody[^>]*\/>, host\)/);
-    assert.match(src, /setHost\(document\.body\)/);
+    // The shared Sheet does the portal now; the sign-off sheet uses it.
+    assert.match(read("src", "components", "myWork", "SignoffSheet.tsx"), /<Sheet open/);
+    const sheet = read("src", "components", "ui", "Sheet.tsx");
+    assert.match(sheet, /createPortal\(/);
+    assert.match(sheet, /setHost\(document\.body\)/);
   });
   it("keeps both drawings after a failed save (only Clear empties a pad)", () => {
-    const src = read("src", "components", "myWork", "SignoffSheet.tsx");
+    const src = read("src", "components", "myWork", "SignoffSheet.tsx") + read("src", "components", "myWork", "useSignoffCapture.ts");
     assert.ok(!/setSignerSignature\(null\)|setInterpreterSignature\(null\)/.test(src));
     assert.match(src, /submitSafely/);
   });

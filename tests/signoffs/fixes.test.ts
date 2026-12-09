@@ -91,7 +91,7 @@ describe("3. a sign-off confirms the hours the signer saw", () => {
   });
   it("reads the job locked for the save, so an edit cannot slip between the check and the insert", () => {
     assert.match(read("src", "app", "actions", "jobSignoff.ts"), /\.for\("update"\)/);
-    assert.match(read("src", "components", "myWork", "SignoffSheet.tsx"), /shownHours:/);
+    assert.match(read("src", "components", "myWork", "useSignoffCapture.ts"), /shownHours:/);
   });
 });
 
@@ -116,7 +116,9 @@ describe("5. a scrollbar is not a rotated phone", () => {
     assert.equal(shouldRefit(before, { width: 640, height: 180 }), true);
     assert.equal(shouldRefit(null, { width: 640, height: 220 }), true, "the first measure");
     assert.match(read("src", "components", "ui", "SignaturePad.tsx"), /shouldRefit\(/);
-    assert.match(read("src", "components", "myWork", "SignoffSheet.tsx"), /\[scrollbar-gutter:stable\]/);
+    // The stable gutter now comes from the shared Sheet's scrolling body, which the sign-off sheet uses.
+    assert.match(read("src", "components", "ui", "Sheet.tsx"), /\[scrollbar-gutter:stable\]/);
+    assert.match(read("src", "components", "myWork", "SignoffSheet.tsx"), /<Sheet open/);
   });
 });
 
