@@ -79,7 +79,7 @@ export interface TaxMiles {
 export const yearOf = (day: string): number => Number(day.slice(0, 4));
 
 const inYear = <T extends { date: string }>(items: readonly T[], year: number): T[] => items.filter((i) => yearOf(i.date) === year);
-const sumMiles = (items: readonly MileItem[]): number => items.reduce((tenths, i) => tenths + Math.round(i.miles * 10), 0) / 10;
+export const sumMiles = (items: readonly MileItem[]): number => items.reduce((tenths, i) => tenths + Math.round(i.miles * 10), 0) / 10;
 
 export interface CategoryTotal {
   category: ExpenseCategory;
