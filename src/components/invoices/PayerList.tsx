@@ -3,20 +3,10 @@
 import { useState } from "react";
 import { archivePayer, deletePayer } from "@/app/actions/invoicePayers";
 import { useProLocked } from "@/components/subscription/ProContext";
-import { formatCents, formatRate } from "@/lib/billing/money";
-import { TERMS_LABELS } from "@/lib/invoicing/limits";
+import { RateCardPills } from "@/components/invoices/RateCardPills";
 import type { PayerView } from "@/lib/invoicing/types";
 
 const BUTTON = "min-h-11 rounded-full border border-[var(--banner-edge)] bg-white px-4 text-[13px] font-medium transition-colors hover:bg-[var(--surface)] disabled:opacity-50 sm:min-h-9";
-
-const summaryOf = (p: PayerView): string =>
-  [
-    `${formatCents(p.hourlyCents)} per hour`,
-    p.minimumMinutes === 0 ? "no minimum" : `${p.minimumMinutes} min minimum`,
-    p.roundingMinutes === 1 ? "billed to the minute" : `rounded up to ${p.roundingMinutes} min`,
-    p.mileageRateTenths > 0 ? `${formatRate(p.mileageRateTenths / 10)} per mile` : "no mileage",
-    TERMS_LABELS[p.terms],
-  ].join(", ");
 
 interface Props {
   payers: PayerView[];
@@ -59,7 +49,7 @@ export function PayerList({ payers, invoiceCounts, onEdit, onChanged }: Props) {
             <li key={p.id} className="flex flex-col gap-3 rounded-2xl border border-[var(--banner-edge)] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="break-words text-[15px] font-semibold text-[var(--ink)]">{p.name}</p>
-                <p className="text-[13px] text-[var(--sage)]">{summaryOf(p)}</p>
+                <RateCardPills payer={p} />
               </div>
               {!locked && (
                 <div className="flex shrink-0 flex-wrap items-center gap-2">

@@ -122,7 +122,7 @@ describe("PayerList", () => {
   };
   it("summarizes the rate card in whole dollars and cents", async () => {
     const html = await list(null);
-    for (const part of ["Acme Interpreting LLC", "$95.00 per hour", "60 min minimum", "rounded up to 15 min", "$0.725 per mile", "Net 30"]) assert.ok(html.includes(part), part);
+    for (const part of ["Acme Interpreting LLC", "$95.00 / hr", "1 h minimum", "Rounds up to 15 min", "$0.725 / mi", "Net 30"]) assert.ok(html.includes(part), part);
   });
   it("offers Delete only for a payer that has never been on an invoice", async () => {
     assert.ok(/>Delete</.test(await list(null, {})));

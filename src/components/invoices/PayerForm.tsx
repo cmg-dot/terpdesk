@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { savePayer } from "@/app/actions/invoicePayers";
 import { Field, inputClass } from "@/components/profile/formParts";
@@ -34,16 +34,23 @@ interface Props {
   initialErrors?: Record<string, string>;
   onSaved: (id: string) => void;
   onCancel: () => void;
+  /** Inside a sheet: no card border or heading of its own (the sheet has them). */
+  embedded?: boolean;
+  /** Told whether anything differs from `initial`, so a sheet can refuse to close on a stray Escape. */
+  onDirty?: (dirty: boolean) => void;
 }
 
 /** A payer and its rate card. The same check runs here (instant feedback) and in the server action (the one that counts). */
-export function PayerForm({ initial = EMPTY_PAYER, editingId, initialErrors = {}, onSaved, onCancel }: Props) {
+export function PayerForm({ initial = EMPTY_PAYER, editingId, initialErrors = {}, onSaved, onCancel, embedded = false, onDirty }: Props) {
   const locked = useProLocked();
   const [values, setValues] = useState<PayerFormValues>(initial);
   const [errors, setErrors] = useState<Record<string, string>>(initialErrors);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const set = (key: keyof PayerFormValues, value: string): void => setValues((v) => ({ ...v, [key]: value }));
+  useEffect(() => {
+    onDirty?.((Object.keys(initial) as (keyof PayerFormValues)[]).some((k) => values[k] !== initial[k]));
+  }, [values, initial, onDirty]);
   const text = (key: keyof PayerFormValues) => ({ id: `payer-${key}`, value: values[key], disabled: locked, "aria-invalid": Boolean(errors[key]), "aria-describedby": errors[key] ? `payer-${key}-error` : undefined, onChange: (e: { target: { value: string } }) => set(key, e.target.value) });
 
   const submit = async (e: FormEvent): Promise<void> => {
@@ -73,8 +80,8 @@ export function PayerForm({ initial = EMPTY_PAYER, editingId, initialErrors = {}
   };
 
   return (
-    <form onSubmit={submit} noValidate data-payer-form="" className="space-y-4 rounded-2xl border border-[var(--banner-edge)] bg-white p-4 sm:p-6">
-      <h2 className="text-[18px] font-semibold text-[var(--ink)]">{editingId ? "Edit payer" : "Add a payer"}</h2>
+    <form onSubmit={submit} noValidate data-payer-form="" className={embedded ? "space-y-4" : "space-y-4 rounded-2xl border border-[var(--banner-edge)] bg-white p-4 sm:p-6"}>
+      {!embedded && <h2 className="text-[18px] font-semibold text-[var(--ink)]">{editingId ? "Edit payer" : "Add a payer"}</h2>}
       <ProNotice what="invoices" />
       <div className="grid gap-4 md:grid-cols-2">
         <Field id="payer-name" label="Organization name" hint={PAYER_HELPER} error={errors.name} className="md:col-span-2">
