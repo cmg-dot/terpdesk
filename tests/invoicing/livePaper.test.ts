@@ -95,6 +95,13 @@ describe("the builder layout", () => {
     assert.ok(bar.includes(">Preview<") && bar.includes("Save draft"));
     assert.ok((await builder(["job-1"])).includes("1 job · "));
   });
+  it("the bar sits exactly on the bottom nav: 64 px plus the nav's own safe-area padding", async () => {
+    const { readFileSync } = await import("node:fs");
+    const layout = readFileSync("src/app/(interpreter)/layout.tsx", "utf8");
+    assert.ok(layout.includes("pb-[env(safe-area-inset-bottom,0.5rem)]"), "the nav pads its bottom with this expression");
+    const html = await builder(["job-1"]);
+    assert.match(html, /data-totals-bar=""[^>]*class="[^"]*bottom-\[calc\(4rem\+env\(safe-area-inset-bottom,0\.5rem\)\)\]/);
+  });
   it("rows use the card's date", async () => {
     const html = await builder([]);
     assert.ok(html.includes(personalJobWhen(JOBS[0])));

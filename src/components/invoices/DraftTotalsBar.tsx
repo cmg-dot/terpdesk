@@ -21,7 +21,7 @@ const BASE = "inline-flex min-h-11 items-center justify-center rounded-full px-4
 export function DraftTotalsBar({ count, totalCents, canSave, saving, onPreview, onSave }: Props) {
   const locked = useProLocked();
   return (
-    <div data-totals-bar="" className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--banner-edge)] bg-white/95 backdrop-blur md:bottom-0 md:left-64 xl:hidden">
+    <div data-totals-bar="" className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0.5rem))] z-30 border-t border-[var(--banner-edge)] bg-white/95 backdrop-blur md:bottom-0 md:left-64 xl:hidden">
       <div className="mx-auto flex max-w-[1000px] items-center gap-2 px-4 py-2.5 sm:px-6">
         <p aria-live="polite" className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[var(--ink)]">
           {count} job{count === 1 ? "" : "s"} · {formatCents(totalCents)}
