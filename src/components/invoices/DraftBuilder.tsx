@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { useProLocked } from "@/components/subscription/ProContext";
 import { ProNotice } from "@/components/subscription/ProNotice";
@@ -24,10 +23,12 @@ interface Props {
   setPayer: (id: string) => void;
   toggle: (jobId: string) => void;
   save: () => Promise<void>;
+  /** Opens the payer sheet in place (the builder's client half owns it). */
+  onAddPayer?: () => void;
 }
 
 /** Choose a payer and tick the jobs; the amounts and the total follow live. The invoice is only a draft until it is marked sent. */
-export function DraftBuilder({ payers, jobs, state, setPayer, toggle, save }: Props) {
+export function DraftBuilder({ payers, jobs, state, setPayer, toggle, save, onAddPayer }: Props) {
   const locked = useProLocked();
   const payer = payers.find((p) => p.id === state.payerId) ?? null;
   const preview = draftPreview(payer, jobs, state.selected);
@@ -39,8 +40,7 @@ export function DraftBuilder({ payers, jobs, state, setPayer, toggle, save }: Pr
       <div className="space-y-4" data-draft-builder="">
         <ProNotice what="invoices" />
         <p className="rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-6 text-sm text-[var(--sage)]">Add a payer first. A payer is the organization you bill, with the rate you charge it.</p>
-        {!locked && <Link href="/my-work/invoices/payers" className={LINK}>Add a payer</Link>}
-        {locked && <Link href="/my-work/invoices/payers" className={LINK}>Payers</Link>}
+        {!locked && <button type="button" onClick={onAddPayer} className={LINK}>Add a payer</button>}
       </div>
     );
   }
@@ -52,7 +52,7 @@ export function DraftBuilder({ payers, jobs, state, setPayer, toggle, save }: Pr
           <label htmlFor="draft-payer" className="block text-[13px] font-medium text-gray-700">Bill to</label>
           <Dropdown id="draft-payer" value={state.payerId} disabled={locked} options={payers.map((p) => ({ value: p.id, label: p.name }))} onChange={setPayer} className="min-w-[16rem]" />
         </div>
-        {!locked && <Link href="/my-work/invoices/payers" className={LINK}>Add a payer</Link>}
+        {!locked && <button type="button" onClick={onAddPayer} className={LINK}>+ Add payer</button>}
       </div>
       {jobs.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-6 text-sm text-[var(--sage)]">You have no personal jobs to invoice. A job can be invoiced once it has ended and has time worked, and only once.</p>

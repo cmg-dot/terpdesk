@@ -9,5 +9,5 @@ export const dynamic = "force-dynamic";
 
 export default async function InvoicesPage() {
   const [data, pro] = await Promise.all([loadInvoiceList(), getMyProView()]);
-  return <ProProvider pro={pro}>{data.status === "ok" ? <InvoiceList invoices={data.invoices} /> : <InvoicesNotice problem={data.status} />}</ProProvider>;
+  return <ProProvider pro={pro}>{data.status === "ok" ? <InvoiceList invoices={data.invoices} setup={data.setup} /> : <InvoicesNotice problem={data.status} />}</ProProvider>;
 }

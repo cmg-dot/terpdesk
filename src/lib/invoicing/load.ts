@@ -1,4 +1,6 @@
 import { requireInterpreter } from "@/lib/auth/guards";
+import { invoicingSetup } from "@/lib/invoicing/setup";
+import type { InvoicingSetup } from "@/lib/invoicing/setup";
 import { isMissingTable } from "@/lib/availability/personalJobConflict";
 import { interpreterToday, isUuid } from "@/lib/invoicing/guard";
 import { eligibleJobs, listInvoices, listPayers, readInvoice, readSettings } from "@/lib/invoicing/store";
@@ -13,7 +15,7 @@ import { logError } from "@/lib/logError";
  */
 
 export type Problem = "not_ready" | "not_linked" | "error";
-export type ListData = { status: "ok"; invoices: InvoiceSummary[] } | { status: Problem };
+export type ListData = { status: "ok"; invoices: InvoiceSummary[]; setup: InvoicingSetup } | { status: Problem };
 export type DetailData = { status: "ok"; invoice: InvoiceDetail; settings: SettingsView | null; today: string } | { status: Problem | "not_found" };
 
 export async function whoAmI(): Promise<{ interpreterId: string } | null> {
@@ -35,7 +37,8 @@ export async function loadInvoiceList(): Promise<ListData> {
   const me = await whoAmI();
   if (!me) return { status: "not_linked" };
   try {
-    return { status: "ok", invoices: await listInvoices(me.interpreterId) };
+    const [invoices, settings, payers] = await Promise.all([listInvoices(me.interpreterId), readSettings(me.interpreterId), listPayers(me.interpreterId, { includeArchived: false })]);
+    return { status: "ok", invoices, setup: invoicingSetup(settings, payers.length) };
   } catch (err) {
     return { status: problemOf("loadInvoiceList", err) };
   }

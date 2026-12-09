@@ -61,10 +61,10 @@ const builder = async (view: ProView | null, over: Record<string, unknown> = {})
 };
 
 describe("DraftBuilder", () => {
-  it("with no payers says to add one first, and links to the payers page", async () => {
+  it("with no payers says to add one first, and offers Add a payer in place", async () => {
     const html = await builder(null, { payers: [], state: { payerId: "", selected: [], saving: false, error: "" } });
     assert.ok(html.includes("Add a payer first"));
-    assert.ok(html.includes('href="/my-work/invoices/payers"'));
+    assert.match(html, /<button[^>]*>Add a payer<\/button>/);
   });
   it("lists the jobs it was given with date, hours and what each is worth under the chosen payer, and never the private label", async () => {
     const html = await builder(null);

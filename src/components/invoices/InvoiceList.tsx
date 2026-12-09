@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { InvoiceStatusPill } from "@/components/invoices/InvoiceStatusPill";
+import { InvoicesSetupChecklist } from "@/components/invoices/InvoicesSetupChecklist";
 import { useProLocked } from "@/components/subscription/ProContext";
 import { ProNotice } from "@/components/subscription/ProNotice";
 import { formatCents } from "@/lib/billing/money";
@@ -10,23 +11,38 @@ import { usDate } from "@/lib/invoicing/format";
 import { formatInvoiceNumber } from "@/lib/invoicing/math";
 import { FILTERS, countByFilter, filterInvoices, invoiceTotals } from "@/lib/invoicing/summary";
 import type { InvoiceFilter } from "@/lib/invoicing/summary";
+import type { InvoicingSetup } from "@/lib/invoicing/setup";
 import type { InvoiceSummary } from "@/lib/invoicing/types";
 
 const LINK = "inline-flex min-h-11 items-center rounded-full px-5 text-[14px] font-medium transition-colors sm:min-h-10";
 
-/** Every invoice of the interpreter, newest first, with what is outstanding and what is paid. */
-export function InvoiceList({ invoices, initialFilter = "all" }: { invoices: InvoiceSummary[]; initialFilter?: InvoiceFilter }) {
+/**
+ * Every invoice of the interpreter, newest first, with what is outstanding and what is paid. Until setup is done (`setup` given and not
+ * complete) the first-time checklist leads; with no invoices at all, the totals and filters step aside for a line on what to do.
+ */
+export function InvoiceList({ invoices, initialFilter = "all", setup }: { invoices: InvoiceSummary[]; initialFilter?: InvoiceFilter; setup?: InvoicingSetup }) {
   const [filter, setFilter] = useState<InvoiceFilter>(initialFilter);
   const locked = useProLocked();
   const totals = invoiceTotals(invoices);
   const shown = filterInvoices(invoices, filter);
+  const ready = !setup || setup.complete;
+  const none = invoices.length === 0;
 
   return (
     <div className="space-y-5" data-invoices="">
       <ProNotice what="invoices" />
-      <div className="flex flex-wrap items-center gap-3">
-        {!locked && <Link href="/my-work/invoices/new" className={`${LINK} bg-[var(--forest)] text-white hover:opacity-90`}>New invoice</Link>}
-      </div>
+      {!locked && setup && !setup.complete && <InvoicesSetupChecklist setup={setup} />}
+      {!locked && ready && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/my-work/invoices/new" className={`${LINK} bg-[var(--forest)] text-white hover:opacity-90`}>New invoice</Link>
+        </div>
+      )}
+      {none ? (
+        <p className="rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-6 text-sm text-[var(--sage)]">
+          No invoices yet. An invoice is built from your personal jobs and billed to one of your payers.{ready && !locked ? " Start one with New invoice." : ""}
+        </p>
+      ) : (
+        <>
       <dl className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-[var(--banner-edge)] bg-white p-4">
           <dt className="text-[12px] font-medium text-[var(--sage)]">Outstanding</dt>
@@ -51,7 +67,7 @@ export function InvoiceList({ invoices, initialFilter = "all" }: { invoices: Inv
         ))}
       </div>
       {shown.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-6 text-sm text-[var(--sage)]">{invoices.length === 0 ? "No invoices yet." : "No invoices with that status."}</p>
+        <p className="rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-6 text-sm text-[var(--sage)]">No invoices with that status.</p>
       ) : (
         <ul className="space-y-2" role="list">
           {shown.map((i) => (
@@ -69,6 +85,8 @@ export function InvoiceList({ invoices, initialFilter = "all" }: { invoices: Inv
             </li>
           ))}
         </ul>
+      )}
+        </>
       )}
     </div>
   );
