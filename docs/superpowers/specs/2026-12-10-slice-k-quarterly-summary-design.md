@@ -21,7 +21,8 @@ miles were counted, and, if they typed a percentage, "25% of $4,200.00 collected
      local start date; reported-but-unapproved agency miles are not counted), shown per source and combined.
 2. An optional set-aside percentage the interpreter types, remembered in this browser, applied to collected income only:
    "25% of $4,200.00 collected = $1,050.00", per quarter and for the year, beside "Your own estimate. Not tax advice."
-3. A year selector: every year that has a paid invoice, an expense or counted miles, plus the current year.
+3. A year selector: the years the Expenses card offers (expenses and agency or personal miles, approved or reported), plus the years of a
+   paid invoice's `paid_on`, plus the current year, so the two screens offer the same years.
 4. It works on production before the invoice tables exist: income says "Invoices not set up yet" and expenses and miles still show.
 
 ## Non-goals
@@ -43,8 +44,9 @@ miles were counted, and, if they typed a percentage, "25% of $4,200.00 collected
 
 - Next.js 14 App Router, TypeScript strict, Tailwind tokens only (house palette `--forest` #0B3B32, `--canvas` #F9F8F4); no hex in
   components; no Tailwind class strings in `src/lib` or `src/hooks`; files under about 250 lines.
-- Agency isolation: nothing under the agency folders imports the summary; no new server action imports invoicing (the invoicing scan allows
-  only invoice actions and the personal-job lock).
+- Agency isolation: nothing under the agency folders imports the summary (a new scan test for `@/lib/summary` and
+  `@/components/myWork/summary`, since the invoicing scan only matches invoicing paths); no new server action imports invoicing (the
+  invoicing scan allows only invoice actions and the personal-job lock).
 - House copy: no em dashes in these screens (the invoicing UI tests forbid them), so the note reads "Your own estimate. Not tax advice."
 - Touch targets `min-h-11` on a phone; the page works at 390 with no sideways scroll.
 
@@ -68,9 +70,12 @@ miles were counted, and, if they typed a percentage, "25% of $4,200.00 collected
 - `summarizeQuarters({ year, today, invoices, expenses, miles })` returns four quarters and the year total. Each quarter has its state
   (`past`, `current` or `future` against `today`), collected income and the count of paid invoices, expense total and count, and agency,
   personal and combined miles. A source that could not be read is `null` everywhere (never 0); combined miles are null unless both are read.
-  Miles are summed in tenths with the same rounding as the Expenses card (its `sumMiles`, exported for reuse).
+  Miles are summed in tenths with the same rounding as the Expenses card (its `sumMiles` in `src/lib/expenses.ts`, today a private const,
+  gains an `export`; nothing else in that file changes).
+- A future quarter (after `today`) that already has records (an expense may be dated tomorrow) shows its figures like any other; "Not
+  started" appears only for a future quarter with nothing recorded. So the four quarters always add up to the year.
 - Only `status = 'paid'` counts as collected, by `paid_on`; an invoice marked paid then undone is `sent` again and drops out.
-- `summaryYears(...)`: the Expenses card's years (expenses and both mile sources) plus the years of `paid_on`, plus the current year, newest first.
+- `summaryYears(...)`: `taxYears(...)` (the Expenses card's years) plus the years of `paid_on`, newest first.
 - `parseSetAside(text)`: empty means off; otherwise a number from 0 to 100 with at most two decimals, an optional trailing `%`, as
   basis points (25 → 2500, 22.5 → 2250). Anything else is an error: "Enter a percentage from 0 to 100."
 - `setAsideCents(incomeCents, basisPoints) = Math.round(incomeCents * basisPoints / 10000)`, whole cents. The year's set-aside is the sum of
@@ -84,7 +89,10 @@ miles were counted, and, if they typed a percentage, "25% of $4,200.00 collected
   - invoices: `listInvoices` → `ok`, or `not_ready` when the 0022 table is missing, or `error` (logged);
   - expenses: `readExpenses` → `ok`, `not_ready` (0018 missing) or `error`;
   - miles: `readExpenseSources` (already reports each mile source as `ok`, `not_ready` or `error`).
-- Today comes from the interpreter's profile time zone, as the Expenses tab does. A requested year outside the list falls back to the current one.
+- Today is the interpreter's profile-zone date from the existing `interpreterToday` (`src/lib/invoicing/guard.ts`); `readExpenseSources` does
+  not provide one. A requested year outside the list falls back to the current one.
+- `loadExpenses` is not reused: it reports everything, miles included, as not ready when the 0018 table is missing; the loader calls
+  `readExpenses` and `readExpenseSources` separately so each source fails on its own.
 
 ### Screen
 
@@ -95,9 +103,11 @@ miles were counted, and, if they typed a percentage, "25% of $4,200.00 collected
   Rows: Collected from your invoices (amount and "n paid"), Expenses logged (amount and count), Counted miles (combined, with agency and
   personal below), and, when a percentage is set, the set-aside sentence.
 - Unavailable sources say why in place of the figure: "Invoices not set up yet", "Expenses not set up yet", "Miles unavailable", or "Could not
-  be loaded." The Expenses card's miles note is shown under the cards.
+  be loaded." The Expenses card's miles note (`MILES_NOTE`) is shown under the cards.
+- `TAX_NOTICE` and `MILES_NOTE` come from a `"use client"` module, so they are rendered inside the client summary component, not the server page.
 - A year with nothing recorded shows the cards with $0.00 and 0.0 mi and the line "Nothing recorded for 2026 yet."
-- The notice at the bottom: "Your own estimate. Not tax advice." followed by the Expenses tab's existing tax notice.
+- "Your own estimate. Not tax advice." sits with the set-aside (under the field and on each set-aside line's card footer); the notice at the
+  bottom is the Expenses tab's existing `TAX_NOTICE` alone (it already begins "Not tax advice."), so the page never says it twice in one place.
 - Pro lapsed: shown in full (read only, like every other reading screen).
 
 ### Set-aside storage
@@ -121,6 +131,13 @@ miles were counted, and, if they typed a percentage, "25% of $4,200.00 collected
   empty state, populated quarters across two years, year switching, the set-aside input (persists after reload, invalid input message),
   no sideways scroll at 390; and a second copy without 0022 for "Invoices not set up yet".
 - Full suite, lint, type check and build; one whole-branch review and one fix pass; stop before merging.
+
+## Decision log
+
+- 2026-12-10: owner locked reuse of the Expenses miles, the untouched Expenses card, `paid_on` grouping labelled "Collected from your
+  invoices", calendar quarters, `localStorage`, read access when Pro has lapsed, and set-aside on collected income (A).
+- 2026-12-10, builder check: future quarters with records show figures; year list = Expenses card years + paid years; `sumMiles` exported;
+  the note is not repeated; today from `interpreterToday`; notice strings rendered client-side; a summary isolation scan.
 
 ## Left to the builder
 
