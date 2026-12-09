@@ -30,9 +30,10 @@ builds a 12-job invoice and takes a sign-off one-handed without hunting for the 
 ## Non-goals
 
 - No database, schema or migration change of any kind. Every screen uses data the loaders already read (a loader may return more of it).
-- No change to invoice math, numbering, locking, sending, PDF layout or the sign-off rules (who may sign, hours lock, frozen copies).
+- No change to invoice math, numbering, locking, sending, PDF layout or the sign-off rules (who may sign, hours lock, frozen copies). The
+  on-screen `InvoicePreview` may change (a `compact` option); the PDF may not.
 - The page's own scrollbar stays the browser's (the interpreter layout chooses that on purpose).
-- No new dependency. No change to the printed invoice or PDF.
+- No new dependency. No change to the PDF.
 
 ## Anti-goals (a failure even if it works)
 
@@ -58,8 +59,9 @@ builds a 12-job invoice and takes a sign-off one-handed without hunting for the 
    sub-nav is links with `aria-current="page"`, not a tab widget, because each is a page. Rejected: one page with client tabs (`?tab=`), which
    loads every tab's data up front and repeats the My work tab pattern.
 2. **Live paper: one paper component (picked).** A pure converter (`draftPaper`) turns the builder's draft calculation into the shape
-   `InvoicePreview` already draws, so the builder, the draft page and the print come from one drawing. Rejected: a separate lighter summary,
-   which would drift from the real invoice.
+   `InvoicePreview` already draws, so the live paper, the draft page and the invoice page come from one on-screen component. The PDF is drawn
+   separately by pdf-lib (`lib/invoicing/pdf.ts`, `layout.ts`); it agrees with the screen through the same math, not the same drawing.
+   Rejected: a separate lighter summary, which would drift from the real invoice.
 3. **Secondary "Remove sign-off": the badge is a disclosure (picked).** Tapping "Signed off" reveals who signed, when, a "Hours locked" note
    and a quiet "Remove sign-off" that keeps its two-step confirm, using the existing `Reveal` animation. Rejected: a "⋯" menu, which needs a
    new action-menu primitive (`DropdownMenu` is a value picker, not an action menu) for one action.
@@ -93,9 +95,10 @@ builds a 12-job invoice and takes a sign-off one-handed without hunting for the 
 
 ### First-time setup
 
-- `lib/invoicing/setup.ts` (pure): from the settings and payer count the loaders already read, returns the two steps — "Add your business
+- `lib/invoicing/setup.ts` (pure): from the settings and active payer count, returns the two steps — "Add your business
   details" (done when business name and address are set, the same rule Mark sent uses) and "Add a payer and its rate" (done when there is at
-  least one active payer) — and whether setup is complete.
+  least one active payer) — and whether setup is complete. `loadInvoiceList` does not read these today; it adds the existing settings and
+  payer reads (no new query shape).
 - `InvoicesSetupChecklist` shows at the top of the Invoices tab until both steps are done; nothing is stored. Each step links to its tab
   (business details) or opens the Add payer sheet. With Pro lapsed it is not shown (the Pro notice is).
 - Empty states: the Invoices tab with no invoices says what an invoice is built from and offers New invoice (when setup is done) or points
@@ -113,16 +116,24 @@ builds a 12-job invoice and takes a sign-off one-handed without hunting for the 
 
 ### Builder
 
-- `lib/invoicing/draftPaper.ts` (pure): `draftPaper(payer, settings, jobs, selectedIds)` returns the `InvoiceDetail`-shaped value
-  `InvoicePreview` draws for a draft (lines with billed minutes, miles and amounts; service, mileage and total cents). Its totals are the ones
-  `draftPreview` computes, which are the server's.
-- Desktop (`lg`, 1024 px and up): two columns. Left, `DraftJobPicker` (Bill to, + Add payer, the job list). Right, `DraftPaperPane`: the live
-  paper in a sticky column (`top` offset under the header) that scrolls on its own with the house scrollbar, with the total and `Save draft`
-  pinned at its foot. Between 640 and 1024 the paper sits under the list.
-- Phone: `DraftMobileBar`, fixed at the bottom above the interpreter bottom navigation, with "n jobs · $total", `Preview` (opens the paper in
-  the Sheet) and `Save draft`. The page gets bottom padding so the last job is never under the bar.
-- `loadBuilder` also returns the business details (for the paper's From block).
-- Job rows use the card date style ("Fri, Dec 4 · 9:00 AM to 11:00 AM"). The printed invoice and PDF keep `MM/DD/YYYY`.
+- `lib/invoicing/draftPaper.ts` (pure): `draftPaper(payer, settings, jobs, selectedIds, signoffs)` returns the `InvoiceDetail`-shaped value
+  `InvoicePreview` draws for a draft (lines with billed minutes, miles and amounts; service, mileage and total cents; each line's sign-off
+  details). Its totals are the ones `draftPreview` computes, which are the server's.
+- Two layouts, no in-between band (at 1024 the content area is about 720 px, too narrow for a list and a paper side by side):
+  - **1280 px and up (`xl`)**: the builder page alone widens to about 1200 px. Two columns: left, `DraftJobPicker` (Bill to, + Add payer,
+    the job list); right, `DraftPaperPane`, the live paper in a sticky column that scrolls on its own with the house scrollbar, with the total
+    and `Save draft` pinned at its foot.
+  - **Below 1280**: one column of jobs and `DraftTotalsBar`, a sticky bar with "n jobs · $total", `Preview` (opens the paper in the Sheet) and
+    `Save draft`. Below 768 (`md`) it sits above the interpreter bottom navigation; from 768 to 1279 it sits at the bottom of the screen. The
+    page gets bottom padding so the last job is never under the bar.
+- `InvoicePreview` gains a `compact` option that draws lines with its existing stacked (phone) layout instead of the table. The paper column and
+  the Preview sheet use it; the draft and invoice pages keep the table.
+- **Sign-offs on the live paper: text only.** The paper lists "Service sign-offs" with each signed line's signer and time, and a note that the
+  signature pictures appear on the saved draft and the PDF. No pictures are loaded in the builder. In the picker a signed job carries a small
+  "Signed off" tag.
+- `loadBuilder` also returns the business details (for the paper's From block) and the jobs' sign-off details (`readJobSignoffs`, which reads
+  no pictures).
+- Job rows use the card's formatter, `personalJobWhen` ("Fri, Dec 4, 2026 · 9:00 AM to 11:00 AM PST"). The PDF keeps `MM/DD/YYYY`.
 - `AddPayerSheet`: `PayerForm` inside the Sheet. On save the builder refreshes its payer list and selects the new payer; ticked jobs stay
   ticked.
 
@@ -137,15 +148,20 @@ builds a 12-job invoice and takes a sign-off one-handed without hunting for the 
 
 ### Job cards (`PersonalJobRow`)
 
-- States, beside the title: "Upcoming" (as today), "Ready for sign-off" (neutral tint, when `signable` and not signed and not on a sent
-  invoice), "Signed off" (emerald, with a check icon; a button that toggles details), and the invoiced badge as today.
-- Signed-off details (via `Reveal`): "Signed by Pat Lee, Dec 9, 8:06 AM", "Hours locked: date, times, break and setting can't be changed
-  while signed", and a quiet "Remove sign-off" with its existing two-step confirm. A small lock icon sits on the time and break chips of a
-  signed job.
+- States, beside the title: "Upcoming" (as today), "Ready for sign-off" (neutral tint; only when the job ended within the last 14 days, is
+  not signed, is not on a sent or paid invoice, and Pro has not lapsed; older jobs keep the Get sign-off button without the badge, and a job
+  in progress keeps its current label), "Signed off" (emerald, with a check icon; a button that toggles details), and the invoiced badge as
+  today.
+- Signed-off details (via `Reveal`): "Signed by Pat Lee, Dec 9, 8:06 AM", "Hours locked: the date, times, time zone, break and setting can't
+  be changed while signed", and a quiet "Remove sign-off" with its existing two-step confirm. When the job is on any invoice (draft or sent)
+  the server always refuses removal, so the button is replaced by "On invoice INV-0047. Remove it from the invoice first." (or "On a draft
+  invoice…"). A small lock icon sits on the date and time line and on the break and setting chips of a signed job (there is no time chip).
+- Sign-off code lives in `components/myWork` and `lib/signoffs` only, never in `src/hooks` or `components/ui` (the isolation scan's allow
+  list stays as it is). `Sheet` and `useModalLock` know nothing about sign-offs.
 - Phone layout: one action row. "Get sign-off" is the primary button when the job is ready; Edit and Delete become compact secondary
   buttons on the same row (Delete keeps its confirm). Desktop keeps actions at the right of the card.
 
-### Signature pictures (`components/invoices/SignatureImage.tsx`)
+### Signature pictures (`components/invoices/SignoffSignature.tsx`; `components/features/SignatureImage.tsx` is the agency's and is not reused)
 
 - The audit's "blank signature on a phone" was a picture still loading (both routes answer 200 with a PNG; both render once loaded). The fix
   is the experience: a soft placeholder at the signature's size while it loads, "Couldn't load this signature. Refresh to try again." on
@@ -175,11 +191,21 @@ builds a 12-job invoice and takes a sign-off one-handed without hunting for the 
 - Headless Chrome on a throwaway copy of `terpdesk_shots` with 0022 and 0023 (dropped afterwards; `terpdesk_demo` and production untouched),
   at 1280 and 390: first-time setup from nothing to a sent invoice; a 12-job invoice (paper total equals the saved draft and the PDF); Add
   payer from the builder selecting the new payer with ticks kept; keyboard-only sign-off; Escape on a drawn sheet does nothing; reduced
-  motion; the Pro-lapsed view; every scroll area in scope computed with the house scrollbar styles.
+  motion; the Pro-lapsed view; every scroll area in scope computed with the house scrollbar styles. The copy already has the Pro table
+  (0021); the lapsed view comes from a subscription row whose trial has ended and a dev server with dummy Pro settings (nothing reaches Stripe).
 - Full suite, lint, type check and build; one whole-branch review and one fix pass; stop before merging.
 
 ## Left to the builder
 
 - Exact spacing, icon choices (lucide, already installed) and copy polish within the rules above.
 - How `Sheet` composes internally (one component with slots or a few small exports), as long as the behaviour above holds.
-- Whether the phone bar and the desktop paper foot share one totals component.
+- Whether the totals bar and the paper column's foot share one totals component.
+
+## Decision log
+
+- 2026-12-10: approaches A, A, A; PDF keeps `MM/DD/YYYY`; checklist shown until both steps are done, nothing stored; Pro lapsed hides the
+  drawer and checklist actions.
+- 2026-12-10, after the builder check: two layouts split at 1280 with a sticky totals bar below it; `InvoicePreview` gets `compact`; live paper
+  shows sign-offs as text only; Remove sign-off hidden when the job is on an invoice; "Ready for sign-off" limited to 14 days; sign-off code
+  stays in `components/myWork` and `lib/signoffs`; the doc's corrections (PDF drawn separately, list loader reads more, signature component
+  renamed, no time chip, card formatter includes year and zone).
