@@ -56,6 +56,22 @@ describe("PeriodCard", () => {
   });
 });
 
+describe("review fixes", () => {
+  it("the year card states what its set-aside is: the sum of the quarters, not a percentage of the year that may differ by a cent", async () => {
+    const html = await card({ title: "2026 total", subtitle: "Whole year", figures: { ...FIG, incomeCents: 3003 }, setAside: { basisPoints: 3333, shown: "33.33", amountCents: 1002 } });
+    const line = row(html, "set-aside");
+    assert.ok(line.includes("$10.02") && line.includes("Sum of the four quarters at 33.33%"), line);
+    assert.ok(!line.includes("collected = $10.02"), "never a false equation");
+  });
+  it("Nothing recorded only when every source was read", async () => {
+    const { summarizeQuarters } = await import("@/lib/summary/quarters");
+    const summary = summarizeQuarters({ year: 2026, today: "2026-05-14", invoices: null, expenses: null, miles: { agency: { status: "ok", approved: [], pending: [] }, personal: { status: "ok", items: [] } } });
+    const { QuarterlySummary } = await import("@/components/myWork/summary/QuarterlySummary");
+    const draw = (sources: SummarySources) => renderToStaticMarkup(React.createElement(QuarterlySummary, { data: { status: "ok", year: 2026, years: [2026], today: "2026-05-14", summary, sources } }));
+    assert.ok(!draw({ ...OK, invoices: "not_ready", expenses: "error" }).includes("Nothing recorded"));
+  });
+});
+
 describe("set-aside storage", () => {
   it("storage that throws only means not remembered", async () => {
     const { readStored, writeStored } = await import("@/hooks/useSetAsidePercent");

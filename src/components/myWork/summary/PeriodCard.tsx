@@ -63,7 +63,14 @@ export function PeriodCard({ title, subtitle, figures: f, state, empty = false, 
           />
           {setAside && setAsideAmount !== null && f.incomeCents !== null && (
             <div className="border-t border-[var(--banner-edge)] pt-3">
-              <Row name="set-aside" label="Set aside" value={formatCents(setAsideAmount)} note={`${setAside.shown}% of ${formatCents(f.incomeCents)} collected = ${formatCents(setAsideAmount)}`} />
+              <Row
+                name="set-aside"
+                label="Set aside"
+                value={formatCents(setAsideAmount)}
+                // The year's amount is the sum of its quarters (so the column adds up), which can differ by a cent from the percentage of the
+                // year's income: it says what it is rather than print an equation that would not hold.
+                note={setAside.amountCents === undefined ? `${setAside.shown}% of ${formatCents(f.incomeCents)} collected = ${formatCents(setAsideAmount)}` : `Sum of the four quarters at ${setAside.shown}%`}
+              />
               <p className="mt-1 text-right text-[11px] text-[var(--sage)]">{OWN_ESTIMATE}</p>
             </div>
           )}

@@ -17,6 +17,12 @@ describe("parseSetAside", () => {
     assert.deepEqual(parseSetAside("100"), { ok: true, basisPoints: 10000, shown: "100" });
     for (const bad of ["100.01", "-1", "abc", "12.345", "1e2", "25%%", "."]) assert.deepEqual(parseSetAside(bad), { ok: false, error: ERROR }, bad);
   });
+  it("typing a decimal never flashes an error on the way", async () => {
+    const { parseSetAside } = await load();
+    assert.deepEqual(parseSetAside("22."), { ok: true, basisPoints: 2200, shown: "22" });
+    assert.deepEqual(parseSetAside(".5"), { ok: true, basisPoints: 50, shown: "0.5" });
+    assert.deepEqual(parseSetAside("0.5%"), { ok: true, basisPoints: 50, shown: "0.5" });
+  });
 });
 
 describe("set-aside amounts", () => {

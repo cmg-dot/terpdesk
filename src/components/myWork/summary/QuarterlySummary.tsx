@@ -20,7 +20,8 @@ export function QuarterlySummary({ data }: { data: Extract<SummaryData, { status
   const { summary, sources, year } = data;
   const setAside = parsed.ok && parsed.basisPoints !== null ? { basisPoints: parsed.basisPoints, shown: parsed.shown } : null;
   const yearAmount = setAside ? yearSetAsideCents(summary.quarters.map((q) => q.incomeCents), setAside.basisPoints) : null;
-  const nothing = summary.quarters.every((q) => q.empty);
+  // "Nothing recorded" only when every source was actually read: a source that failed is not the same as nothing recorded.
+  const nothing = summary.quarters.every((q) => q.empty) && Object.values(sources).every((s) => s === "ok");
 
   return (
     <div className="space-y-5" data-quarterly-summary="">

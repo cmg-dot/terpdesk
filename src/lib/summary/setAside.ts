@@ -15,7 +15,8 @@ export function parseSetAside(text: string): SetAsideParse {
   const plain = text.replace(/\s+/g, "");
   if (plain === "") return { ok: true, basisPoints: null, shown: "" };
   const number = plain.endsWith("%") ? plain.slice(0, -1) : plain;
-  if (!/^\d{1,3}(\.\d{1,2})?$/.test(number)) return { ok: false, error: SET_ASIDE_ERROR };
+  // "22." and ".5" are a decimal being typed (or written short): accepted, so the field never flashes an error on the way to "22.5".
+  if (!/^(\d{1,3}(\.\d{0,2})?|\.\d{1,2})$/.test(number)) return { ok: false, error: SET_ASIDE_ERROR };
   const basisPoints = Math.round(Number(number) * 100);
   if (basisPoints > 10000) return { ok: false, error: SET_ASIDE_ERROR };
   return { ok: true, basisPoints, shown: String(basisPoints / 100) };
