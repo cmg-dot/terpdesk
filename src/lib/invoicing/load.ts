@@ -73,6 +73,20 @@ export async function loadBuilder(draftId?: string): Promise<BuilderData> {
   }
 }
 
+export type BusinessData = { status: "ok"; settings: SettingsView | null; numberingStarted: boolean } | { status: Problem };
+
+/** The Business Details tab: the details printed on every invoice, and whether the starting number is still open. */
+export async function loadBusinessPage(): Promise<BusinessData> {
+  const me = await whoAmI();
+  if (!me) return { status: "not_linked" };
+  try {
+    const [settings, invoices] = await Promise.all([readSettings(me.interpreterId), listInvoices(me.interpreterId)]);
+    return { status: "ok", settings, numberingStarted: invoices.some((i) => i.number !== null) };
+  } catch (err) {
+    return { status: problemOf("loadBusinessPage", err) };
+  }
+}
+
 /** `numberingStarted`: some invoice already has a number, so the starting number is fixed. */
 export type PayersData = { status: "ok"; payers: PayerView[]; settings: SettingsView | null; invoiceCounts: Record<string, number>; numberingStarted: boolean } | { status: Problem };
 

@@ -70,18 +70,17 @@ describe("the list", () => {
     const html = await list(null, LIST, "paid");
     assert.ok(html.includes("INV-0013") && !html.includes("INV-0011") && !html.includes("INV-0014"));
   });
-  it("links each invoice to its page and offers New invoice and Payers", async () => {
+  it("links each invoice to its page and offers New invoice (Payers & Rates is in the sub-nav now)", async () => {
     const html = await list(null);
     assert.ok(html.includes('href="/my-work/invoices/00000000-0000-4000-8000-000000000011"'));
     assert.ok(html.includes('href="/my-work/invoices/new"'));
-    assert.ok(html.includes('href="/my-work/invoices/payers"'));
   });
   it("says there are none yet", async () => assert.ok((await list(null, [])).includes("No invoices yet.")));
   it("a lapsed interpreter reads the notice and has no New invoice, but can still reach payers and invoices", async () => {
     const html = await list(LAPSED);
     assert.ok(html.includes('data-pro-notice="locked"'));
     assert.ok(!html.includes('href="/my-work/invoices/new"'));
-    assert.ok(html.includes('href="/my-work/invoices/payers"') && html.includes("INV-0011"));
+    assert.ok(html.includes("INV-0011"));
   });
 });
 

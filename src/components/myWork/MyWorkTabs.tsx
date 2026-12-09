@@ -34,6 +34,7 @@ export function MyWorkTabs({ initialView, jobs }: MyWorkTabsProps) {
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap gap-3">
       <div role="tablist" aria-label="My work sections" className="flex flex-wrap gap-3">
         {TABS.map((t) => (
           <button
@@ -51,6 +52,8 @@ export function MyWorkTabs({ initialView, jobs }: MyWorkTabsProps) {
             {t.label}
           </button>
         ))}
+      </div>
+        {/* A link to another page, not a tab: it sits beside the tab list, styled to match. */}
         <Link href="/my-work/invoices" className="inline-flex min-h-11 items-center rounded-full border border-gray-200 bg-white px-5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 motion-reduce:transition-none sm:min-h-10">
           Invoices
         </Link>

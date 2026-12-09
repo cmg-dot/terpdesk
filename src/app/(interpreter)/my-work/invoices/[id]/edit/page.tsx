@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMyProView } from "@/app/actions/subscription";
+import { BackToInvoices } from "@/components/invoices/BackToInvoices";
 import { DraftBuilderClient } from "@/components/invoices/DraftBuilderClient";
 import { InvoicesNotice } from "@/components/invoices/InvoicesNotice";
 import { ProProvider } from "@/components/subscription/ProContext";
@@ -15,7 +15,7 @@ export default async function EditDraftPage({ params }: { params: { id: string }
   if (data.status === "not_draft") redirect(`/my-work/invoices/${params.id}`);
   return (
     <div className="mx-auto w-full max-w-[1000px] space-y-6 p-4 pb-24 antialiased sm:p-6">
-      <Link href={`/my-work/invoices/${params.id}`} className="text-[13px] font-medium text-[var(--forest)] underline">Back to the draft</Link>
+      <BackToInvoices href={`/my-work/invoices/${params.id}`} label="Draft" ariaLabel="Back to the draft" />
       <h1 className="text-[28px] font-semibold tracking-tight text-[var(--ink)]">Edit draft invoice</h1>
       <ProProvider pro={pro}>
         {data.status === "ok" && data.draft ? (

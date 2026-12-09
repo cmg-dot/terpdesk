@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { BackToInvoices } from "@/components/invoices/BackToInvoices";
 import { InvoiceActions } from "@/components/invoices/InvoiceActions";
 import { InvoicePreview } from "@/components/invoices/InvoicePreview";
 import { InvoiceStatusPill } from "@/components/invoices/InvoiceStatusPill";
@@ -31,7 +31,7 @@ export function InvoiceDetailView({ invoice, settings, today, onChanged }: Props
   const api = useInvoiceActions({ invoiceId: invoice.id, today, onChanged });
   return (
     <div className="space-y-5" data-invoice={invoice.id}>
-      <Link href="/my-work/invoices" className="text-[13px] font-medium text-[var(--forest)] underline">All invoices</Link>
+      <BackToInvoices />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-[24px] font-semibold tracking-tight text-[var(--ink)]">{invoice.frozen ? `Invoice ${formatInvoiceNumber(invoice.frozen.number)}` : "Draft invoice"}</h1>
         <InvoiceStatusPill status={invoice.status} />

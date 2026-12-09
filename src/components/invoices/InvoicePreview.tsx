@@ -1,4 +1,5 @@
 import { formatInTimeZone } from "date-fns-tz";
+import { SCROLLBAR_CLASS } from "@/components/ui/popoverStyles";
 import { formatCents, formatRate } from "@/lib/billing/money";
 import { hoursText, lineDate, milesText, timeRange, usDate } from "@/lib/invoicing/format";
 import { TERMS_LABELS } from "@/lib/invoicing/limits";
@@ -64,7 +65,7 @@ export function InvoicePreview({ invoice, settings }: { invoice: InvoiceDetail; 
       </div>
       <Block title="Bill to" name={to.name} lines={[to.address, to.reference ? `Reference: ${to.reference}` : ""]} />
       {/* A table from the small breakpoint up; on a phone each job is a card, so no amount is hidden off to the side. */}
-      <div className="hidden overflow-x-auto sm:block">
+      <div className={`hidden overflow-x-auto pb-1 [&::-webkit-scrollbar]:h-2 sm:block ${SCROLLBAR_CLASS}`}>
         <table className="w-full min-w-[520px] text-left text-[13px]">
           <thead>
             <tr className="border-b border-[var(--banner-edge)] text-[11px] uppercase tracking-wide text-[var(--sage)]">

@@ -26,7 +26,6 @@ export function InvoiceList({ invoices, initialFilter = "all" }: { invoices: Inv
       <ProNotice what="invoices" />
       <div className="flex flex-wrap items-center gap-3">
         {!locked && <Link href="/my-work/invoices/new" className={`${LINK} bg-[var(--forest)] text-white hover:opacity-90`}>New invoice</Link>}
-        <Link href="/my-work/invoices/payers" className={`${LINK} border border-[var(--banner-edge)] bg-white text-[var(--ink)] hover:bg-[var(--surface)]`}>Payers and business details</Link>
       </div>
       <dl className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-[var(--banner-edge)] bg-white p-4">
