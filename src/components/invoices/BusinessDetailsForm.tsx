@@ -66,16 +66,16 @@ export function BusinessDetailsForm({ initial, nextNumber, numberingStarted, onS
       <ProNotice what="invoices" />
       <div className="grid gap-4 md:grid-cols-2">
         <Field id="biz-businessName" label="Business name" error={errors.businessName}>
-          <input type="text" autoComplete="organization" className={inputClass} {...bind("businessName")} />
+          <input type="text" autoComplete="organization" placeholder="Alex Rivera Interpreting LLC" className={inputClass} {...bind("businessName")} />
         </Field>
         <Field id="biz-contact" label="Contact (email or phone)" error={errors.contact}>
-          <input type="text" autoComplete="off" className={inputClass} {...bind("contact")} />
+          <input type="text" autoComplete="off" placeholder="billing@riverainterpreting.com or (206) 555-0148" className={inputClass} {...bind("contact")} />
         </Field>
         <Field id="biz-address" label="Address" hint="Up to 5 lines." error={errors.address} className="md:col-span-2">
-          <textarea rows={3} className={inputClass} {...bind("address")} />
+          <textarea rows={3} placeholder={"1420 Fifth Ave, Suite 2200\nSeattle, WA 98101"} className={inputClass} {...bind("address")} />
         </Field>
         <Field id="biz-paymentInstructions" label="Payment instructions (optional)" hint="How the payer should pay you, like a check payee or a Zelle address." error={errors.paymentInstructions} className="md:col-span-2">
-          <textarea rows={3} className={inputClass} {...bind("paymentInstructions")} />
+          <textarea rows={3} placeholder="Make checks payable to Alex Rivera Interpreting LLC, or Zelle to billing@riverainterpreting.com" className={inputClass} {...bind("paymentInstructions")} />
         </Field>
         {!numberingStarted && (
           <Field id="biz-startingNumber" label="Starting invoice number" hint="Your first invoice uses this number. You can change it until you send one." error={errors.startingNumber}>

@@ -85,13 +85,13 @@ export function PayerForm({ initial = EMPTY_PAYER, editingId, initialErrors = {}
       <ProNotice what="invoices" />
       <div className="grid gap-4 md:grid-cols-2">
         <Field id="payer-name" label="Organization name" hint={PAYER_HELPER} error={errors.name} className="md:col-span-2">
-          <input type="text" maxLength={NAME_MAX} autoComplete="off" className={inputClass} {...text("name")} />
+          <input type="text" maxLength={NAME_MAX} autoComplete="off" placeholder="Northwest Medical Interpreting Services" className={inputClass} {...text("name")} />
         </Field>
         <Field id="payer-address" label="Address (optional)" error={errors.address} className="md:col-span-2">
-          <textarea rows={3} className={inputClass} {...text("address")} />
+          <textarea rows={3} placeholder={"500 Union St, Suite 400\nSeattle, WA 98101"} className={inputClass} {...text("address")} />
         </Field>
         <Field id="payer-reference" label="Reference (optional)" hint="A vendor or purchase order number the payer asks for." error={errors.reference}>
-          <input type="text" maxLength={REFERENCE_MAX} autoComplete="off" className={inputClass} {...text("reference")} />
+          <input type="text" maxLength={REFERENCE_MAX} autoComplete="off" placeholder="Vendor #4821 or PO-2026-09" className={inputClass} {...text("reference")} />
         </Field>
         <Field id="payer-hourlyRate" label="Hourly rate" hint="Dollars per hour, like 95." error={errors.hourlyRate}>
           <input type="text" inputMode="decimal" placeholder="95.00" className={inputClass} {...text("hourlyRate")} />

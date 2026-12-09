@@ -56,7 +56,7 @@ function frame(job: PersonalJobView, c: SignoffCapture, onClose: () => void): { 
           <h3 id="signoff-step-signer" className="text-[16px] font-semibold text-[var(--ink)]">1. Organization staff</h3>
           <p className="text-[13px] text-[var(--sage)]">Please confirm the hours above. Hand the device back when you have signed.</p>
           <label htmlFor="signoff-signer-name" className="block text-[13px] font-medium text-gray-700">Printed name</label>
-          <input id="signoff-signer-name" autoComplete="off" maxLength={100} value={c.signerName} onChange={(e) => c.setSignerName(e.target.value)} aria-invalid={Boolean(c.errors.signerName)} className={INPUT} />
+          <input id="signoff-signer-name" autoComplete="off" placeholder="Jordan Lee" maxLength={100} value={c.signerName} onChange={(e) => c.setSignerName(e.target.value)} aria-invalid={Boolean(c.errors.signerName)} className={INPUT} />
           {c.errors.signerName && <p className="text-[13px] text-red-700">{c.errors.signerName}</p>}
           <label htmlFor="signoff-staff" className="flex min-h-11 cursor-pointer items-start gap-3 text-[14px] text-[var(--ink)]">
             <input id="signoff-staff" type="checkbox" checked={c.staffConfirmed} onChange={(e) => c.setStaffConfirmed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--forest)]" />
@@ -71,7 +71,7 @@ function frame(job: PersonalJobView, c: SignoffCapture, onClose: () => void): { 
           <SignaturePad onChange={c.setInterpreterSignature} height={180} disabled={c.saving} label="Interpreter's signature" />
           {c.errors.interpreterSignature && <p className="text-[13px] text-red-700">{c.errors.interpreterSignature}</p>}
           <label htmlFor="signoff-interpreter-name" className="block text-[13px] font-medium text-gray-700">Your printed name (optional)</label>
-          <input id="signoff-interpreter-name" autoComplete="name" maxLength={100} value={c.interpreterName} onChange={(e) => c.setInterpreterName(e.target.value)} className={INPUT} />
+          <input id="signoff-interpreter-name" autoComplete="name" placeholder="Alex Rivera" maxLength={100} value={c.interpreterName} onChange={(e) => c.setInterpreterName(e.target.value)} className={INPUT} />
         </section>
       </div>
     ),
