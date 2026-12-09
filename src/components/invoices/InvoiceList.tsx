@@ -26,20 +26,23 @@ export function InvoiceList({ invoices, initialFilter = "all", setup }: { invoic
   const totals = invoiceTotals(invoices);
   const shown = filterInvoices(invoices, filter);
   const ready = !setup || setup.complete;
+  // A draft needs only a payer (business details are needed to send it), so New invoice shows once one exists, or once there are invoices;
+  // the checklist keeps nudging for whatever is still missing.
+  const canStart = ready || invoices.length > 0 || Boolean(setup?.steps.find((s) => s.id === "payer")?.done);
   const none = invoices.length === 0;
 
   return (
     <div className="space-y-5" data-invoices="">
       <ProNotice what="invoices" />
       {!locked && setup && !setup.complete && <InvoicesSetupChecklist setup={setup} />}
-      {!locked && ready && (
+      {!locked && canStart && (
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/my-work/invoices/new" className={`${LINK} bg-[var(--forest)] text-white hover:opacity-90`}>New invoice</Link>
         </div>
       )}
       {none ? (
         <p className="rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-6 text-sm text-[var(--sage)]">
-          No invoices yet. An invoice is built from your personal jobs and billed to one of your payers.{ready && !locked ? " Start one with New invoice." : ""}
+          No invoices yet. An invoice is built from your personal jobs and billed to one of your payers.{canStart && !locked ? " Start one with New invoice." : ""}
         </p>
       ) : (
         <>

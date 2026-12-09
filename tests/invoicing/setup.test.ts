@@ -68,6 +68,14 @@ describe("the Invoices tab", () => {
     assert.ok(!empty.includes('href="/my-work/invoices/new"'), "nothing to build from yet");
     assert.ok((await list(await setupOf(settings(), 1))).includes('href="/my-work/invoices/new"'));
   });
+  it("New invoice stays available once a payer exists, with the checklist still nudging for business details", async () => {
+    const payerOnly = await list(await setupOf(null, 1));
+    assert.ok(payerOnly.includes('href="/my-work/invoices/new"'), "a payer is enough to start a draft");
+    assert.ok(payerOnly.includes("Set up invoicing") && payerOnly.includes("1 of 2 done"));
+    const summary = { id: "inv-1", number: null, status: "draft", payerId: "p-1", payerName: "Acme", invoiceDate: null, totalCents: 1000 } as unknown as InvoiceSummary;
+    assert.ok((await list(await setupOf(null, 0), [summary])).includes('href="/my-work/invoices/new"'), "an existing invoice is enough too");
+    assert.ok(!(await list(await setupOf(settings(), 0))).includes('href="/my-work/invoices/new"'), "nothing to bill yet: still hidden");
+  });
   it("a lapsed interpreter gets no checklist actions", async () => {
     const html = await list(await setupOf(null, 0), [], LAPSED);
     assert.ok(!html.includes("Set up invoicing") && !html.includes('href="/my-work/invoices/new"'));

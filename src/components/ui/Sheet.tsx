@@ -20,6 +20,8 @@ export interface SheetProps {
   size?: "md" | "lg";
   /** Stays pinned under the scrolling body (the actions). */
   footer?: ReactNode;
+  /** Switches the Close button off (while a save is in flight, so closing cannot drop what it is saving). */
+  closeDisabled?: boolean;
   /** Where focus goes on close when not simply back to what opened it (that may be about to disappear), or null for the default. */
   returnFocus?: () => HTMLElement | null;
   children: ReactNode;
@@ -31,7 +33,7 @@ const WIDTH = { md: "sm:max-w-[480px]", lg: "sm:max-w-[640px]" } as const;
  * The panel itself: a header (title, description, Close), a body that scrolls with the house scrollbar (a stable gutter, so a scrollbar
  * appearing never resizes a signature pad), and a pinned footer. No portal and no motion, so it renders anywhere (and in tests).
  */
-export function SheetPanel({ title, description, size = "md", footer, children, onClose, titleRef, panelRef }: SheetProps & { titleRef?: RefObject<HTMLHeadingElement>; panelRef?: RefObject<HTMLDivElement> }) {
+export function SheetPanel({ title, description, size = "md", footer, children, onClose, closeDisabled = false, titleRef, panelRef }: SheetProps & { titleRef?: RefObject<HTMLHeadingElement>; panelRef?: RefObject<HTMLDivElement> }) {
   const titleId = useId();
   return (
     <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`flex h-full w-full flex-col bg-white shadow-2xl ${WIDTH[size]}`}>
@@ -40,7 +42,7 @@ export function SheetPanel({ title, description, size = "md", footer, children, 
           <h2 id={titleId} ref={titleRef} tabIndex={-1} className="text-[18px] font-semibold text-[var(--ink)] outline-none">{title}</h2>
           {description && <div className="mt-0.5 text-[13px] text-[var(--sage)]">{description}</div>}
         </div>
-        <button type="button" aria-label="Close" onClick={onClose} className="-mr-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--sage)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)]">
+        <button type="button" aria-label="Close" onClick={onClose} disabled={closeDisabled} className="-mr-1 inline-flex disabled:cursor-not-allowed disabled:opacity-40 h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--sage)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)]">
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>

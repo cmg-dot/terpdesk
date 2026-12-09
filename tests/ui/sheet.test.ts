@@ -52,6 +52,17 @@ describe("SheetPanel", () => {
     assert.ok(body.includes("[scrollbar-width:thin]") && body.includes("[scrollbar-gutter:stable]"), body);
     assert.match(html, /data-sheet-footer=""[^>]*>[\s\S]*Save payer/);
   });
+  it("the Close button can be switched off (while a save is in flight)", async () => {
+    const { SheetPanel } = await import("@/components/ui/Sheet");
+    const off = renderToStaticMarkup(React.createElement(SheetPanel, { open: true, onClose: () => undefined, title: "On-site sign-off", closeDisabled: true, children: "x" }));
+    assert.match(off, /<button(?=[^>]*aria-label="Close")(?=[^>]*disabled="")[^>]*>/);
+    const on = renderToStaticMarkup(React.createElement(SheetPanel, { open: true, onClose: () => undefined, title: "On-site sign-off", children: "x" }));
+    assert.doesNotMatch(on, /<button(?=[^>]*aria-label="Close")(?=[^>]*disabled="")[^>]*>/);
+  });
+  it("the sign-off sheet switches Close off while saving", () => {
+    const source = readFileSync(join(process.cwd(), "src", "components", "myWork", "SignoffSheet.tsx"), "utf8");
+    assert.equal(source.match(/closeDisabled=\{c\.saving\}/g)?.length, 2, "both the sheet and the bare panel");
+  });
   it("has no footer element when none is given", async () => {
     const { SheetPanel } = await import("@/components/ui/Sheet");
     const html = renderToStaticMarkup(React.createElement(SheetPanel, { open: true, onClose: () => undefined, title: "Preview", children: "x" }));

@@ -81,7 +81,7 @@ function frame(job: PersonalJobView, c: SignoffCapture, onClose: () => void): { 
 /** The sheet's panel on its own (no motion, no portal): what the sheet draws, for a place that frames it itself, and for tests. */
 export function SignoffSheetBody({ job, onClose, onSigned }: Props) {
   const c = useSignoffCapture(job, onSigned);
-  return <SheetPanel open onClose={onClose} size="lg" {...frame(job, c, onClose)} />;
+  return <SheetPanel open onClose={onClose} closeDisabled={c.saving} size="lg" {...frame(job, c, onClose)} />;
 }
 
 /**
@@ -90,5 +90,5 @@ export function SignoffSheetBody({ job, onClose, onSigned }: Props) {
  */
 export function SignoffSheet({ job, onClose, onSigned, returnFocus }: Props) {
   const c = useSignoffCapture(job, onSigned);
-  return <Sheet open onClose={onClose} canDismiss={() => c.untouched && !c.saving} returnFocus={returnFocus} size="lg" {...frame(job, c, onClose)} />;
+  return <Sheet open onClose={onClose} canDismiss={() => c.untouched && !c.saving} closeDisabled={c.saving} returnFocus={returnFocus} size="lg" {...frame(job, c, onClose)} />;
 }
