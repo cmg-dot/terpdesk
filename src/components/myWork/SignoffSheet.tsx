@@ -15,6 +15,8 @@ interface Props {
   job: PersonalJobView;
   onClose: () => void;
   onSigned: (signoff: SignoffMeta) => void;
+  /** Where focus goes on close (the card's new Signed off badge after a save). */
+  returnFocus?: () => HTMLElement | null;
 }
 
 const INPUT = "w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-[var(--forest)]";
@@ -86,7 +88,7 @@ export function SignoffSheetBody({ job, onClose, onSigned }: Props) {
  * Taking an on-site sign-off in the shared sheet: full screen on a phone, a drawer on a wider screen, drawn into the page body (a moving job
  * card cannot confine it). Escape or a tap outside closes it only while nothing has been typed, ticked or drawn; Cancel always does.
  */
-export function SignoffSheet({ job, onClose, onSigned }: Props) {
+export function SignoffSheet({ job, onClose, onSigned, returnFocus }: Props) {
   const c = useSignoffCapture(job, onSigned);
-  return <Sheet open onClose={onClose} canDismiss={() => c.untouched && !c.saving} size="lg" {...frame(job, c, onClose)} />;
+  return <Sheet open onClose={onClose} canDismiss={() => c.untouched && !c.saving} returnFocus={returnFocus} size="lg" {...frame(job, c, onClose)} />;
 }

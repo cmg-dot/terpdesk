@@ -17,8 +17,8 @@ const LINKS = [
 export function InvoicesSubNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Invoices sections" className={`-mx-1 overflow-x-auto border-b border-[var(--banner-edge)] [&::-webkit-scrollbar]:h-2 ${SCROLLBAR_CLASS}`}>
-      <ul className="flex min-w-max gap-1 px-1" role="list">
+    <nav aria-label="Invoices sections" className={`-mx-1 overflow-x-auto overflow-y-hidden [&::-webkit-scrollbar]:h-2 ${SCROLLBAR_CLASS}`}>
+      <ul className="flex w-full min-w-max gap-1 border-b border-[var(--banner-edge)] px-1" role="list">
         {LINKS.map((l) => {
           const current = path === l.href;
           return (

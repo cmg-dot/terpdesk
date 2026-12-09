@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { PayerSheet } from "@/components/invoices/PayerSheet";
+import { pageHeading } from "@/hooks/useModalLock";
 import type { InvoicingSetup } from "@/lib/invoicing/setup";
 
 const ACTION = "inline-flex min-h-11 shrink-0 items-center rounded-full bg-[var(--forest)] px-5 text-[14px] font-medium text-white hover:opacity-90 sm:min-h-10";
@@ -13,6 +14,8 @@ const ACTION = "inline-flex min-h-11 shrink-0 items-center rounded-full bg-[var(
 export function InvoicesSetupChecklist({ setup }: { setup: InvoicingSetup }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
+  // Once a payer is saved this step (and maybe the whole checklist) goes away with the refresh, so focus moves to the page heading.
+  const saved = useRef(false);
   return (
     <section aria-labelledby="setup-title" data-setup-checklist="" className="rounded-2xl border border-[var(--banner-edge)] bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -43,7 +46,9 @@ export function InvoicesSetupChecklist({ setup }: { setup: InvoicingSetup }) {
         open={adding}
         editing={null}
         onClose={() => setAdding(false)}
+        returnFocus={() => (saved.current ? pageHeading() : null)}
         onSaved={() => {
+          saved.current = true;
           setAdding(false);
           router.refresh();
         }}

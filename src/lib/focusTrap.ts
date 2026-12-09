@@ -20,3 +20,15 @@ export function shouldDismiss(reason: "escape" | "backdrop" | "button", canDismi
 export function returnFocusTarget(previous: HTMLElement | null, fallback: HTMLElement | null): HTMLElement | null {
   return previous && previous.isConnected ? previous : fallback;
 }
+
+/**
+ * Where focus goes when a panel closes, and whether moving it may scroll: the caller's choice first (the trigger may be about to go away,
+ * or something new is the natural next stop), then the trigger if it is still on the page, then the fallback (the page heading), which is
+ * focused without scrolling so the page does not jump to the top.
+ */
+export function focusAfterClose(previous: HTMLElement | null, choose: (() => HTMLElement | null) | undefined, fallback: HTMLElement | null): { target: HTMLElement | null; preventScroll: boolean } {
+  const chosen = choose?.() ?? null;
+  if (chosen) return { target: chosen, preventScroll: false };
+  if (previous && previous.isConnected) return { target: previous, preventScroll: false };
+  return { target: fallback, preventScroll: true };
+}

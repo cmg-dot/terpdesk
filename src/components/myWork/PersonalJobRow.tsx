@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Lock } from "lucide-react";
 import { PersonalJobForm } from "@/components/myWork/PersonalJobForm";
@@ -52,6 +52,7 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
   const [signing, setSigning] = useState(false);
   const [showSigned, setShowSigned] = useState(false);
   const detailsId = useId();
+  const card = useRef<HTMLDivElement>(null);
   const tile = personalJobDateTile(job);
   const locked = useProLocked();
   const badge = signoffBadge(job, { signed: Boolean(signoff), invoicedLabel, locked }, nowMs ?? Date.now());
@@ -72,6 +73,7 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
 
   return (
     <div
+      ref={card}
       data-personal-job={job.id}
       data-upcoming={upcoming ? "true" : "false"}
       data-editing={editing ? "true" : "false"}
@@ -159,6 +161,8 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
         <SignoffSheet
           job={job}
           onClose={() => setSigning(false)}
+          // After a save, Get sign-off is gone and the Signed off badge has taken its place: focus goes there, not to the top of the page.
+          returnFocus={() => card.current?.querySelector<HTMLElement>("button[aria-expanded]") ?? null}
           onSigned={(s) => {
             setSigning(false);
             onSignoffChange?.(job.id, s);

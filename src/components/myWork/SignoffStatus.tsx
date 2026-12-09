@@ -18,7 +18,7 @@ export function SignedOffToggle({ expanded, controls, onToggle }: { expanded: bo
       aria-expanded={expanded}
       aria-controls={controls}
       onClick={onToggle}
-      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)]"
+      className="inline-flex min-h-11 items-center gap-1 sm:min-h-8 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)]"
     >
       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
       Signed off

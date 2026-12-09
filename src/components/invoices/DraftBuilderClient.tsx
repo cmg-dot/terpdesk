@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DraftBuilder } from "@/components/invoices/DraftBuilder";
 import { PayerSheet } from "@/components/invoices/PayerSheet";
 import { useDraftBuilder } from "@/hooks/useDraftBuilder";
+import { pageHeading } from "@/hooks/useModalLock";
 import type { PayerView, SettingsView } from "@/lib/invoicing/types";
 import type { PersonalJobView } from "@/lib/personalJobs";
 import type { SignoffMeta } from "@/lib/signoffs/rules";
@@ -27,6 +28,8 @@ export function DraftBuilderClient({ payers, jobs, settings, signoffs, draftId, 
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [pendingPayerId, setPendingPayerId] = useState<string | null>(null);
+  // The no-payer screen's Add a payer goes away once the first payer exists, so focus then moves to the page heading.
+  const firstPayerSaved = useRef(false);
   const builder = useDraftBuilder({ draftId, initialPayerId, initialSelected, onSaved: (id) => router.push(`/my-work/invoices/${id}`) });
   const { setPayer } = builder;
   useEffect(() => {
@@ -42,7 +45,9 @@ export function DraftBuilderClient({ payers, jobs, settings, signoffs, draftId, 
         open={adding}
         editing={null}
         onClose={() => setAdding(false)}
+        returnFocus={() => (firstPayerSaved.current ? pageHeading() : null)}
         onSaved={(id) => {
+          firstPayerSaved.current = payers.length === 0;
           setAdding(false);
           setPendingPayerId(id);
           router.refresh();

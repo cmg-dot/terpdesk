@@ -64,11 +64,10 @@ export function DraftBuilder({ payers, jobs, settings = null, signoffs = NO_SIGN
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,520px)] xl:items-start xl:gap-6">
         <div className="space-y-4">
           <DraftJobPicker payers={payers} jobs={jobs} state={state} setPayer={setPayer} toggle={toggle} amountOf={amountOf} signoffs={signoffs} onAddPayer={onAddPayer} />
-          {problem && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-[13px] text-red-800 xl:hidden">{problem}</p>}
         </div>
         <DraftPaperPane paper={paper} settings={settings} problem={problem} canSave={canSave} saving={state.saving} onSave={() => void save()} />
       </div>
-      <DraftTotalsBar count={state.selected.length} totalCents={preview.totals.totalCents} canSave={canSave} saving={state.saving} onPreview={() => setPreviewing(true)} onSave={() => void save()} />
+      <DraftTotalsBar count={state.selected.length} totalCents={preview.totals.totalCents} canSave={canSave} saving={state.saving} problem={problem} onPreview={() => setPreviewing(true)} onSave={() => void save()} />
       <Sheet open={previewing} onClose={() => setPreviewing(false)} title="Invoice preview" description="How the invoice will look. It is only a draft until you mark it sent." size="lg">
         <InvoicePreview invoice={paper} settings={settings} compact live />
       </Sheet>

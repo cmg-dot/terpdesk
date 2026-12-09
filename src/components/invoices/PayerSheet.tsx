@@ -13,17 +13,19 @@ interface Props {
   editing: PayerView | null;
   onClose: () => void;
   onSaved: (id: string) => void;
+  /** Passed to the sheet: where focus goes on close (see Sheet). */
+  returnFocus?: () => HTMLElement | null;
 }
 
 /** Adding or editing a payer, in the shared sheet. A stray Escape or tap outside never throws away what was typed. */
-export function PayerSheet({ open, editing, onClose, onSaved }: Props) {
+export function PayerSheet({ open, editing, onClose, onSaved, returnFocus }: Props) {
   const dirty = useRef(false);
   const close = (): void => {
     dirty.current = false;
     onClose();
   };
   return (
-    <Sheet open={open} onClose={close} canDismiss={() => !dirty.current} title={editing ? "Edit payer" : "Add a payer"} description="The organization you bill, and the rate you charge it." size="md">
+    <Sheet open={open} onClose={close} canDismiss={() => !dirty.current} title={editing ? "Edit payer" : "Add a payer"} description="The organization you bill, and the rate you charge it." size="md" returnFocus={returnFocus}>
       {open && (
         <PayerForm
           key={editing?.id ?? "new"}

@@ -20,6 +20,8 @@ export interface SheetProps {
   size?: "md" | "lg";
   /** Stays pinned under the scrolling body (the actions). */
   footer?: ReactNode;
+  /** Where focus goes on close when not simply back to what opened it (that may be about to disappear), or null for the default. */
+  returnFocus?: () => HTMLElement | null;
   children: ReactNode;
 }
 
@@ -56,7 +58,7 @@ const wide = (): boolean => typeof window !== "undefined" && window.matchMedia("
  * fixed panel), it slides in (or only fades with reduced motion), locks the page behind, keeps focus inside and gives it back on close.
  */
 export function Sheet(props: SheetProps) {
-  const { open, onClose, canDismiss } = props;
+  const { open, onClose, canDismiss, returnFocus } = props;
   const [host, setHost] = useState<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -66,7 +68,7 @@ export function Sheet(props: SheetProps) {
   useEffect(() => {
     if (open) setIsWide(wide());
   }, [open]);
-  useModalLock(open && host !== null, panelRef, titleRef);
+  useModalLock(open && host !== null, panelRef, titleRef, returnFocus);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
