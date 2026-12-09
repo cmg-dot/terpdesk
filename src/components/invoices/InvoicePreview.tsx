@@ -40,11 +40,19 @@ const Signoff = ({ line, draft }: { line: LineView; draft: boolean }) => {
   );
 };
 
+/** A line's sign-off on the live paper: who and when only. The pictures are private and load on the saved draft and the PDF, not while building. */
+const SignoffText = ({ line }: { line: LineView }) => (
+  <li data-signoff={line.id} className="text-[13px] text-[var(--ink)]">
+    Line {line.position + 1}: signed by {line.signoff!.signerName}, {formatInTimeZone(new Date(line.signoff!.signedAt), line.signoff!.hours.timeZone, "MMM d, h:mm a")}
+  </li>
+);
+
 /**
  * The invoice as it will print. A sent, paid or void invoice shows ONLY its frozen copy; a draft shows the payer and business details
- * as they are now and says it will freeze when sent.
+ * as they are now and says it will freeze when sent. `compact` draws every line stacked (a narrow column or a sheet); `live` is the
+ * builder's paper: sign-offs as text, no pictures.
  */
-export function InvoicePreview({ invoice, settings }: { invoice: InvoiceDetail; settings: SettingsView | null }) {
+export function InvoicePreview({ invoice, settings, compact = false, live = false }: { invoice: InvoiceDetail; settings: SettingsView | null; compact?: boolean; live?: boolean }) {
   const f = invoice.frozen;
   const from = f ? f.from : { name: settings?.businessName ?? "", address: settings?.address ?? "", contact: settings?.contact ?? "", paymentInstructions: settings?.paymentInstructions ?? "" };
   const to = f ? f.payer : { name: invoice.payer?.name ?? "Payer", address: invoice.payer?.address ?? "", reference: invoice.payer?.reference ?? "" };
@@ -64,7 +72,8 @@ export function InvoicePreview({ invoice, settings }: { invoice: InvoiceDetail; 
         </div>
       </div>
       <Block title="Bill to" name={to.name} lines={[to.address, to.reference ? `Reference: ${to.reference}` : ""]} />
-      {/* A table from the small breakpoint up; on a phone each job is a card, so no amount is hidden off to the side. */}
+      {/* A table from the small breakpoint up; on a phone (or compact) each job is a card, so no amount is hidden off to the side. */}
+      {!compact && (
       <div className={`hidden overflow-x-auto pb-1 [&::-webkit-scrollbar]:h-2 sm:block ${SCROLLBAR_CLASS}`}>
         <table className="w-full min-w-[520px] text-left text-[13px]">
           <thead>
@@ -83,7 +92,8 @@ export function InvoicePreview({ invoice, settings }: { invoice: InvoiceDetail; 
           </tbody>
         </table>
       </div>
-      <ul className="space-y-2 sm:hidden" role="list">
+      )}
+      <ul className={`space-y-2 ${compact ? "" : "sm:hidden"}`} role="list">
         {invoice.lines.map((l) => (
           <li key={l.id} className="flex items-start justify-between gap-3 border-b border-gray-100 pb-2 text-[13px] text-[var(--ink)]">
             <span className="min-w-0">
@@ -95,7 +105,7 @@ export function InvoicePreview({ invoice, settings }: { invoice: InvoiceDetail; 
           </li>
         ))}
       </ul>
-      <div className="space-y-1 text-[14px] sm:ml-auto sm:max-w-xs">
+      <div className={`space-y-1 text-[14px] ${compact ? "" : "sm:ml-auto sm:max-w-xs"}`}>
         {rate && <p className="text-[12px] text-[var(--sage)]">Rate {formatCents(rate.hourlyCents)} per hour{mileageRateTenths > 0 ? `, mileage at ${formatRate(mileageRateTenths / 10)} per mile` : ""}</p>}
         <p className="flex justify-between"><span>Services</span><span>{formatCents(invoice.serviceCents)}</span></p>
         {invoice.mileageCents > 0 && <p className="flex justify-between"><span>Mileage</span><span>{formatCents(invoice.mileageCents)}</span></p>}
@@ -106,8 +116,9 @@ export function InvoicePreview({ invoice, settings }: { invoice: InvoiceDetail; 
         <section data-signoffs="" className="space-y-2 border-t border-[var(--banner-edge)] pt-4">
           <p className={LABEL}>Service sign-offs</p>
           <ul role="list" className="space-y-2">
-            {invoice.lines.filter((l) => l.signoff).map((l) => <Signoff key={l.id} line={l} draft={invoice.status === "draft"} />)}
+            {invoice.lines.filter((l) => l.signoff).map((l) => (live ? <SignoffText key={l.id} line={l} /> : <Signoff key={l.id} line={l} draft={invoice.status === "draft"} />))}
           </ul>
+          {live && <p className="text-[12px] text-[var(--sage)]">Signature pictures appear on the saved draft and the PDF.</p>}
         </section>
       )}
     </article>

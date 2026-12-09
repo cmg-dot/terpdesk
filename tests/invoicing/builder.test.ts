@@ -6,7 +6,7 @@ import { formatCents } from "@/lib/billing/money";
 import { lineAmounts, totalsOf } from "@/lib/invoicing/math";
 import { draftPreview } from "@/lib/invoicing/preview";
 import type { PayerView } from "@/lib/invoicing/types";
-import { toPersonalJobView } from "@/lib/personalJobs";
+import { personalJobWhen, toPersonalJobView } from "@/lib/personalJobs";
 import type { PersonalJobView } from "@/lib/personalJobs";
 import type { ProView } from "@/lib/subscription/entitlement";
 import { PAYER_HELPER } from "@/lib/validation/invoicing";
@@ -68,7 +68,7 @@ describe("DraftBuilder", () => {
   });
   it("lists the jobs it was given with date, hours and what each is worth under the chosen payer, and never the private label", async () => {
     const html = await builder(null);
-    for (const part of ["11/01/2026", "11/02/2026", "11/03/2026", formatCents(lineAmounts(JOBS[0], payer)!.amountCents), "Medical"]) assert.ok(html.includes(part), part);
+    for (const part of [...JOBS.map((j) => personalJobWhen(j)), formatCents(lineAmounts(JOBS[0], payer)!.amountCents), "Medical"]) assert.ok(html.includes(part), part);
     assert.ok(!html.includes("a private label"));
   });
   it("the running total and the counter follow what is ticked", async () => {

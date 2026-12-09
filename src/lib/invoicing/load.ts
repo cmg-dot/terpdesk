@@ -7,6 +7,8 @@ import { eligibleJobs, listInvoices, listPayers, readInvoice, readSettings } fro
 import type { InvoiceDetail, InvoiceSummary, PayerView, SettingsView } from "@/lib/invoicing/types";
 import type { PersonalJobView } from "@/lib/personalJobs";
 import { logError } from "@/lib/logError";
+import { readJobSignoffs } from "@/lib/signoffs/store";
+import type { SignoffMeta } from "@/lib/signoffs/rules";
 
 /**
  * What the invoice pages need, for the signed-in interpreter only. Plain server code called by the pages (not a Server Action, so not a
@@ -57,7 +59,7 @@ export async function loadInvoiceDetail(id: string): Promise<DetailData> {
 }
 
 export type BuilderData =
-  | { status: "ok"; payers: PayerView[]; jobs: PersonalJobView[]; draft: { id: string; payerId: string; jobIds: string[] } | null }
+  | { status: "ok"; payers: PayerView[]; jobs: PersonalJobView[]; draft: { id: string; payerId: string; jobIds: string[] } | null; settings: SettingsView | null; signoffs: Record<string, SignoffMeta> }
   | { status: Problem | "not_found" | "not_draft" };
 
 /** What the draft builder needs: the payers that can be billed, the jobs that can go on an invoice, and (editing) the draft itself. */
@@ -69,8 +71,14 @@ export async function loadBuilder(draftId?: string): Promise<BuilderData> {
     const draft = draftId ? await readInvoice(me.interpreterId, draftId) : null;
     if (draftId && !draft) return { status: "not_found" };
     if (draft && draft.status !== "draft") return { status: "not_draft" };
-    const [payers, jobs] = await Promise.all([listPayers(me.interpreterId, { includeArchived: false }), eligibleJobs(me.interpreterId, Date.now(), { includeDraftId: draftId })]);
-    return { status: "ok", payers, jobs, draft: draft ? { id: draft.id, payerId: draft.payerId, jobIds: draft.lines.flatMap((l) => (l.personalJobId ? [l.personalJobId] : [])) } : null };
+    // The jobs' sign-offs (names and times, never the pictures) for the live paper and the "Signed off" tags.
+    const [payers, jobs, settings, signoffs] = await Promise.all([
+      listPayers(me.interpreterId, { includeArchived: false }),
+      eligibleJobs(me.interpreterId, Date.now(), { includeDraftId: draftId }),
+      readSettings(me.interpreterId),
+      readJobSignoffs(me.interpreterId),
+    ]);
+    return { status: "ok", payers, jobs, settings, signoffs, draft: draft ? { id: draft.id, payerId: draft.payerId, jobIds: draft.lines.flatMap((l) => (l.personalJobId ? [l.personalJobId] : [])) } : null };
   } catch (err) {
     return { status: problemOf("loadBuilder", err) };
   }
