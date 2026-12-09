@@ -1,0 +1,101 @@
+import { before, describe, it, mock } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { PeriodFigures } from "@/lib/summary/quarters";
+import type { SummarySources } from "@/lib/summary/load";
+
+(globalThis as { React?: typeof React }).React = React;
+
+/** The summary screen: each card's figures or why they are missing, the set-aside line, the page's copy, the My work link, isolation. */
+
+const root = process.cwd();
+const OK: SummarySources = { invoices: "ok", expenses: "ok", agencyMiles: "ok", personalMiles: "ok" };
+const FIG: PeriodFigures = { incomeCents: 35050, paidCount: 2, expenseCents: 2500, expenseCount: 3, agencyMiles: 12.4, personalMiles: 8.6, combinedMiles: 21 };
+
+before(() => {
+  mock.module("next/navigation", { namedExports: { usePathname: () => "/my-work/summary", useRouter: () => ({ refresh: () => undefined, push: () => undefined }), useSearchParams: () => new URLSearchParams() } });
+});
+
+const card = async (over: Record<string, unknown> = {}) => {
+  const { PeriodCard } = await import("@/components/myWork/summary/PeriodCard");
+  return renderToStaticMarkup(React.createElement(PeriodCard, { title: "Q1", subtitle: "Jan–Mar", figures: FIG, state: "past", empty: false, sources: OK, setAside: null, ...over } as never));
+};
+const row = (html: string, name: string) => new RegExp(`data-row="${name}"[\\s\\S]*?</div>\\s*</div>`).exec(html)?.[0] ?? "";
+
+describe("PeriodCard", () => {
+  it("a quarter card shows its three figures", async () => {
+    const html = await card();
+    assert.ok(row(html, "income").includes("$350.50") && row(html, "income").includes("2 paid"), row(html, "income"));
+    assert.ok(row(html, "expenses").includes("$25.00") && row(html, "expenses").includes("3 logged"));
+    assert.ok(row(html, "miles").includes("21.0 mi") && row(html, "miles").includes("Agency 12.4 · Personal 8.6"));
+    for (const label of ["Collected from your invoices", "Expenses logged", "Counted miles"]) assert.ok(html.includes(label), label);
+  });
+  it("unavailable sources say why", async () => {
+    const none = { ...FIG, incomeCents: null, expenseCents: null, personalMiles: null, combinedMiles: null };
+    const notReady = await card({ figures: none, sources: { ...OK, invoices: "not_ready", expenses: "not_ready", personalMiles: "not_ready" } });
+    assert.ok(row(notReady, "income").includes("Invoices not set up yet") && !row(notReady, "income").includes("$0.00"));
+    assert.ok(row(notReady, "expenses").includes("Expenses not set up yet"));
+    assert.ok(row(notReady, "miles").includes("Miles unavailable"));
+    const failed = await card({ figures: none, sources: { ...OK, invoices: "error", expenses: "error" } });
+    assert.ok(row(failed, "income").includes("Could not be loaded."));
+  });
+  it("future and current quarters", async () => {
+    const future = await card({ state: "future", empty: true });
+    assert.ok(future.includes("Not started") && !future.includes("data-row="));
+    assert.ok((await card({ state: "future", empty: false })).includes('data-row="income"'));
+    assert.ok((await card({ state: "current" })).includes("This quarter"));
+  });
+  it("the set-aside line", async () => {
+    const html = await card({ figures: { ...FIG, incomeCents: 420000 }, setAside: { basisPoints: 2500, shown: "25" } });
+    assert.ok(row(html, "set-aside").includes("25% of $4,200.00 collected = $1,050.00"), row(html, "set-aside"));
+    assert.ok(html.includes("Your own estimate. Not tax advice."));
+    assert.ok(!(await card()).includes('data-row="set-aside"'));
+  });
+});
+
+describe("set-aside storage", () => {
+  it("storage that throws only means not remembered", async () => {
+    const { readStored, writeStored } = await import("@/hooks/useSetAsidePercent");
+    const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); }, removeItem: () => { throw new Error("blocked"); } } as unknown as Storage;
+    assert.equal(readStored(broken), "");
+    assert.doesNotThrow(() => writeStored(broken, "25"));
+    assert.doesNotThrow(() => writeStored(broken, ""));
+    const map = new Map<string, string>();
+    const memory = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) } as unknown as Storage;
+    writeStored(memory, "25");
+    assert.equal(readStored(memory), "25");
+    writeStored(memory, "");
+    assert.equal(readStored(memory), "");
+  });
+});
+
+describe("the page", () => {
+  it("no em dash anywhere on the page", async () => {
+    const { summarizeQuarters } = await import("@/lib/summary/quarters");
+    const summary = summarizeQuarters({ year: 2026, today: "2026-05-14", invoices: [], expenses: [], miles: { agency: { status: "ok", approved: [], pending: [] }, personal: { status: "ok", items: [] } } });
+    const { QuarterlySummary } = await import("@/components/myWork/summary/QuarterlySummary");
+    const html = renderToStaticMarkup(React.createElement(QuarterlySummary, { data: { status: "ok", year: 2026, years: [2026, 2025], today: "2026-05-14", summary, sources: OK } }));
+    assert.ok(!html.includes(String.fromCharCode(0x2014)));
+    assert.ok(html.includes("Nothing recorded for 2026 yet."));
+    assert.match(html, /id="summary-set-aside"/);
+    assert.ok(html.includes("Not tax advice."), "the existing tax notice");
+  });
+  it("My work links to Summary outside the tab list", async () => {
+    const { MyWorkTabs } = await import("@/components/myWork/MyWorkTabs");
+    const html = renderToStaticMarkup(React.createElement(MyWorkTabs, { initialView: "jobs", jobs: React.createElement("div") }));
+    const tablist = /<div[^>]*role="tablist"[^>]*>([\s\S]*?)<\/div>/.exec(html)?.[1] ?? "";
+    assert.ok(html.includes('href="/my-work/summary"') && !tablist.includes('href="/my-work/summary"'));
+  });
+});
+
+describe("isolation", () => {
+  it("agency code never imports the summary", () => {
+    const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : /\.(ts|tsx)$/.test(n) ? [join(dir, n)] : []));
+    const dirs = ["src/app/(dashboard)", "src/lib/billing", "src/components/billing", "src/app/api/billing", "src/app/api/intake", "src/app/api/verification-pdf", "src/lib/verificationPdf", "src/components/requests", "src/components/features", "src/components/interpreters"];
+    const offenders = dirs.flatMap((d) => walk(join(root, d))).filter((f) => /@\/lib\/summary|@\/components\/myWork\/summary/.test(readFileSync(f, "utf8")));
+    assert.deepEqual(offenders, []);
+  });
+});
