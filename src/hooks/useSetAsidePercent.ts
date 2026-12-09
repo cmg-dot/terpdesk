@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { parseSetAside } from "@/lib/summary/setAside";
 
 /** Where this browser remembers the set-aside percentage. Only this browser: a phone and a laptop each keep their own. */
 export const SET_ASIDE_KEY = "terpdesk.setAsidePercent";
@@ -14,10 +15,13 @@ export function readStored(storage: Storage | undefined): string {
   }
 }
 
+/** Saves a valid percentage, forgets an empty one, and leaves the last valid value in place for anything else (a reload never opens on an error). */
 export function writeStored(storage: Storage | undefined, text: string): void {
   try {
-    if (text.trim() === "") storage?.removeItem(SET_ASIDE_KEY);
-    else storage?.setItem(SET_ASIDE_KEY, text);
+    const parsed = parseSetAside(text);
+    if (!parsed.ok) return;
+    if (parsed.basisPoints === null) storage?.removeItem(SET_ASIDE_KEY);
+    else storage?.setItem(SET_ASIDE_KEY, text.trim());
   } catch {
     // Blocked storage: nothing to remember it in.
   }

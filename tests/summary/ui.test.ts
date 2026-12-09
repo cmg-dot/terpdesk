@@ -88,6 +88,23 @@ describe("set-aside storage", () => {
   });
 });
 
+describe("what is remembered", () => {
+  it("only a valid percentage or an empty field is saved, so a reload never opens on an error", async () => {
+    const { readStored, writeStored } = await import("@/hooks/useSetAsidePercent");
+    const map = new Map<string, string>();
+    const memory = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), removeItem: (k: string) => void map.delete(k) } as unknown as Storage;
+    writeStored(memory, "25");
+    for (const bad of ["abc", "100.01", "-1", "12.345", "."]) {
+      writeStored(memory, bad);
+      assert.equal(readStored(memory), "25", `"${bad}" keeps the last valid value`);
+    }
+    writeStored(memory, "22.5");
+    assert.equal(readStored(memory), "22.5");
+    writeStored(memory, "");
+    assert.equal(readStored(memory), "", "clearing the field forgets it");
+  });
+});
+
 describe("the page", () => {
   it("no em dash anywhere on the page", async () => {
     const { summarizeQuarters } = await import("@/lib/summary/quarters");
