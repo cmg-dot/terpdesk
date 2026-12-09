@@ -48,7 +48,7 @@ export const MyWorkList = forwardRef<HTMLDivElement, Props>(function MyWorkList(
           <AnimatePresence initial={false}>
             {jobs.map((job, index) => (
               <AnimatedListItem key={job.id} index={index}>
-                <PersonalJobRow job={job} upcoming={isUpcoming(job, nowMs)} editing={editingId === job.id} invoicedLabel={invoiced[job.id]} onEdit={onEdit} onSaved={onSaved} onCancelEdit={onCancelEdit} onDelete={onDelete} signoff={signoffs[job.id] ?? null} signable={canSign(job, nowMs)} onSignoffChange={onSignoffChange} />
+                <PersonalJobRow job={job} upcoming={isUpcoming(job, nowMs)} editing={editingId === job.id} invoicedLabel={invoiced[job.id]} onEdit={onEdit} onSaved={onSaved} onCancelEdit={onCancelEdit} onDelete={onDelete} signoff={signoffs[job.id] ?? null} signable={canSign(job, nowMs)} onSignoffChange={onSignoffChange} nowMs={nowMs} />
               </AnimatedListItem>
             ))}
           </AnimatePresence>

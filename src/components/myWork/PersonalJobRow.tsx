@@ -1,18 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { formatInTimeZone } from "date-fns-tz";
-import { removeJobSignoff } from "@/app/actions/jobSignoff";
-import { SignoffSheet } from "@/components/myWork/SignoffSheet";
+import { useId, useState } from "react";
 import { AnimatePresence } from "framer-motion";
+import { Lock } from "lucide-react";
 import { PersonalJobForm } from "@/components/myWork/PersonalJobForm";
 import { Reveal } from "@/components/myWork/Reveal";
+import { SignoffSheet } from "@/components/myWork/SignoffSheet";
+import { SignedOffToggle, SignoffDetails } from "@/components/myWork/SignoffStatus";
 import { useProLocked } from "@/components/subscription/ProContext";
 import { hoursLabel, personalJobDateTile, personalJobFormValues, personalJobWhen } from "@/lib/personalJobs";
 import type { PersonalJobView } from "@/lib/personalJobs";
+import { signoffBadge } from "@/lib/signoffs/rules";
 import type { SignoffMeta } from "@/lib/signoffs/rules";
-import { submitSafely } from "@/lib/submitSafely";
-import { REMOVE_CONFIRM } from "@/lib/signoffs/copy";
 
 interface PersonalJobRowProps {
   job: PersonalJobView;
@@ -32,40 +31,33 @@ interface PersonalJobRowProps {
   /** The job has started, so a sign-off can be taken. */
   signable?: boolean;
   onSignoffChange?: (jobId: string, signoff: SignoffMeta | null) => void;
+  /** The list's clock, for the "Ready for sign-off" window. */
+  nowMs?: number;
 }
 
-const CHIP = "inline-flex max-w-full items-center rounded-full border border-[var(--banner-edge)] bg-[var(--canvas)] px-2.5 py-0.5 text-[12px] text-[var(--sage)]";
+const CHIP = "inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--banner-edge)] bg-[var(--canvas)] px-2.5 py-0.5 text-[12px] text-[var(--sage)]";
 const BUTTON = "min-h-11 rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] disabled:opacity-50 sm:min-h-9";
+const LOCK = <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />;
 
 /**
- * One personal job, in the style of a Website request card: the calendar block (month over day), the title (the label, else "Personal job"),
- * when it was, the pills (setting, hours worked, break, counted miles), and Edit with a two-step Delete. The buttons sit to the right on a
- * wide card and under the text, in line with it, on a narrow one.
- * Edit opens the form below the summary, inside the card.
+ * One personal job, in the style of a Website request card: the calendar block (month over day), the title (the label, else "Personal job")
+ * with its state (Upcoming, Ready for sign-off, Signed off, invoiced), when it was, the pills, and one row of actions (Get sign-off first when
+ * it applies, then Edit and a two-step Delete): to the right on a wide card, under the text on a narrow one. Edit opens the form inside the card.
+ * A signed job shows a lock on what the sign-off fixed; its badge opens who signed and Remove.
  */
-export function PersonalJobRow({ job, upcoming = false, editing = false, invoicedLabel, onEdit, onSaved, onCancelEdit, onDelete, signoff = null, signable = false, onSignoffChange }: PersonalJobRowProps) {
+export function PersonalJobRow({ job, upcoming = false, editing = false, invoicedLabel, onEdit, onSaved, onCancelEdit, onDelete, signoff = null, signable = false, onSignoffChange, nowMs }: PersonalJobRowProps) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signing, setSigning] = useState(false);
+  const [showSigned, setShowSigned] = useState(false);
+  const detailsId = useId();
   const tile = personalJobDateTile(job);
   const locked = useProLocked();
-  const [signing, setSigning] = useState(false);
-  const [removingSignoff, setRemovingSignoff] = useState(false);
-  // A staff signature usually cannot be taken again once the signer has left: removing it asks first, like Delete.
-  const [confirmingRemove, setConfirmingRemove] = useState(false);
-
-  const removeSignoff = async () => {
-    setRemovingSignoff(true);
-    setError(null);
-    try {
-      const result = await submitSafely(() => removeJobSignoff(job.id), "We could not remove the sign-off. Please try again.");
-      if (result.success) onSignoffChange?.(job.id, null);
-      else setError(result.error);
-    } finally {
-      setRemovingSignoff(false);
-      setConfirmingRemove(false);
-    }
-  };
+  const badge = signoffBadge(job, { signed: Boolean(signoff), invoicedLabel, locked }, nowMs ?? Date.now());
+  // Not on a job already on a sent or paid invoice: that invoice was frozen without it, so it could never print.
+  const canGetSignoff = !signoff && signable && !locked && !editing && (!invoicedLabel || invoicedLabel === "Draft");
+  const canEdit = !editing && !invoicedLabel;
 
   const remove = async () => {
     setDeleting(true);
@@ -96,13 +88,23 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h3 className="min-w-0 break-words text-[16px] font-semibold text-[var(--ink)]">{job.label || "Personal job"}</h3>
               {upcoming && <span className="inline-flex items-center rounded-full bg-[var(--tint)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--tint-ink)]">Upcoming</span>}
+              {badge === "ready" && <span className="inline-flex items-center rounded-full border border-[var(--banner-edge)] bg-[var(--surface)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--ink)]">Ready for sign-off</span>}
+              {signoff && <SignedOffToggle expanded={showSigned} controls={detailsId} onToggle={() => setShowSigned((v) => !v)} />}
               {invoicedLabel && <span data-invoiced={invoicedLabel} className="inline-flex items-center rounded-full border border-[var(--banner-edge)] bg-[var(--canvas)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--ink)]">{invoicedLabel === "Draft" ? "On a draft invoice" : `Invoiced ${invoicedLabel}`}</span>}
             </div>
-            <p className="mt-0.5 text-[13px] text-[var(--sage)]">{personalJobWhen(job)}</p>
+            <p data-when="" className="mt-0.5 flex items-center gap-1 text-[13px] text-[var(--sage)]">
+              {signoff && (
+                <>
+                  {LOCK}
+                  <span className="sr-only">Locked: </span>
+                </>
+              )}
+              {personalJobWhen(job)}
+            </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {job.setting && <span className={CHIP}>{job.setting}</span>}
+              {job.setting && <span className={CHIP}>{signoff && LOCK}{job.setting}</span>}
               <span className="inline-flex items-center rounded-full bg-[var(--tint)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--tint-ink)]">{hoursLabel(job.workedMinutes)} worked</span>
-              {job.breakMinutes > 0 && <span className={CHIP}>{job.breakMinutes} min break</span>}
+              {job.breakMinutes > 0 && <span className={CHIP}>{signoff && LOCK}{job.breakMinutes} min break</span>}
               {job.countedMiles !== null && (
                 <span className={CHIP}>
                   {job.countedMiles.toFixed(1)} mi counted{job.roundTrip && job.miles !== null ? ` (${job.miles.toFixed(1)} each way)` : ""}
@@ -112,8 +114,8 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
           </div>
         </div>
 
-        {!editing && !invoicedLabel && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 pl-[4.25rem] sm:pl-0">
+        {(canEdit || canGetSignoff) && (
+          <div data-job-actions="" className="flex shrink-0 flex-wrap items-center gap-2 pl-[4.25rem] sm:justify-end sm:pl-0">
             {confirming ? (
               <>
                 <span className="text-[13px] text-[var(--sage)]">{signoff ? "Delete this job and its sign-off?" : "Delete this job?"}</span>
@@ -126,49 +128,33 @@ export function PersonalJobRow({ job, upcoming = false, editing = false, invoice
               </>
             ) : (
               <>
-                {!locked && (
+                {canGetSignoff && (
+                  <button type="button" onClick={() => setSigning(true)} className={`${BUTTON} bg-[var(--forest)] text-[var(--canvas)] hover:opacity-90`}>
+                    Get sign-off
+                  </button>
+                )}
+                {canEdit && !locked && (
                   <button type="button" onClick={() => onEdit(job)} className={`${BUTTON} border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--canvas)]`}>
                     Edit
                   </button>
                 )}
-                <button type="button" onClick={() => setConfirming(true)} className={`${BUTTON} border border-[var(--banner-edge)] text-red-700 hover:bg-red-50`}>
-                  Delete
-                </button>
+                {canEdit && (
+                  <button type="button" onClick={() => setConfirming(true)} className={`${BUTTON} border border-[var(--banner-edge)] text-red-700 hover:bg-red-50`}>
+                    Delete
+                  </button>
+                )}
               </>
             )}
           </div>
         )}
       </div>
-      {signoff && (
-        <div data-signed={signoff.id} className="mt-3 flex flex-wrap items-center gap-2 pl-[4.25rem]">
-          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-800">
-            Signed by {signoff.signerName}, {formatInTimeZone(new Date(signoff.signedAt), signoff.hours.timeZone, "MMM d, h:mm a")}
-          </span>
-          {confirmingRemove ? (
-            <>
-              <span className="text-[13px] text-[var(--sage)]">{REMOVE_CONFIRM}</span>
-              <button type="button" onClick={() => void removeSignoff()} disabled={removingSignoff} className={`${BUTTON} bg-red-600 text-white hover:bg-red-700`}>
-                {removingSignoff ? "Removing..." : "Yes, remove"}
-              </button>
-              <button type="button" onClick={() => setConfirmingRemove(false)} disabled={removingSignoff} className={`${BUTTON} border border-[var(--banner-edge)] text-[var(--ink)] hover:bg-[var(--surface)]`}>
-                Keep
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={() => setConfirmingRemove(true)} className={`${BUTTON} border border-[var(--banner-edge)] text-[var(--ink)] hover:bg-[var(--surface)]`}>
-              Remove sign-off
-            </button>
-          )}
-        </div>
-      )}
-      {/* Not on a job already on a sent or paid invoice: that invoice was frozen without it, so it could never print. */}
-      {!signoff && signable && !locked && !editing && (!invoicedLabel || invoicedLabel === "Draft") && (
-        <div className="mt-3 pl-[4.25rem]">
-          <button type="button" onClick={() => setSigning(true)} className={`${BUTTON} border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--canvas)]`}>
-            Get sign-off
-          </button>
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {signoff && showSigned && (
+          <Reveal key="signed" className="pl-0 sm:pl-[4.25rem]">
+            <SignoffDetails id={detailsId} signoff={signoff} jobId={job.id} invoicedLabel={invoicedLabel} onRemoved={() => onSignoffChange?.(job.id, null)} onError={setError} />
+          </Reveal>
+        )}
+      </AnimatePresence>
       {signing && (
         <SignoffSheet
           job={job}

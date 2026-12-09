@@ -47,3 +47,18 @@ export function changedHours(signed: SignedHours, next: SignedHours): boolean {
 export function readyToSave(v: { signerName: string; staffConfirmed: boolean; signerSignature: string | null; interpreterSignature: string | null }): boolean {
   return v.signerName.trim().length >= 2 && v.staffConfirmed && Boolean(v.signerSignature) && Boolean(v.interpreterSignature);
 }
+
+/** How long after a job ends its card still says "Ready for sign-off" (older ones keep the button, without the badge). */
+export const READY_WINDOW_DAYS = 14;
+
+/**
+ * The card's sign-off state: "signed" once signed; "ready" when it ended within the window, is not on a sent or paid invoice (a draft is
+ * fine) and Pro has not lapsed; otherwise none. A job still in progress is not "ready" yet.
+ */
+export function signoffBadge(job: { startsAt: string; endsAt: string }, s: { signed: boolean; invoicedLabel?: string; locked: boolean }, nowMs: number): "signed" | "ready" | null {
+  if (s.signed) return "signed";
+  if (s.locked || (s.invoicedLabel && s.invoicedLabel !== "Draft")) return null;
+  const ended = Date.parse(job.endsAt);
+  if (!Number.isFinite(ended) || ended > nowMs) return null;
+  return nowMs - ended <= READY_WINDOW_DAYS * 24 * 60 * 60 * 1000 ? "ready" : null;
+}

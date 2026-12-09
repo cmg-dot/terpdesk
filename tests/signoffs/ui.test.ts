@@ -74,11 +74,14 @@ describe("the job card", () => {
     assert.match(await draw({ signable: true, signoff: null }), />Get sign-off</);
     assert.ok(!(await draw({ signable: false, signoff: null })).includes("Get sign-off"));
   });
-  it("shows who signed and when, with Remove sign-off, once signed", async () => {
+  it("shows Signed off once signed; who signed and Remove open from the badge", async () => {
     const html = await draw({ signable: true, signoff: meta });
-    assert.match(html, /Signed by Pat Lee/);
-    assert.match(html, />Remove sign-off</);
+    assert.match(html, /Signed off/);
     assert.ok(!html.includes("Get sign-off"));
+    const { SignoffDetails } = await import("@/components/myWork/SignoffStatus");
+    const details = renderToStaticMarkup(React.createElement(SignoffDetails, { id: "d", signoff: meta, jobId: job.id, onRemoved: () => undefined, onError: () => undefined }));
+    assert.match(details, /Signed by Pat Lee/);
+    assert.match(details, />\s*Remove sign-off\s*</);
   });
   it("warns on delete that the sign-off goes too", () => {
     assert.match(read("src", "components", "myWork", "PersonalJobRow.tsx"), /Delete this job and its sign-off\?/);

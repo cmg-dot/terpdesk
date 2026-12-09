@@ -15,3 +15,11 @@ export const REMOVE_CONFIRM = "Remove this sign-off? It cannot be taken again on
 export const sentWithoutSignoff = (label: string): string => `This job is on invoice ${label}, which was sent without a sign-off, so a sign-off taken now would not print on it. Void the invoice first to add one.`;
 /** A sign-off picture that could not be fetched (the preview says so instead of showing an empty, unsigned-looking box). */
 export const SIGNATURE_LOAD_ERROR = "Couldn't load this signature. Refresh to try again.";
+
+export const HOURS_LOCKED_NOTE = "Hours locked: the date, times, time zone, break and setting can't be changed while signed.";
+
+/** Why Remove sign-off is not offered: the job is on an invoice, and the server always refuses then. null when it can be removed. */
+export function removeBlockedText(invoicedLabel?: string): string | null {
+  if (!invoicedLabel) return null;
+  return invoicedLabel === "Draft" ? "On a draft invoice. Remove it from the draft first." : `On invoice ${invoicedLabel}. Remove it from the invoice first.`;
+}

@@ -97,7 +97,8 @@ describe("3. a sign-off confirms the hours the signer saw", () => {
 
 describe("4. removing a sign-off asks first", () => {
   it("has a confirm step, like Delete", async () => {
-    const src = read("src", "components", "myWork", "PersonalJobRow.tsx");
+    // The remove confirm lives with the sign-off details now.
+    const src = read("src", "components", "myWork", "SignoffStatus.tsx");
     assert.match(src, /confirmingRemove/);
     const { REMOVE_CONFIRM } = await import("@/lib/signoffs/copy");
     assert.equal(REMOVE_CONFIRM, "Remove this sign-off? It cannot be taken again once the signer has left.");
