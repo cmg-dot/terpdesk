@@ -1,7 +1,7 @@
 import { before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { install, interpreter, reset, state } from "../availability/harness";
-import { ME } from "../invoicing/fixtures";
+import { ME, invoiceRow, sentRow, uuid } from "../invoicing/fixtures";
 
 /** The loader: invoices, expenses and miles each fail on their own, and the year falls back to the current one. */
 
@@ -53,6 +53,17 @@ describe("loadQuarterlySummary", () => {
       const data = await load(bad);
       assert.ok(data.status === "ok" && data.year === Number(data.today.slice(0, 4)), String(bad));
     }
+  });
+  it("counts sent invoices whatever their year", async () => {
+    state.rows.interpreter_invoices = [
+      sentRow({ id: uuid(61) }), sentRow({ id: uuid(62), invoiceDate: "2025-11-02" }),
+      sentRow({ id: uuid(63), status: "paid", paidOn: "2026-12-11" }), invoiceRow({ id: uuid(64) }),
+    ];
+    const data = await load();
+    assert.ok(data.status === "ok" && data.unpaidSent === 2, JSON.stringify(data.status === "ok" ? data.unpaidSent : data));
+    state.errors.interpreter_invoices = pgError("42P01");
+    const gone = await load();
+    assert.ok(gone.status === "ok" && gone.unpaidSent === null);
   });
   it("not linked", async () => {
     state.session = null;

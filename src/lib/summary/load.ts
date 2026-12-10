@@ -19,7 +19,16 @@ import type { SourceStatus, YearSummaryByQuarter } from "@/lib/summary/quarters"
 export type SummarySources = { invoices: SourceStatus; expenses: SourceStatus; agencyMiles: SourceStatus; personalMiles: SourceStatus };
 export type SummaryData =
   | { status: "not_linked" }
-  | { status: "ok"; year: number; years: number[]; today: string; summary: YearSummaryByQuarter; sources: SummarySources };
+  | {
+      status: "ok";
+      year: number;
+      years: number[];
+      today: string;
+      summary: YearSummaryByQuarter;
+      sources: SummarySources;
+      /** Invoices sent and not yet marked paid, whatever their year (income counts an invoice only once paid); null when invoices could not be read. */
+      unpaidSent: number | null;
+    };
 
 /** A source's rows, or null with why it could not be read. */
 async function attempt<T>(where: string, read: () => Promise<T>): Promise<{ status: SourceStatus; value: T | null }> {
@@ -56,5 +65,6 @@ export async function loadQuarterlySummary(requestedYear?: string): Promise<Summ
     today,
     summary: summarizeQuarters({ year, today, invoices: invoices.value, expenses: expenses.value, miles: sources.miles }),
     sources: { invoices: invoices.status, expenses: expenses.status, agencyMiles: sources.miles.agency.status, personalMiles: sources.miles.personal.status },
+    unpaidSent: invoices.value?.filter((i) => i.status === "sent").length ?? null,
   };
 }

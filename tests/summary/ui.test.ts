@@ -116,6 +116,28 @@ describe("the page", () => {
     assert.match(html, /id="summary-set-aside"/);
     assert.ok(html.includes("Not tax advice."), "the existing tax notice");
   });
+  it("the unpaid hint", async () => {
+    const { UnpaidHint } = await import("@/components/myWork/summary/UnpaidHint");
+    const hint = (count: number | null) => renderToStaticMarkup(React.createElement(UnpaidHint, { count }));
+    const one = hint(1);
+    assert.ok(one.includes("1 invoice sent but not marked paid. Income counts an invoice once it is marked paid.") && one.includes("data-unpaid-hint"), one);
+    assert.match(one, /<a[^>]*href="\/my-work\/invoices"[^>]*>Go to invoices<\/a>/);
+    assert.ok(hint(3).includes("3 invoices sent but not marked paid."));
+    assert.equal(hint(0), "");
+    assert.equal(hint(null), "");
+  });
+  it("the hint sits above the quarters on the page", async () => {
+    const { summarizeQuarters } = await import("@/lib/summary/quarters");
+    const summary = summarizeQuarters({ year: 2026, today: "2026-05-14", invoices: [], expenses: [], miles: { agency: { status: "ok", approved: [], pending: [] }, personal: { status: "ok", items: [] } } });
+    const { QuarterlySummary } = await import("@/components/myWork/summary/QuarterlySummary");
+    const html = renderToStaticMarkup(React.createElement(QuarterlySummary, { data: { status: "ok", year: 2026, years: [2026], today: "2026-05-14", summary, sources: OK, unpaidSent: 2 } }));
+    assert.ok(html.indexOf("data-unpaid-hint") > -1 && html.indexOf("data-unpaid-hint") < html.indexOf('data-period="Q1"'));
+  });
+  it("the intro says what the page is for", () => {
+    const page = readFileSync(join(root, "src/app/(interpreter)/my-work/summary/page.tsx"), "utf8");
+    assert.ok(page.includes("Your freelance money by quarter: what you were paid on your invoices, what you spent, and miles driven. Handy when you set money aside for taxes or meet your accountant."));
+    assert.ok(!page.includes("What you collected, spent and drove"));
+  });
   it("My work links to Summary outside the tab list", async () => {
     const { MyWorkTabs } = await import("@/components/myWork/MyWorkTabs");
     const html = renderToStaticMarkup(React.createElement(MyWorkTabs, { initialView: "jobs", jobs: React.createElement("div") }));

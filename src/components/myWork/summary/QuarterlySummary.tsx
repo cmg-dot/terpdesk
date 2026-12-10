@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { MILES_NOTE, TAX_NOTICE } from "@/components/myWork/expenses/TaxSummaryCard";
 import { OWN_ESTIMATE, PeriodCard } from "@/components/myWork/summary/PeriodCard";
+import { UnpaidHint } from "@/components/myWork/summary/UnpaidHint";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { inputClass } from "@/components/profile/formParts";
 import { useSetAsidePercent } from "@/hooks/useSetAsidePercent";
@@ -52,6 +53,8 @@ export function QuarterlySummary({ data }: { data: Extract<SummaryData, { status
           </p>
         </div>
       </div>
+
+      <UnpaidHint count={data.unpaidSent ?? null} />
 
       {nothing && <p className="rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-4 text-sm text-[var(--sage)]">Nothing recorded for {year} yet.</p>}
 
