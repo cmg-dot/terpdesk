@@ -11,7 +11,10 @@ import { resolveRequestTimes } from "@/utils/timezone";
  */
 
 export const REMINDER_LEAD_MS = 24 * 60 * 60 * 1000;
-/** Where the once-only marker lives in `requests.data`: { "<interpreterId>:<position>": claimed-at ISO }. */
+/**
+ * Where the once-only marker lives in `requests.data`: { "<interpreterId>:<position>": the start (UTC ISO) it reminded for }. Keeping the
+ * start, not just "sent", means a job moved to another time after its reminder is reminded again before the new time.
+ */
 export const REMINDER_MARKER = "jobReminderSent";
 
 /** The fields of an accepted booking the rule reads. */
@@ -65,8 +68,9 @@ export function findDueReminders(rows: readonly ReminderBooking[], now: Date): D
 
     const position = positionOfOffer(asObject(row.data).offerPositions, row.offerId);
     const key = `${row.interpreterId}:${position}`;
-    if (key in asObject(asObject(row.data)[REMINDER_MARKER])) continue;
-    out.push({ requestId: row.requestId, offerId: row.offerId, interpreterId: row.interpreterId, position, key, startsAt: new Date(startMs).toISOString() });
+    const startsAt = new Date(startMs).toISOString();
+    if (asObject(asObject(row.data)[REMINDER_MARKER])[key] === startsAt) continue;
+    out.push({ requestId: row.requestId, offerId: row.offerId, interpreterId: row.interpreterId, position, key, startsAt });
   }
   return out.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }

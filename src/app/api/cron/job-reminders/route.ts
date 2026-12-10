@@ -5,6 +5,7 @@ import { interpreters, requests } from "@/db/schema";
 import { getBaseUrl } from "@/lib/baseUrl";
 import { isCronAuthorized } from "@/lib/cronAuth";
 import { getInterpreterDisplayName } from "@/lib/displayName";
+import { checkRecipient } from "@/lib/emailGate";
 import { createJobDetailsToken } from "@/lib/jobDetailsToken";
 import { loadDueReminders } from "@/lib/jobReminder";
 import type { DueReminder } from "@/lib/jobReminder";
@@ -44,13 +45,25 @@ export async function GET(request: Request) {
   }
 }
 
-// The marker is jobReminderSent (REMINDER_MARKER in lib/jobReminder.ts), written literally so the SQL reads plainly.
+// The marker is jobReminderSent (REMINDER_MARKER in lib/jobReminder.ts), written literally so the SQL reads plainly. Its value is the start
+// the reminder was for, so the claim succeeds again only when the job has moved to another time.
 async function remind(item: DueReminder): Promise<"sent" | "held" | "skipped" | "failed"> {
+  let person: { email: string | null; userId: string | null } | undefined;
+  try {
+    [person] = await db.select({ email: interpreters.email, userId: interpreters.userId }).from(interpreters).where(eq(interpreters.id, item.interpreterId)).limit(1);
+    if (!person?.email) return "skipped";
+    // Checked before claiming (sendEmail checks again): almost everyone is muted while only testers are switched on, and a muted booking
+    // must cost no writes and never use up the run.
+    if (process.env.EMAIL_SILENT_MODE === "true" || (await checkRecipient(person.email)) !== "allowed") return "held";
+  } catch {
+    return "failed";
+  }
+  const email = person.email;
   const claimed = (await db.execute(sql`
     UPDATE requests
     SET data = jsonb_set(coalesce(data, '{}'::jsonb), '{jobReminderSent}',
-      coalesce(data->'jobReminderSent', '{}'::jsonb) || jsonb_build_object(${item.key}::text, ${new Date().toISOString()}::text))
-    WHERE id = ${item.requestId} AND NOT (coalesce(data->'jobReminderSent', '{}'::jsonb) ? ${item.key})
+      coalesce(data->'jobReminderSent', '{}'::jsonb) || jsonb_build_object(${item.key}::text, ${item.startsAt}::text))
+    WHERE id = ${item.requestId} AND (data->'jobReminderSent'->>${item.key}) IS DISTINCT FROM ${item.startsAt}::text
     RETURNING id
   `)) as unknown as unknown[];
   if (claimed.length === 0) return "skipped";
@@ -59,14 +72,13 @@ async function remind(item: DueReminder): Promise<"sent" | "held" | "skipped" | 
   `);
   try {
     const [job] = await db.select({ id: requests.id, title: requests.title, createdAt: requests.createdAt, data: requests.data }).from(requests).where(eq(requests.id, item.requestId)).limit(1);
-    const [person] = await db.select({ email: interpreters.email, userId: interpreters.userId }).from(interpreters).where(eq(interpreters.id, item.interpreterId)).limit(1);
-    if (!job || !person?.email) {
+    if (!job) {
       await release();
       return "skipped";
     }
     const name = (await getInterpreterDisplayName(item.interpreterId).catch(() => null)) ?? "";
-    const email = buildJobReminderEmail({ summary: summarizeJob(job, item.position), name, jobUrl: jobLink(item, job, person.userId) });
-    if ((await sendEmail(person.email, email.subject, email.html, email.text)) === "sent") return "sent";
+    const message = buildJobReminderEmail({ summary: summarizeJob(job, item.position), name, jobUrl: jobLink(item, job, person.userId) });
+    if ((await sendEmail(email, message.subject, message.html, message.text)) === "sent") return "sent";
     await release();
     return "held";
   } catch {

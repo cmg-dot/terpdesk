@@ -36,8 +36,12 @@ describe("findDueReminders", () => {
     assert.equal((await due([booking({ offerCreatedAt: new Date(START - 24 * HOUR) })])).length, 1, "exactly 24 h ahead counts");
   });
   it("already reminded is skipped", async () => {
-    const data = { startsAt: at(START), endsAt: at(START + HOUR), jobReminderSent: { "interp-1:1": "2026-12-11T17:00:00Z" } };
+    const data = { startsAt: at(START), endsAt: at(START + HOUR), jobReminderSent: { "interp-1:1": at(START) } };
     assert.equal((await due([booking({ data })])).length, 0);
+  });
+  it("a job moved after its reminder is reminded again for the new time", async () => {
+    const moved = { startsAt: at(START), endsAt: at(START + HOUR), jobReminderSent: { "interp-1:1": at(START + 5 * 24 * HOUR) } };
+    assert.deepEqual((await due([booking({ data: moved })])).map((r) => r.key), ["interp-1:1"], "reminded for another start: due again");
   });
   it("cancelled, draft or voided is skipped", async () => {
     assert.equal((await due([booking({ status: "cancelled" })])).length, 0);
@@ -50,7 +54,7 @@ describe("findDueReminders", () => {
     assert.equal((await due([booking({ data: null })])).length, 0);
   });
   it("a team job reminds each position", async () => {
-    const data = { startsAt: at(START), endsAt: at(START + HOUR), offerPositions: { "offer-a": 1, "offer-b": 2 }, jobReminderSent: { "interp-1:1": "2026-12-11T17:00:00Z" } };
+    const data = { startsAt: at(START), endsAt: at(START + HOUR), offerPositions: { "offer-a": 1, "offer-b": 2 }, jobReminderSent: { "interp-1:1": at(START) } };
     const rows = [booking({ data }), booking({ offerId: "offer-b", interpreterId: "interp-2", data })];
     assert.deepEqual((await due(rows)).map((r) => r.key), ["interp-2:2"], "position 1 already reminded does not block position 2");
     const fresh = { ...data, jobReminderSent: {} };

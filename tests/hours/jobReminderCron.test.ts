@@ -18,12 +18,14 @@ const sends: { to: string; subject: string; text: string }[] = [];
 const executed: string[] = [];
 let outcome: "sent" | "muted" | "suppressed" | "throw" = "sent";
 let claimAnswer: unknown[] = [{ id: REQ }];
+let gate: "allowed" | "muted" | "not_allowlisted" = "allowed";
 
 before(async () => {
   process.env.CRON_SECRET = "test-cron-secret";
   process.env.NEXTAUTH_SECRET = "a-test-secret-that-is-long-enough-for-signing-0123456789";
   process.env.NEXT_PUBLIC_APP_URL = "https://app.example";
   await install();
+  mock.module("@/lib/emailGate", { namedExports: { checkRecipient: async () => gate } });
   mock.module("@/lib/timesheetEmail", {
     namedExports: {
       sendEmail: async (to: string, subject: string, _html: string, text: string) => {
@@ -49,6 +51,8 @@ beforeEach(() => {
   executed.length = 0;
   outcome = "sent";
   claimAnswer = [{ id: REQ }];
+  gate = "allowed";
+  delete process.env.EMAIL_SILENT_MODE;
   const start = Date.now() + 23 * HOUR;
   const data = { startsAt: new Date(start).toISOString(), endsAt: new Date(start + HOUR).toISOString(), details: { format: "In person", setting: "Medical", timeZone: "America/Los_Angeles" } };
   state.rows.offers = [{ offerId: OFFER, requestId: REQ, interpreterId: INTERP, status: "booked", offerCreatedAt: new Date(start - 72 * HOUR), requestCreatedAt: new Date(start - 80 * HOUR), data }];
@@ -77,7 +81,7 @@ describe("job reminder cron", () => {
     assert.equal(sends[0].to, "terp@example.test");
     assert.ok(sends[0].subject.startsWith("Job reminder · "), sends[0].subject);
     const claim = executed.find((s) => /RETURNING/i.test(s)) ?? "";
-    assert.ok(claim.includes("jobReminderSent") && /NOT \(/.test(claim), claim);
+    assert.ok(claim.includes("jobReminderSent") && /IS DISTINCT FROM/i.test(claim), claim);
     assert.equal(releases().length, 0, "the claim stays");
   });
   it("a muted interpreter releases the claim", async () => {
@@ -85,6 +89,26 @@ describe("job reminder cron", () => {
     const { body } = await run();
     assert.deepEqual([body.sent, body.held], [0, 1]);
     assert.equal(releases().length, 1);
+  });
+  it("a muted interpreter is skipped before any claim, so muted bookings cost no writes", async () => {
+    gate = "muted";
+    const { body } = await run();
+    assert.deepEqual([body.sent, body.held], [0, 1]);
+    assert.equal(executed.length, 0, executed.join(" | "));
+    assert.equal(sends.length, 0);
+  });
+  it("silent mode claims nothing and sends nothing", async () => {
+    process.env.EMAIL_SILENT_MODE = "true";
+    const { status, body } = await run();
+    assert.equal(status, 200);
+    assert.deepEqual([body.sent, body.held], [0, 1]);
+    assert.equal(executed.length, 0);
+    assert.equal(sends.length, 0);
+  });
+  it("the marker records the start it reminded for", async () => {
+    await run();
+    const claim = executed.find((s) => /RETURNING/i.test(s)) ?? "";
+    assert.ok(/->>/.test(claim) && /IS DISTINCT FROM/i.test(claim), claim);
   });
   it("a lost claim does not send", async () => {
     claimAnswer = [];
