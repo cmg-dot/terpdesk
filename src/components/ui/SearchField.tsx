@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import type { RefObject } from "react";
 import { Search, X } from "lucide-react";
 import { useSlashToFocus } from "@/hooks/useSlashToFocus";
 
@@ -10,11 +11,14 @@ interface Props {
   placeholder: string;
   ariaLabel: string;
   maxLength: number;
+  /** Lets the screen put the cursor back here (after Clear filters). */
+  inputRef?: RefObject<HTMLInputElement>;
 }
 
 /** A rounded search box: press "/" to jump to it, Escape clears it (or leaves it when empty), and a clear button shows while there is text. */
-export function SearchField({ value, onChange, placeholder, ariaLabel, maxLength }: Props) {
-  const search = useRef<HTMLInputElement>(null);
+export function SearchField({ value, onChange, placeholder, ariaLabel, maxLength, inputRef }: Props) {
+  const own = useRef<HTMLInputElement>(null);
+  const search = inputRef ?? own;
   useSlashToFocus(search);
   return (
     <div className="relative">

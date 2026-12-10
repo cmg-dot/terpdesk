@@ -42,11 +42,27 @@ interface Input {
   pages: number;
 }
 
+// Two formatters per time zone, built once and kept, so typing in the search never builds another.
+const formatters = new Map<string, { long: Intl.DateTimeFormat; numeric: Intl.DateTimeFormat }>();
+function formattersFor(timeZone: string): { long: Intl.DateTimeFormat; numeric: Intl.DateTimeFormat } {
+  let found = formatters.get(timeZone);
+  if (!found) {
+    found = {
+      long: new Intl.DateTimeFormat("en-US", { timeZone, month: "long", year: "numeric" }),
+      numeric: new Intl.DateTimeFormat("en-US", { timeZone, month: "2-digit", year: "numeric" }),
+    };
+    formatters.set(timeZone, found);
+  }
+  return found;
+}
+
 /** The month a job falls in, read in the job's own time zone (the zone its date line uses). */
 function monthOf(job: PersonalJobView): { key: string; heading: string } {
   const start = new Date(job.startsAt);
-  const part = (opts: Intl.DateTimeFormatOptions): string => new Intl.DateTimeFormat("en-US", { timeZone: job.timeZone, ...opts }).format(start);
-  return { key: `${part({ year: "numeric" })}-${part({ month: "2-digit" })}`, heading: part({ month: "long", year: "numeric" }) };
+  const { long, numeric } = formattersFor(job.timeZone);
+  const parts = numeric.formatToParts(start);
+  const part = (type: "year" | "month"): string => parts.find((p) => p.type === type)?.value ?? "";
+  return { key: `${part("year")}-${part("month")}`, heading: long.format(start) };
 }
 
 export function pickerView({ jobs, signoffs, selected, query, signed, pages }: Input): PickerView {
@@ -82,6 +98,45 @@ export function pickerView({ jobs, signoffs, selected, query, signed, pages }: I
   const matchingIds = new Set(matching.map((job) => job.id));
   const hiddenTicked = jobs.filter((job) => ticked.has(job.id) && !matchingIds.has(job.id)).length;
   return { groups, counts, matching: matching.length, shown, left: matching.length - shown, hiddenTicked };
+}
+
+/** What the search and pills hold, and how many pages of 20 are open. */
+export interface PickerState {
+  query: string;
+  signed: SignedFilter;
+  pages: number;
+}
+
+/**
+ * A change of search or filter starts again at the first 20. A change to what is already there (a tap on the selected pill, Clear
+ * filters on a clear view) is no change at all: the same state comes back, so Show more is kept.
+ */
+export function pickerChange(state: PickerState, change: Partial<Pick<PickerState, "query" | "signed">>): PickerState {
+  const query = change.query ?? state.query;
+  const signed = change.signed ?? state.signed;
+  if (query === state.query && signed === state.signed) return state;
+  return { query, signed, pages: 1 };
+}
+
+/** The job at this position among those shown (where focus goes after Show more), or null past the end. */
+export function firstRevealedJobId(view: PickerView, index: number): string | null {
+  let left = index;
+  for (const group of view.groups) {
+    if (left < group.jobs.length) return group.jobs[left].id;
+    left -= group.jobs.length;
+  }
+  return null;
+}
+
+/** What a screen reader hears while a search or filter is on: "2 jobs match your search." or "42 jobs match your filter. Showing 20." */
+export function resultsAnnouncement(view: PickerView, query: string, signed: SignedFilter): string {
+  const searching = query.trim() !== "";
+  const filtering = signed !== "all";
+  if (!searching && !filtering) return "";
+  const by = searching && filtering ? "your search and filter" : searching ? "your search" : "your filter";
+  if (view.matching === 0) return `No jobs match ${by}.`;
+  const count = view.matching === 1 ? "1 job matches" : `${view.matching} jobs match`;
+  return `${count} ${by}.${view.shown < view.matching ? ` Showing ${view.shown}.` : ""}`;
 }
 
 /** ", 1 hidden by your search", added to the job counter only while the search or filter hides a ticked job. */

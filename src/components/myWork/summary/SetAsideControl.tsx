@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { OWN_ESTIMATE } from "@/components/myWork/summary/PeriodCard";
 import { inputClass } from "@/components/profile/formParts";
 import type { parseSetAside } from "@/lib/summary/setAside";
@@ -48,10 +48,18 @@ export function SetAsideField({ text, parsed, onChange, onRemove, autoFocus }: F
 /** The set-aside stays out of the way until asked for: a quiet button, or the field when opened or when this browser remembers a percentage. */
 export function SetAsideControl({ text, setText, parsed }: { text: string; setText: (text: string) => void; parsed: Parsed }) {
   const [opened, setOpened] = useState(false);
+  // After Remove the field goes away; focus returns to the button that brings it back, not to the top of the page.
+  const reveal = useRef<HTMLButtonElement>(null);
+  const [refocus, setRefocus] = useState(false);
+  useEffect(() => {
+    if (!refocus) return;
+    reveal.current?.focus();
+    setRefocus(false);
+  }, [refocus]);
   if (!opened && text === "") {
     return (
       <div className="flex min-w-0 flex-1 items-end sm:self-end">
-        <button type="button" onClick={() => setOpened(true)} className={QUIET}>+ Estimate a set-aside</button>
+        <button ref={reveal} type="button" onClick={() => setOpened(true)} className={QUIET}>+ Estimate a set-aside</button>
       </div>
     );
   }
@@ -67,6 +75,7 @@ export function SetAsideControl({ text, setText, parsed }: { text: string; setTe
       onRemove={() => {
         setText("");
         setOpened(false);
+        setRefocus(true);
       }}
       autoFocus={opened}
     />

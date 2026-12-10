@@ -16,6 +16,12 @@ export function shouldDismiss(reason: "escape" | "backdrop" | "button", canDismi
   return canDismiss ? canDismiss() : true;
 }
 
+/** Where focus goes in a newly revealed list row: its checkbox, or the row itself when the checkbox is disabled (Pro has lapsed). */
+export function revealFocusTarget(row: HTMLElement | null): HTMLElement | null {
+  if (!row) return null;
+  return row.querySelector<HTMLElement>("input:not(:disabled)") ?? row;
+}
+
 /** Where focus goes when a panel closes: back to what opened it, or, when that is gone from the page, to the fallback (the page heading). */
 export function returnFocusTarget(previous: HTMLElement | null, fallback: HTMLElement | null): HTMLElement | null {
   return previous && previous.isConnected ? previous : fallback;

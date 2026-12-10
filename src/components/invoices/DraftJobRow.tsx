@@ -17,7 +17,8 @@ interface Props {
 export function DraftJobRow({ job, checked, locked, signed, amountCents, onToggle }: Props) {
   const when = personalJobWhen(job);
   return (
-    <li data-job-row={job.id}>
+    // tabIndex -1: after Show more focus can land on the row itself when its checkbox is disabled (Pro has lapsed).
+    <li data-job-row={job.id} tabIndex={-1} className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)]/40">
       <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border bg-white p-3 transition-colors sm:p-4 ${checked ? "border-[var(--forest)]" : "border-[var(--banner-edge)] hover:bg-[var(--surface)]"}`}>
         <input type="checkbox" checked={checked} disabled={locked} onChange={onToggle} className="mt-1 h-5 w-5 shrink-0 accent-[var(--forest)]" />
         <span className="min-w-0 flex-1">

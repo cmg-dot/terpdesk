@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DraftJobFilters } from "@/components/invoices/DraftJobFilters";
 import { DraftJobRow } from "@/components/invoices/DraftJobRow";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { useProLocked } from "@/components/subscription/ProContext";
 import type { DraftBuilderState } from "@/hooks/useDraftBuilder";
-import { PICKER_PAGE, hiddenNote, pickerView } from "@/lib/invoicing/jobPicker";
-import type { SignedFilter } from "@/lib/invoicing/jobPicker";
+import { revealFocusTarget } from "@/lib/focusTrap";
+import { PICKER_PAGE, firstRevealedJobId, hiddenNote, pickerChange, pickerView, resultsAnnouncement } from "@/lib/invoicing/jobPicker";
+import type { PickerState, SignedFilter } from "@/lib/invoicing/jobPicker";
 import { MAX_LINES } from "@/lib/invoicing/limits";
 import type { PayerView } from "@/lib/invoicing/types";
 import type { PersonalJobView } from "@/lib/personalJobs";
@@ -33,27 +34,35 @@ interface Props {
  */
 export function DraftJobPicker({ payers, jobs, state, setPayer, toggle, amountOf, signoffs, onAddPayer }: Props) {
   const locked = useProLocked();
-  const [query, setQueryState] = useState("");
-  const [signed, setSignedState] = useState<SignedFilter>("all");
-  const [pages, setPages] = useState(1);
+  // A change of search or filter starts again at the first 20; a tap on what is already selected changes nothing (pickerChange).
+  const [pick, setPick] = useState<PickerState>({ query: "", signed: "all", pages: 1 });
+  const { query, signed, pages } = pick;
   const v = pickerView({ jobs, signoffs, selected: state.selected, query, signed, pages });
-  // Every change of search or filter starts again at the first 20, even when it goes back to a view seen before.
-  const setQuery = (next: string): void => {
-    setQueryState(next);
-    setPages(1);
-  };
-  const setSigned = (next: SignedFilter): void => {
-    setSignedState(next);
-    setPages(1);
-  };
+  const searchRef = useRef<HTMLInputElement>(null);
+  // After Show more, the first newly shown job takes focus, so the cursor never falls to the top of the page when the button goes.
+  const [focusId, setFocusId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusId) return;
+    revealFocusTarget(document.querySelector<HTMLElement>(`[data-job-row="${focusId}"]`))?.focus();
+    setFocusId(null);
+  }, [focusId]);
+
+  const setQuery = (next: string): void => setPick((s) => pickerChange(s, { query: next }));
+  const setSigned = (next: SignedFilter): void => setPick((s) => pickerChange(s, { signed: next }));
   // Ticking or unticking never shortens the list: unticking an older draft job must not pull its row out from under the pointer.
   const onToggle = (jobId: string): void => {
-    setPages(Math.max(pages, Math.ceil(v.shown / PICKER_PAGE)));
+    setPick((s) => ({ ...s, pages: Math.max(s.pages, Math.ceil(v.shown / PICKER_PAGE)) }));
     toggle(jobId);
   };
+  const showMore = (): void => {
+    const next = Math.ceil(v.shown / PICKER_PAGE) + 1;
+    setPick((s) => ({ ...s, pages: next }));
+    setFocusId(firstRevealedJobId(pickerView({ jobs, signoffs, selected: state.selected, query, signed, pages: next }), v.shown));
+  };
+  // The cursor goes back to the search, the natural next step (and Clear filters itself may be about to disappear).
   const clear = (): void => {
-    setQuery("");
-    setSigned("all");
+    setPick((s) => pickerChange(s, { query: "", signed: "all" }));
+    searchRef.current?.focus();
   };
 
   return (
@@ -77,6 +86,8 @@ export function DraftJobPicker({ payers, jobs, state, setPayer, toggle, amountOf
             signed={signed}
             counts={v.counts}
             countLine={`${state.selected.length} of ${MAX_LINES} jobs${hiddenNote(v.hiddenTicked, query, signed)}`}
+            announcement={resultsAnnouncement(v, query, signed)}
+            searchRef={searchRef}
             onQuery={setQuery}
             onSigned={setSigned}
             onClear={clear}
@@ -105,7 +116,7 @@ export function DraftJobPicker({ payers, jobs, state, setPayer, toggle, amountOf
               <button
                 type="button"
                 data-show-more=""
-                onClick={() => setPages(Math.ceil(v.shown / PICKER_PAGE) + 1)}
+                onClick={showMore}
                 className="min-h-11 rounded-full border border-[var(--forest)] px-6 text-[13px] font-medium text-[var(--forest)] transition-colors hover:bg-[var(--forest)] hover:text-[var(--canvas)]"
               >
                 {`Show ${Math.min(PICKER_PAGE, v.left)} more (${v.left} left)`}
