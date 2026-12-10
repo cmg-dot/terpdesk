@@ -33,16 +33,22 @@ interface Props {
  */
 export function DraftJobPicker({ payers, jobs, state, setPayer, toggle, amountOf, signoffs, onAddPayer }: Props) {
   const locked = useProLocked();
-  const [query, setQuery] = useState("");
-  const [signed, setSigned] = useState<SignedFilter>("all");
-  // "Show more" is forgotten whenever the search or filter changes, so a new view starts at the top again.
-  const [more, setMore] = useState({ view: "", pages: 1 });
-  const view = `${signed}|${query}`;
-  const pages = more.view === view ? more.pages : 1;
+  const [query, setQueryState] = useState("");
+  const [signed, setSignedState] = useState<SignedFilter>("all");
+  const [pages, setPages] = useState(1);
   const v = pickerView({ jobs, signoffs, selected: state.selected, query, signed, pages });
+  // Every change of search or filter starts again at the first 20, even when it goes back to a view seen before.
+  const setQuery = (next: string): void => {
+    setQueryState(next);
+    setPages(1);
+  };
+  const setSigned = (next: SignedFilter): void => {
+    setSignedState(next);
+    setPages(1);
+  };
   // Ticking or unticking never shortens the list: unticking an older draft job must not pull its row out from under the pointer.
   const onToggle = (jobId: string): void => {
-    setMore({ view, pages: Math.max(pages, Math.ceil(v.shown / PICKER_PAGE)) });
+    setPages(Math.max(pages, Math.ceil(v.shown / PICKER_PAGE)));
     toggle(jobId);
   };
   const clear = (): void => {
@@ -99,7 +105,7 @@ export function DraftJobPicker({ payers, jobs, state, setPayer, toggle, amountOf
               <button
                 type="button"
                 data-show-more=""
-                onClick={() => setMore({ view, pages: Math.ceil(v.shown / PICKER_PAGE) + 1 })}
+                onClick={() => setPages(Math.ceil(v.shown / PICKER_PAGE) + 1)}
                 className="min-h-11 rounded-full border border-[var(--forest)] px-6 text-[13px] font-medium text-[var(--forest)] transition-colors hover:bg-[var(--forest)] hover:text-[var(--canvas)]"
               >
                 {`Show ${Math.min(PICKER_PAGE, v.left)} more (${v.left} left)`}
