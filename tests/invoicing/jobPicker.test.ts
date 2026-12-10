@@ -48,6 +48,15 @@ describe("pickerView", () => {
     const v = await view({ jobs: [lateOct31] });
     assert.deepEqual(v.groups.map((g) => [g.key, g.heading]), [["2026-10", "October 2026"]]);
   });
+  it("jobs in different zones across a month end never share a group key", async () => {
+    // Newest first by UTC: Pacific 06:30Z Nov 1 is October there, Eastern 05:00Z Nov 1 is November, then an older October job.
+    const eastern = { ...at(Date.parse("2026-11-01T05:00:00Z"), 98, ""), timeZone: "America/New_York" };
+    const jobs = [at(Date.parse("2026-11-01T06:30:00Z"), 99, ""), eastern, at(Date.parse("2026-10-20T19:00:00Z"), 97, "")];
+    const v = await view({ jobs });
+    assert.deepEqual(v.groups.map((g) => g.heading), ["October 2026", "November 2026", "October 2026"]);
+    assert.equal(new Set(v.groups.map((g) => g.key)).size, 3, v.groups.map((g) => g.key).join(","));
+    assert.equal(v.groups[0].key, "2026-10", "the first group of a month keeps the plain key");
+  });
   it("hiddenNote wording", async () => {
     const { hiddenNote } = await load();
     assert.equal(hiddenNote(0, "lee", "all"), "");

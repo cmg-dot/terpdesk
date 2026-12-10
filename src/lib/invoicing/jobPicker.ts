@@ -65,11 +65,18 @@ export function pickerView({ jobs, signoffs, selected, query, signed, pages }: I
   const shown = Math.min(matching.length, Math.max(Math.max(1, pages) * PICKER_PAGE, lastTicked + 1));
 
   const groups: MonthGroup[] = [];
+  const seen = new Map<string, number>();
   for (const job of matching.slice(0, shown)) {
     const { key, heading } = monthOf(job);
     const last = groups[groups.length - 1];
-    if (last?.key === key) last.jobs.push(job);
-    else groups.push({ key, heading, jobs: [job] });
+    if (last?.heading === heading) {
+      last.jobs.push(job);
+      continue;
+    }
+    // Jobs in different zones can straddle a month end and bring a month back (Oct, Nov, Oct): its second group gets its own key.
+    const times = (seen.get(key) ?? 0) + 1;
+    seen.set(key, times);
+    groups.push({ key: times === 1 ? key : `${key}-${times}`, heading, jobs: [job] });
   }
 
   const matchingIds = new Set(matching.map((job) => job.id));
