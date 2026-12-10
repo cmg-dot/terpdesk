@@ -59,7 +59,11 @@ export function SetAsideControl({ text, setText, parsed }: { text: string; setTe
     <SetAsideField
       text={text}
       parsed={parsed}
-      onChange={setText}
+      // Typing marks it opened, so clearing a remembered value to type a new one keeps the field (and the cursor) in place.
+      onChange={(next) => {
+        setOpened(true);
+        setText(next);
+      }}
       onRemove={() => {
         setText("");
         setOpened(false);
