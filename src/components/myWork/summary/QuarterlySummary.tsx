@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { MILES_NOTE, TAX_NOTICE } from "@/components/myWork/expenses/TaxSummaryCard";
-import { OWN_ESTIMATE, PeriodCard } from "@/components/myWork/summary/PeriodCard";
+import { PeriodCard } from "@/components/myWork/summary/PeriodCard";
+import { SetAsideControl } from "@/components/myWork/summary/SetAsideControl";
 import { UnpaidHint } from "@/components/myWork/summary/UnpaidHint";
 import { Dropdown } from "@/components/ui/Dropdown";
-import { inputClass } from "@/components/profile/formParts";
 import { useSetAsidePercent } from "@/hooks/useSetAsidePercent";
 import type { SummaryData } from "@/lib/summary/load";
 import { parseSetAside, yearSetAsideCents } from "@/lib/summary/setAside";
@@ -31,30 +31,10 @@ export function QuarterlySummary({ data }: { data: Extract<SummaryData, { status
           <label htmlFor="summary-year" className="block text-[13px] font-medium text-gray-700">Year</label>
           <Dropdown id="summary-year" value={String(year)} options={data.years.map((y) => ({ value: String(y), label: String(y) }))} onChange={(y) => router.push(`/my-work/summary?year=${y}`)} className="min-w-[8rem]" />
         </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <label htmlFor="summary-set-aside" className="block text-[13px] font-medium text-gray-700">Set aside (optional)</label>
-          <div className="flex max-w-[12rem] items-center gap-2">
-            <input
-              id="summary-set-aside"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="25"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              aria-invalid={!parsed.ok}
-              aria-describedby="summary-set-aside-hint"
-              className={inputClass}
-            />
-            <span aria-hidden="true" className="text-[15px] font-medium text-[var(--sage)]">%</span>
-          </div>
-          <p id="summary-set-aside-hint" className={`text-[12px] ${parsed.ok ? "text-[var(--sage)]" : "text-red-700"}`} role={parsed.ok ? undefined : "alert"}>
-            {parsed.ok ? `Your own percentage, saved in this browser. ${OWN_ESTIMATE}` : parsed.error}
-          </p>
-        </div>
+        <SetAsideControl text={text} setText={setText} parsed={parsed} />
       </div>
 
-      <UnpaidHint count={data.unpaidSent ?? null} />
+      <UnpaidHint count={data.unpaidSent} />
 
       {nothing && <p className="rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-4 text-sm text-[var(--sage)]">Nothing recorded for {year} yet.</p>}
 

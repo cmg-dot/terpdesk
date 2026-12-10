@@ -67,7 +67,7 @@ describe("review fixes", () => {
     const { summarizeQuarters } = await import("@/lib/summary/quarters");
     const summary = summarizeQuarters({ year: 2026, today: "2026-05-14", invoices: null, expenses: null, miles: { agency: { status: "ok", approved: [], pending: [] }, personal: { status: "ok", items: [] } } });
     const { QuarterlySummary } = await import("@/components/myWork/summary/QuarterlySummary");
-    const draw = (sources: SummarySources) => renderToStaticMarkup(React.createElement(QuarterlySummary, { data: { status: "ok", year: 2026, years: [2026], today: "2026-05-14", summary, sources } }));
+    const draw = (sources: SummarySources) => renderToStaticMarkup(React.createElement(QuarterlySummary, { data: { status: "ok", year: 2026, years: [2026], today: "2026-05-14", summary, sources, unpaidSent: null } }));
     assert.ok(!draw({ ...OK, invoices: "not_ready", expenses: "error" }).includes("Nothing recorded"));
   });
 });
@@ -110,10 +110,10 @@ describe("the page", () => {
     const { summarizeQuarters } = await import("@/lib/summary/quarters");
     const summary = summarizeQuarters({ year: 2026, today: "2026-05-14", invoices: [], expenses: [], miles: { agency: { status: "ok", approved: [], pending: [] }, personal: { status: "ok", items: [] } } });
     const { QuarterlySummary } = await import("@/components/myWork/summary/QuarterlySummary");
-    const html = renderToStaticMarkup(React.createElement(QuarterlySummary, { data: { status: "ok", year: 2026, years: [2026, 2025], today: "2026-05-14", summary, sources: OK } }));
+    const html = renderToStaticMarkup(React.createElement(QuarterlySummary, { data: { status: "ok", year: 2026, years: [2026, 2025], today: "2026-05-14", summary, sources: OK, unpaidSent: null } }));
     assert.ok(!html.includes(String.fromCharCode(0x2014)));
     assert.ok(html.includes("Nothing recorded for 2026 yet."));
-    assert.match(html, /id="summary-set-aside"/);
+    assert.ok(html.includes("+ Estimate a set-aside") && !html.includes('id="summary-set-aside"'), "closed by default");
     assert.ok(html.includes("Not tax advice."), "the existing tax notice");
   });
   it("the unpaid hint", async () => {
@@ -132,6 +132,18 @@ describe("the page", () => {
     const { QuarterlySummary } = await import("@/components/myWork/summary/QuarterlySummary");
     const html = renderToStaticMarkup(React.createElement(QuarterlySummary, { data: { status: "ok", year: 2026, years: [2026], today: "2026-05-14", summary, sources: OK, unpaidSent: 2 } }));
     assert.ok(html.indexOf("data-unpaid-hint") > -1 && html.indexOf("data-unpaid-hint") < html.indexOf('data-period="Q1"'));
+  });
+  it("the set-aside field is blank", async () => {
+    const { SetAsideField } = await import("@/components/myWork/summary/SetAsideControl");
+    const { parseSetAside } = await import("@/lib/summary/setAside");
+    const field = (text: string) => renderToStaticMarkup(React.createElement(SetAsideField, { text, parsed: parseSetAside(text), onChange: () => undefined, onRemove: () => undefined, autoFocus: false }));
+    const html = field("");
+    const input = /<input[^>]*id="summary-set-aside"[^>]*>/.exec(html)?.[0] ?? "";
+    assert.ok(input.includes('value=""') && !/\splaceholder=/.test(input), input);
+    assert.ok(html.includes("Set aside (optional)") && html.includes("Your own percentage, saved in this browser. Your own estimate. Not tax advice."));
+    assert.match(html, /<button[^>]*aria-label="Remove the set-aside"[^>]*>Remove<\/button>/);
+    const bad = field("abc");
+    assert.ok(bad.includes('role="alert"') && bad.includes('aria-invalid="true"'));
   });
   it("the intro says what the page is for", () => {
     const page = readFileSync(join(root, "src/app/(interpreter)/my-work/summary/page.tsx"), "utf8");
