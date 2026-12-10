@@ -1,13 +1,15 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { useState } from "react";
+import { DraftJobFilters } from "@/components/invoices/DraftJobFilters";
+import { DraftJobRow } from "@/components/invoices/DraftJobRow";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { useProLocked } from "@/components/subscription/ProContext";
 import type { DraftBuilderState } from "@/hooks/useDraftBuilder";
-import { formatCents } from "@/lib/billing/money";
+import { PICKER_PAGE, hiddenNote, pickerView } from "@/lib/invoicing/jobPicker";
+import type { SignedFilter } from "@/lib/invoicing/jobPicker";
 import { MAX_LINES } from "@/lib/invoicing/limits";
 import type { PayerView } from "@/lib/invoicing/types";
-import { hoursLabel, personalJobWhen } from "@/lib/personalJobs";
 import type { PersonalJobView } from "@/lib/personalJobs";
 import type { SignoffMeta } from "@/lib/signoffs/rules";
 
@@ -25,9 +27,29 @@ interface Props {
   onAddPayer?: () => void;
 }
 
-/** Who to bill and which jobs: each row says when (as the job cards do), what was worked, what it is worth, and whether it is signed off. */
+/**
+ * Who to bill and which jobs: a search, the signed-off pills, the jobs under month headings 20 at a time. The search and pills only change
+ * what is shown; the ticked jobs stay on the invoice and the counter says how many are hidden.
+ */
 export function DraftJobPicker({ payers, jobs, state, setPayer, toggle, amountOf, signoffs, onAddPayer }: Props) {
   const locked = useProLocked();
+  const [query, setQuery] = useState("");
+  const [signed, setSigned] = useState<SignedFilter>("all");
+  // "Show more" is forgotten whenever the search or filter changes, so a new view starts at the top again.
+  const [more, setMore] = useState({ view: "", pages: 1 });
+  const view = `${signed}|${query}`;
+  const pages = more.view === view ? more.pages : 1;
+  const v = pickerView({ jobs, signoffs, selected: state.selected, query, signed, pages });
+  // Ticking or unticking never shortens the list: unticking an older draft job must not pull its row out from under the pointer.
+  const onToggle = (jobId: string): void => {
+    setMore({ view, pages: Math.max(pages, Math.ceil(v.shown / PICKER_PAGE)) });
+    toggle(jobId);
+  };
+  const clear = (): void => {
+    setQuery("");
+    setSigned("all");
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
@@ -37,35 +59,54 @@ export function DraftJobPicker({ payers, jobs, state, setPayer, toggle, amountOf
         </div>
         {!locked && <button type="button" onClick={onAddPayer} className={QUIET}>+ Add payer</button>}
       </div>
-      <p className="text-[13px] text-[var(--sage)]" data-job-count="">{state.selected.length} of {MAX_LINES} jobs</p>
       {jobs.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-6 text-sm text-[var(--sage)]">You have no personal jobs to invoice. A job can be invoiced once it has ended and has time worked, and only once.</p>
+        <>
+          <p className="text-[13px] text-[var(--sage)]" data-job-count="">{`${state.selected.length} of ${MAX_LINES} jobs`}</p>
+          <p className="rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-6 text-sm text-[var(--sage)]">You have no personal jobs to invoice. A job can be invoiced once it has ended and has time worked, and only once.</p>
+        </>
       ) : (
-        <ul className="space-y-2" role="list">
-          {jobs.map((job) => {
-            const checked = state.selected.includes(job.id);
-            return (
-              <li key={job.id} data-job-row={job.id}>
-                <label className={`flex cursor-pointer items-start gap-3 rounded-2xl border bg-white p-3 transition-colors sm:p-4 ${checked ? "border-[var(--forest)]" : "border-[var(--banner-edge)] hover:bg-[var(--surface)]"}`}>
-                  <input type="checkbox" checked={checked} disabled={locked} onChange={() => toggle(job.id)} className="mt-1 h-5 w-5 shrink-0 accent-[var(--forest)]" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-[14px] font-medium text-[var(--ink)]">{personalJobWhen(job)}</span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--sage)]">
-                      <span>{[job.setting, `${hoursLabel(job.workedMinutes)} worked`, job.countedMiles !== null ? `${job.countedMiles.toFixed(1)} mi` : ""].filter(Boolean).join(" · ")}</span>
-                      {signoffs[job.id] && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800">
-                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                          Signed off
-                        </span>
-                      )}
-                    </span>
-                  </span>
-                  {amountOf.has(job.id) && <span className={`shrink-0 text-[14px] font-semibold ${checked ? "text-[var(--ink)]" : "text-[var(--sage)]"}`}>{formatCents(amountOf.get(job.id) ?? 0)}</span>}
-                </label>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <DraftJobFilters
+            query={query}
+            signed={signed}
+            counts={v.counts}
+            countLine={`${state.selected.length} of ${MAX_LINES} jobs${hiddenNote(v.hiddenTicked, query, signed)}`}
+            onQuery={setQuery}
+            onSigned={setSigned}
+            onClear={clear}
+          />
+          {v.matching === 0 ? (
+            <div className="space-y-3 rounded-2xl border border-dashed border-[var(--banner-edge)] bg-white p-6 text-sm text-[var(--sage)]" data-no-match="">
+              <p>No jobs match your search or filter.</p>
+              <button type="button" onClick={clear} className={QUIET}>Clear filters</button>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {v.groups.map((group) => (
+                <section key={group.key} data-month={group.key} className="space-y-2">
+                  <h2 className="pl-1 text-[12px] font-semibold uppercase tracking-wide text-[var(--sage)]">{group.heading}</h2>
+                  <ul className="space-y-2" role="list">
+                    {group.jobs.map((job) => (
+                      <DraftJobRow key={job.id} job={job} checked={state.selected.includes(job.id)} locked={locked} signed={Boolean(signoffs[job.id])} amountCents={amountOf.get(job.id)} onToggle={() => onToggle(job.id)} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
+          {v.left > 0 && (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                data-show-more=""
+                onClick={() => setMore({ view, pages: Math.ceil(v.shown / PICKER_PAGE) + 1 })}
+                className="min-h-11 rounded-full border border-[var(--forest)] px-6 text-[13px] font-medium text-[var(--forest)] transition-colors hover:bg-[var(--forest)] hover:text-[var(--canvas)]"
+              >
+                {`Show ${Math.min(PICKER_PAGE, v.left)} more (${v.left} left)`}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

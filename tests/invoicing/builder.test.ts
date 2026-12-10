@@ -66,10 +66,12 @@ describe("DraftBuilder", () => {
     assert.ok(html.includes("Add a payer first"));
     assert.match(html, /<button[^>]*>Add a payer<\/button>/);
   });
-  it("lists the jobs it was given with date, hours and what each is worth under the chosen payer, and never the private label", async () => {
-    const html = await builder(null);
+  it("lists the jobs it was given with date, hours and what each is worth under the chosen payer; the private label is the interpreter's own row title, never on the invoice paper", async () => {
+    const html = await builder(null, { state: { payerId: "p1", selected: ["job-1", "job-2"], saving: false, error: "" } });
     for (const part of [...JOBS.map((j) => personalJobWhen(j)), formatCents(lineAmounts(JOBS[0], payer)!.amountCents), "Medical"]) assert.ok(html.includes(part), part);
-    assert.ok(!html.includes("a private label"));
+    assert.match(html, /data-job-row="job-1"[\s\S]*?data-job-label=""[^>]*>a private label</);
+    const paper = /data-paper-pane=""[\s\S]*?<\/aside>/.exec(html)?.[0] ?? "";
+    assert.ok(paper.includes("data-invoice-preview") && !paper.includes("a private label"), "the paper never carries the label");
   });
   it("the running total and the counter follow what is ticked", async () => {
     const two = await builder(null, { state: { payerId: "p1", selected: ["job-1", "job-2"], saving: false, error: "" } });
