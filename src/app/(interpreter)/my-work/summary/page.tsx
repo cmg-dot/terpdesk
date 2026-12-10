@@ -13,7 +13,7 @@ export default async function QuarterlySummaryPage({ searchParams }: { searchPar
       <div className="space-y-2">
         <BackToInvoices href="/my-work" label="My work" ariaLabel="Back to My work" />
         <h1 className="text-[28px] font-semibold tracking-tight text-[var(--ink)]">Quarterly summary</h1>
-        <p className="max-w-3xl text-[15px] text-[var(--sage)]">Your freelance money by quarter: what you were paid on your invoices, what you spent, and miles driven. Handy when you set money aside for taxes or meet your accountant.</p>
+        <p className="max-w-3xl text-[15px] text-[var(--sage)]">Your freelance money by quarter: what you were paid on your invoices, what you spent, and miles driven. Handy when you set money aside for taxes or meet your accountant. Private to you: agencies never see it.</p>
       </div>
       {data.status === "ok" ? (
         <QuarterlySummary data={data} />

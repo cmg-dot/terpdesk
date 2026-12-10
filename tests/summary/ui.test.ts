@@ -147,7 +147,7 @@ describe("the page", () => {
   });
   it("the intro says what the page is for", () => {
     const page = readFileSync(join(root, "src/app/(interpreter)/my-work/summary/page.tsx"), "utf8");
-    assert.ok(page.includes("Your freelance money by quarter: what you were paid on your invoices, what you spent, and miles driven. Handy when you set money aside for taxes or meet your accountant."));
+    assert.ok(page.includes("Your freelance money by quarter: what you were paid on your invoices, what you spent, and miles driven. Handy when you set money aside for taxes or meet your accountant. Private to you: agencies never see it."));
     assert.ok(!page.includes("What you collected, spent and drove"));
   });
   it("My work links to Summary outside the tab list", async () => {

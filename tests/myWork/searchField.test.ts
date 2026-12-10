@@ -23,6 +23,15 @@ describe("SearchField", () => {
     assert.ok(html.includes('aria-label="Clear search"') && html.includes('value="lee"'));
     assert.ok(!html.includes(">/</kbd>"));
   });
+  it('"/" leaves focus alone while a dialog or drawer is open', async () => {
+    const { dialogOpen } = await import("@/hooks/useSlashToFocus");
+    const root = (found: boolean) => ({ querySelector: (sel: string) => (found && sel === '[role="dialog"]' ? ({} as Element) : null) });
+    assert.equal(dialogOpen(root(true)), true);
+    assert.equal(dialogOpen(root(false)), false);
+    assert.equal(dialogOpen(undefined), false);
+    const source = (await import("node:fs")).readFileSync("src/hooks/useSlashToFocus.ts", "utf8");
+    assert.match(source, /dialogOpen\(document\)/, "the shortcut checks for an open dialog");
+  });
   it("My work toolbar keeps its search", async () => {
     const source = (await import("node:fs")).readFileSync("src/components/myWork/MyWorkToolbar.tsx", "utf8");
     assert.ok(source.includes("<SearchField") && !source.includes('type="search"'), "the toolbar uses the shared field");
