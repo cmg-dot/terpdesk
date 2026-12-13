@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { interpreters, offers, requests } from "@/db/schema";
 import { hasRole } from "@/lib/auth/guards";
 import { getBaseUrl } from "@/lib/baseUrl";
+import { isClientRequested } from "@/lib/clientRequested";
 import { emailOrganization } from "@/lib/emailOrganization";
 import { buildOfferEmail } from "@/lib/jobEmails";
 import { summarizeJob } from "@/lib/jobSummary";
@@ -90,7 +91,10 @@ export async function POST(req: Request) {
 
     const summary = summarizeJob(request, body.positionNumber);
     // The Organization row: a clean organization name only (never a contact's name, email, phone or number: lib/emailOrganization.ts).
-    const email = buildOfferEmail(summary, acceptUrl, declineUrl, offerDeadlineLabel(offer?.expiresAt, summary.timeZone), emailOrganization(request.data));
+    const email = buildOfferEmail(summary, acceptUrl, declineUrl, offerDeadlineLabel(offer?.expiresAt, summary.timeZone), emailOrganization(request.data), {
+      // Only this interpreter's own flag (lib/clientRequested.ts).
+      clientRequested: isClientRequested(request.data, body.interpreterId),
+    });
     // The offer is already saved; `email` says whether it was emailed or held back ("muted" / "suppressed").
     const outcome = await sendEmail(interpreter.email, email.subject, email.html, email.text);
     return NextResponse.json({ success: true, email: outcome });

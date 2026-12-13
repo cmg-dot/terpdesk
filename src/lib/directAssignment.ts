@@ -4,6 +4,7 @@ import type { RequestData } from "@/db/schema";
 import { interpreterHoldsOtherPosition, lockRequestForPosition, OTHER_POSITION_MESSAGE, positionOfOffer } from "@/lib/positionClaim";
 import type { DbTx } from "@/lib/positionClaim";
 import { isActivePosition, positionLabel, readPositions } from "@/lib/positions";
+import { withClientRequested } from "@/lib/clientRequested";
 import { assignmentFields, rebuildSlots, staffingFacts, statusAfterBooking } from "@/lib/staffing";
 import type { SlotRecord } from "@/lib/staffing";
 import type { JobPosition } from "@/lib/validation/directAssign";
@@ -26,6 +27,8 @@ export interface DirectAssignParams {
   interpreterName: string;
   positionIndex: JobPosition;
   now?: Date;
+  /** Staff's "Client requested" tick; undefined (auto-book) leaves the stored flag alone. */
+  clientRequested?: boolean;
 }
 
 export type DirectAssignOutcome =
@@ -120,6 +123,7 @@ export async function bookInterpreterDirectly(tx: DbTx, params: DirectAssignPara
         slotReplacements,
         slots: updatedSlots,
         ...(mirroredOffers ? { offers: mirroredOffers } : {}),
+        ...(params.clientRequested === undefined ? {} : { clientRequested: withClientRequested(data.clientRequested, interpreterId, params.clientRequested) }),
         // Positions 1 and 2 have their own name and id fields; later positions keep theirs in the slot record.
         ...assignmentFields(positionIndex, interpreterId, interpreterName),
         // `data` is a loose record, so the spread loses the typed `brief` / `intake` keys.

@@ -23,6 +23,6 @@ export async function assignInterpreterDirectly(input: AssignInterpreterDirectly
   }
   const parsed = assignInterpreterDirectlySchema.safeParse(input);
   if (!parsed.success) return { success: false, error: "Choose an interpreter to assign." };
-  const { jobId, interpreterId, positionIndex } = parsed.data;
-  return bookWithAnnouncements({ session, jobId, interpreterId, positionIndex, mode: "direct" });
+  const { jobId, interpreterId, positionIndex, clientRequested } = parsed.data;
+  return bookWithAnnouncements({ session, jobId, interpreterId, positionIndex, mode: "direct", clientRequested });
 }

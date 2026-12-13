@@ -15,6 +15,7 @@ import { NOT_ON_ROSTER_MESSAGE, isRosterMember } from "@/lib/rosterMember";
 import { isActivePosition, positionLabel, positionOfOffer } from "@/lib/positions";
 import type { PositionId } from "@/lib/positions";
 import { createOfferSchema } from "@/lib/validation/createOffer";
+import { withClientRequested } from "@/lib/clientRequested";
 import type { CreateOfferInput } from "@/lib/validation/createOffer";
 import { checkInterpreterFit } from "@/app/actions/interpreterFit";
 import type { InterpreterFitStatus } from "@/lib/interpreterFit";
@@ -127,7 +128,9 @@ export async function createOffer(input: CreateOfferInput): Promise<CreateOfferR
       status: newStatus,
       data: {
         ...existingData,
-        offerPositions: updatedOfferPositions
+        offerPositions: updatedOfferPositions,
+        // Staff's "Client requested" tick for this interpreter (lib/clientRequested.ts); not sent = left as it was.
+        ...(parsed.data.clientRequested === undefined ? {} : { clientRequested: withClientRequested(existingData.clientRequested, payload.interpreterId, parsed.data.clientRequested) }),
       },
       updatedAt: new Date()
     })

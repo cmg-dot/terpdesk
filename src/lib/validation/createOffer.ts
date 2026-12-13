@@ -11,6 +11,8 @@ export const createOfferSchema = z.object({
   interpreterId: z.string().uuid(),
   expiresInMinutes: z.number().int().min(1).max(MAX_OFFER_EXPIRY_MINUTES),
   positionIndex: positionIdSchema.default(1),
+  /** Staff's "Client requested" tick (lib/clientRequested.ts); absent leaves the stored flag as it is. */
+  clientRequested: z.boolean().optional(),
 });
 
 export type CreateOfferInput = z.input<typeof createOfferSchema>;

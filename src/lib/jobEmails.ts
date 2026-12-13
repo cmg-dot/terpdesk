@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { interpreters, requests } from "@/db/schema";
 import { getBaseUrl } from "@/lib/baseUrl";
+import { CLIENT_REQUESTED_EMAIL_LINE } from "@/lib/clientRequested";
 import { writeAuditLog } from "@/lib/audit";
 import { getInterpreterDisplayName } from "@/lib/displayName";
 import { buildTerpDeskEmail, emailActionCard, emailButton, emailDetailsTable, emailHeroButton, emailSecondaryButton, escapeHtml } from "@/lib/emailTemplate";
@@ -96,7 +97,15 @@ export const OFFER_EMAIL_VIRTUAL_NOTE = "The meeting link is shared after you ac
  * (lib/offerDeadline.ts); the links last exactly that long. `organization` adds an Organization row when it is a clean organization
  * name (offerRows); the place, SRN, client and notes are never in the email.
  */
-export function buildOfferEmail(s: JobSummary, acceptUrl: string, declineUrl: string, deadline: string | null, organization?: string | null): { subject: string; html: string; text: string } {
+export function buildOfferEmail(
+  s: JobSummary,
+  acceptUrl: string,
+  declineUrl: string,
+  deadline: string | null,
+  organization?: string | null,
+  /** Staff marked it "Client requested" for this interpreter (lib/clientRequested.ts): one line, never the client's name. */
+  options: { clientRequested?: boolean } = {},
+): { subject: string; html: string; text: string } {
   const rows = offerRows(s, organization);
   // The place itself is never in the email: an in-person offer's link page shows the clinic and street address before accepting.
   const locationNote = s.isVirtual ? OFFER_EMAIL_VIRTUAL_NOTE : OFFER_EMAIL_IN_PERSON_NOTE;
@@ -106,6 +115,7 @@ export function buildOfferEmail(s: JobSummary, acceptUrl: string, declineUrl: st
     preheader: `A new interpreting job offer for ${s.dateLabel}. Please respond promptly.`,
     bodyContent: `
       <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">You have a new job offer</h1>
+      ${options.clientRequested ? `<p style="margin:0 0 12px;font-weight:600;color:#92400E;">${escapeHtml(CLIENT_REQUESTED_EMAIL_LINE)}</p>` : ""}
       <p style="margin:0 0 4px;">Review the details below and respond. ${escapeHtml(locationNote)} Appointment notes and materials follow once you're booked.</p>
       ${emailActionCard(`
         ${emailDetailsTable(rows)}
@@ -117,6 +127,7 @@ export function buildOfferEmail(s: JobSummary, acceptUrl: string, declineUrl: st
   const text = [
     "You have a new interpreting job offer.",
     "",
+    ...(options.clientRequested ? [CLIENT_REQUESTED_EMAIL_LINE, ""] : []),
     rows.map((r) => `${r.label}: ${r.value}`).join("\n"),
     "",
     locationNote,

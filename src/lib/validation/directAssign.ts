@@ -8,6 +8,8 @@ export const assignInterpreterDirectlySchema = z.object({
   interpreterId: z.string().uuid(),
   // A job has one or more independent positions; the server checks this one really exists on the job.
   positionIndex: positionIdSchema.default(1),
+  /** Staff's "Client requested" tick (lib/clientRequested.ts); absent (auto-book) leaves the stored flag as it is. */
+  clientRequested: z.boolean().optional(),
 });
 
 export type AssignInterpreterDirectlyInput = z.input<typeof assignInterpreterDirectlySchema>;

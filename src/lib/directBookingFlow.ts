@@ -33,8 +33,8 @@ const COPY: Record<BookingMode, { audit: string; activity: string; withdrawn: st
  * agency's active roster, a cancelled or started job and a filled position. The caller has checked the role and any permission.
  * SERVER ONLY.
  */
-export async function bookWithAnnouncements(params: { session: Session; jobId: string; interpreterId: string; positionIndex: JobPosition; mode: BookingMode }): Promise<AssignDirectlyResult> {
-  const { session, jobId, interpreterId, positionIndex, mode } = params;
+export async function bookWithAnnouncements(params: { session: Session; jobId: string; interpreterId: string; positionIndex: JobPosition; mode: BookingMode; clientRequested?: boolean }): Promise<AssignDirectlyResult> {
+  const { session, jobId, interpreterId, positionIndex, mode, clientRequested } = params;
   const copy = COPY[mode];
   let outcome: DirectAssignOutcome;
   let interpreterName: string;
@@ -44,7 +44,7 @@ export async function bookWithAnnouncements(params: { session: Session; jobId: s
     const person = roster.find((r) => r.id === interpreterId);
     if (!person) return { success: false, error: "That interpreter isn't on your active roster." };
     interpreterName = person.name;
-    outcome = await db.transaction((tx) => bookInterpreterDirectly(tx, { requestId: jobId, interpreterId, interpreterName, positionIndex }));
+    outcome = await db.transaction((tx) => bookInterpreterDirectly(tx, { requestId: jobId, interpreterId, interpreterName, positionIndex, clientRequested }));
   } catch (err) {
     logError(`bookWithAnnouncements:${mode}`, err);
     return { success: false, error: "We could not book the interpreter. Please try again." };
