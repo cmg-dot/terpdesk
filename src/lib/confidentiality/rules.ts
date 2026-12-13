@@ -40,6 +40,40 @@ export function periodLabel(key: PeriodKey): string {
   return `${half === 1 ? "January to June" : "July to December"} ${year}`;
 }
 
+/** "Jan 1 – Jun 30, 2027", "Jul 1 – Dec 31, 2027". */
+export function periodRange(key: PeriodKey): string {
+  const { year, half } = parse(key);
+  return `${half === 1 ? "Jan 1 – Jun 30" : "Jul 1 – Dec 31"}, ${year}`;
+}
+
+export interface RenewalCountdown {
+  /** Midnight on the next Jan 1 or Jul 1, agency time. */
+  renewsOn: Date;
+  months: number;
+  days: number;
+  /** "3 months and 21 days", "18 days", "1 month". */
+  text: string;
+}
+
+/** Whole calendar months, then days, from today (agency time) to the next period's start; a month end clamps (Jan 31 + 1 month = Feb 28). */
+export function renewalCountdown(now: Date): RenewalCountdown {
+  const next = nextPeriod(periodKeyFor(now));
+  const { year, half } = parse(next);
+  // Calendar dates as UTC midnights, so the count is in whole days whatever the clock change in between.
+  const [y, m, d] = formatInTimeZone(now, CONFIDENTIALITY_ZONE, "yyyy-M-d").split("-").map(Number);
+  const target = Date.UTC(year, half === 1 ? 0 : 6, 1);
+  const plusMonths = (k: number): number => {
+    const last = new Date(Date.UTC(y, m - 1 + k + 1, 0)).getUTCDate();
+    return Date.UTC(y, m - 1 + k, Math.min(d, last));
+  };
+  let months = 0;
+  while (plusMonths(months + 1) <= target) months += 1;
+  const days = Math.round((target - plusMonths(months)) / DAY_MS);
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const text = [months ? unit(months, "month") : "", days ? unit(days, "day") : ""].filter(Boolean).join(" and ");
+  return { renewsOn: periodStart(next), months, days, text };
+}
+
 /** The period a text published now applies from: the first text, or an immediate one, at once; any other at the next period. */
 export function effectivePeriodFor(effect: FormEffect, publishedAt: Date, hasEarlier: boolean): PeriodKey {
   const now = periodKeyFor(publishedAt);

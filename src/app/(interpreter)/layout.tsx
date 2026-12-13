@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { BrandLockup } from "@/components/brand/BrandLockup";
-import { INTERPRETER_BOTTOM_NAV, INTERPRETER_NAV, isNavActive } from "@/components/interpreter/interpreterNav";
+import { INTERPRETER_BOTTOM_NAV, confidentialityNavBadge, interpreterNavFor, isNavActive } from "@/components/interpreter/interpreterNav";
+import { ConfidentialityNavPill, useConfidentialityNavStatus } from "@/components/interpreter/ConfidentialityNavPill";
 import { InterpreterJobsProvider } from "@/context/InterpreterJobsContext";
 import { NotificationBell } from "@/components/NotificationBell";
 import { AlertToasts } from "@/components/ui/AlertToasts";
@@ -31,6 +32,9 @@ function InterpreterShell({ children }: { children: React.ReactNode }) {
   // Preferred name, else the account name.
   const { name: displayName } = useInterpreterName();
   const displayEmail = session?.user?.email ?? "";
+  const confidentiality = useConfidentialityNavStatus();
+  const nav = interpreterNavFor(confidentiality);
+  const badge = confidentialityNavBadge(confidentiality);
 
   return (
     <div className="flex min-h-screen bg-[var(--canvas)] font-sans text-slate-900">
@@ -46,10 +50,11 @@ function InterpreterShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex-1 overflow-y-auto space-y-0.5 px-4 py-1 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-[var(--forest)] [&::-webkit-scrollbar-thumb]:bg-[var(--forest-soft)] [&::-webkit-scrollbar-thumb]:rounded-full">
-          {INTERPRETER_NAV.map((item) => (
+          {nav.map((item) => (
             <Link key={item.href} href={item.href} className={`flex items-center gap-3 rounded-xl px-4 py-[9px] text-[14px] font-medium transition-colors ${isNavActive(pathname, item) ? 'bg-white/10 text-white' : 'text-[var(--sidebar-muted)] hover:bg-white/5 hover:text-white'}`}>
               <item.Icon strokeWidth={1.5} className="h-[18px] w-[18px] shrink-0" />
               {item.label}
+              {item.href === "/confidentiality" && badge && <ConfidentialityNavPill badge={badge} surface="dark" />}
             </Link>
           ))}
         </nav>
@@ -116,10 +121,11 @@ function InterpreterShell({ children }: { children: React.ReactNode }) {
 
             {/* Navigation Links */}
             <div className="flex flex-col gap-2 p-6 overflow-y-auto">
-              {INTERPRETER_NAV.map((item) => (
+              {nav.map((item) => (
                 <Link key={item.href} href={item.href} onClick={() => setIsMenuOpen(false)} className={`flex items-center gap-4 rounded-full px-5 py-3.5 text-[15px] font-medium transition-colors ${isNavActive(pathname, item) ? 'bg-[var(--surface)] text-[var(--forest)]' : 'text-slate-600 hover:bg-neutral-100 hover:text-slate-900'}`}>
                   <item.Icon strokeWidth={1.5} className="h-5 w-5" />
                   {item.label}
+                  {item.href === "/confidentiality" && badge && <ConfidentialityNavPill badge={badge} surface="light" />}
                 </Link>
               ))}
             </div>

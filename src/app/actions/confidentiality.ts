@@ -62,6 +62,11 @@ export async function getMyConfidentiality(): Promise<MyConfidentiality> {
   }
 }
 
+/** Only the status, for the sidebar on every interpreter page (the agreement's full text stays on the server). */
+export async function getMyConfidentialityStatus(): Promise<ConfidentialityStatus | null> {
+  return (await getMyConfidentiality()).status;
+}
+
 const signSchema = z.object({
   versionId: z.string().uuid(),
   textSha256: z.string().regex(/^[0-9a-f]{64}$/),

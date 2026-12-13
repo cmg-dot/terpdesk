@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { getMyConfidentiality } from "@/app/actions/confidentiality";
 import type { MyConfidentiality } from "@/app/actions/confidentiality";
 import { AgreementSignForm } from "@/components/confidentiality/AgreementSignForm";
-
-const formatSigned = (iso: string): string =>
-  new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeStyle: "short", timeZone: "America/Los_Angeles" }).format(new Date(iso));
+import { SignedAgreementReceipt } from "@/components/confidentiality/SignedAgreementReceipt";
+import { announceConfidentialitySigned } from "@/components/interpreter/ConfidentialityNavPill";
 
 /** The six-monthly confidentiality agreement: a plain page (no modal) to read it in full and sign it, or the proof it is signed. */
 export default function ConfidentialityPage() {
@@ -35,18 +34,15 @@ export default function ConfidentialityPage() {
       ) : !mine.version ? (
         <p className="rounded-2xl border border-gray-200 bg-white p-5 text-[15px] text-gray-700">There is no agreement to sign right now.</p>
       ) : mine.status === "signed" ? (
-        <div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950" data-agreement-signed="">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
-          <p className="text-[15px]">
-            You signed <span className="font-semibold">{mine.version.title}</span> for {mine.periodLabel}
-            {mine.signedAt ? ` on ${formatSigned(mine.signedAt)}` : ""}. Thank you.
-          </p>
-        </div>
+        <SignedAgreementReceipt version={mine.version} signedAt={mine.signedAt} periodKey={mine.periodKey} now={new Date()} />
       ) : (
         <AgreementSignForm
           version={mine.version}
           periodLabel={mine.periodLabel}
-          onSigned={(signedAt) => setMine((prev) => (prev ? { ...prev, status: "signed", signedAt } : prev))}
+          onSigned={(signedAt) => {
+            setMine((prev) => (prev ? { ...prev, status: "signed", signedAt } : prev));
+            announceConfidentialitySigned();
+          }}
         />
       )}
     </div>

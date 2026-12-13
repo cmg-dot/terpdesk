@@ -11,7 +11,7 @@ const read = (...parts: string[]): string => readFileSync(join(process.cwd(), ..
 
 describe("the interpreter navigation", () => {
   it("lists every item once, with My work after Mileage, and the five bottom items as a subset", () => {
-    assert.deepEqual(INTERPRETER_NAV.map((i) => i.label), ["Home", "Jobs", "Calendar", "Mileage", "My work", "Prep", "Agencies", "My Profile", "Settings"]);
+    assert.deepEqual(INTERPRETER_NAV.map((i) => i.label), ["Home", "Jobs", "Calendar", "Mileage", "My work", "Prep", "Agencies", "Confidentiality", "My Profile", "Settings"]);
     assert.equal(new Set(INTERPRETER_NAV.map((i) => i.href)).size, INTERPRETER_NAV.length);
     assert.equal(INTERPRETER_NAV.find((i) => i.label === "My work")?.href, "/my-work");
     assert.deepEqual(INTERPRETER_BOTTOM_NAV.map((i) => i.label), ["Home", "Jobs", "Calendar", "Mileage", "Settings"]);
@@ -33,7 +33,9 @@ describe("the interpreter navigation", () => {
 
   it("the layout draws the desktop sidebar and the mobile menu from the list, the phone bar from its subset, and keeps the idle sign-out", () => {
     const layout = read("src", "app", "(interpreter)", "layout.tsx");
-    assert.equal((layout.match(/INTERPRETER_NAV\.map/g) ?? []).length, 2, "sidebar and mobile menu");
+    // The full list, less Confidentiality until there is an agreement (interpreterNavFor).
+    assert.match(layout, /const nav = interpreterNavFor\(/);
+    assert.equal((layout.match(/\bnav\.map/g) ?? []).length, 2, "sidebar and mobile menu");
     assert.equal((layout.match(/INTERPRETER_BOTTOM_NAV\.map/g) ?? []).length, 1);
     assert.match(layout, /<IdleTimeoutGuard \/>/);
     assert.ok(layout.split("\n").length < 300, "under 300 lines");
