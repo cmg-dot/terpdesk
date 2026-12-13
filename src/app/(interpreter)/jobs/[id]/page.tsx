@@ -23,6 +23,7 @@ import { OfferTags } from "@/components/interpreter/OfferTags";
 import { AssignedByBadge } from "@/components/interpreter/AssignedByBadge";
 import { CollapsibleCard } from "@/components/ui/CollapsibleCard";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { jobCalendarHref } from "@/lib/interpreterCalendarAddress";
 import { interpreterReference } from "@/utils/statusEngine";
 import { offerDeadlineLabel } from "@/lib/offerDeadline";
 import { TeamContactsCard } from "@/components/interpreter/TeamContactsCard";
@@ -1350,7 +1351,7 @@ export default function JobDetailPage() {
               </span>
             )}
             {job.status === 'booked' && <UpdatedBadge update={job.detailsUpdated} endsAt={job.endsAt} className="h-7 text-[12px]" />}
-            <Link href="/interpreter-calendar" className="bg-white border border-gray-200 text-[var(--ink)] text-sm px-4 py-1.5 rounded-full hover:bg-gray-50 transition-colors ">
+            <Link href={jobCalendarHref(job.startsAt, job.details?.timeZone || job.timeZone)} className="bg-white border border-gray-200 text-[var(--ink)] text-sm px-4 py-1.5 rounded-full hover:bg-gray-50 transition-colors ">
               View in calendar
             </Link>
           </div>

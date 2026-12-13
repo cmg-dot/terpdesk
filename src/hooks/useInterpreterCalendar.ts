@@ -7,6 +7,7 @@ import { useInterpreterJobs } from "@/context/InterpreterJobsContext";
 import { useCalendarNavigation } from "@/hooks/useCalendarNavigation";
 import { zoneDateKey } from "@/lib/calendarNav";
 import { bookedAppointments, personalJobBlocks } from "@/lib/interpreterCalendar";
+import type { CalendarView } from "@/lib/calendarNav";
 import type { CalendarAppointment, CalendarBusyBlock, CalendarJobSource } from "@/lib/interpreterCalendar";
 import { getIanaZone } from "@/utils/timezone";
 
@@ -14,7 +15,7 @@ import { getIanaZone } from "@/utils/timezone";
  * Everything the interpreter's calendar page keeps in state (moved out of the page unchanged): the calendar's zone, the day and
  * view being shown, the booked jobs and the private busy time.
  */
-export function useInterpreterCalendar() {
+export function useInterpreterCalendar({ initialDate = null, initialView = null }: { initialDate?: string | null; initialView?: CalendarView | null } = {}) {
   const { jobs: contextJobs } = useInterpreterJobs();
   const { currentUser } = useGlobalState();
   const interpreterId = currentUser?.id || "terp-1";
@@ -28,13 +29,21 @@ export function useInterpreterCalendar() {
   // are clamped (Oct 31 back a month is Sep 30), and "today" is today in the interpreter's own zone.
   const [currentTime, setCurrentTime] = useState<number>(() => Date.now());
   const todayKey = zoneDateKey(safeBaseTimezone, currentTime);
-  const nav = useCalendarNavigation({ today: todayKey });
+  const nav = useCalendarNavigation({ today: todayKey, initialDate, initialView: initialView ?? undefined });
   const { goToDate } = nav;
+  // Land on today in the interpreter's own zone once. An address that named a day (coming back from a job) keeps it, and so
+  // do later zone reports (the availability form reports the zone each time it loads).
+  const landedOnToday = React.useRef(Boolean(initialDate));
+  const landOnTodayOnce = React.useCallback((zone: string) => {
+    if (landedOnToday.current) return;
+    landedOnToday.current = true;
+    goToDate(zoneDateKey(zone));
+  }, [goToDate]);
 
   const handleTimezoneChange = React.useCallback((newTz: string) => {
     const resolvedTimezone = getIanaZone(newTz);
     setBaseTimezone(resolvedTimezone);
-    goToDate(zoneDateKey(resolvedTimezone));
+    landOnTodayOnce(resolvedTimezone);
     setIsTimezoneLoading(false);
     if (typeof window !== "undefined") {
       try {
@@ -48,7 +57,7 @@ export function useInterpreterCalendar() {
         // Browser storage unavailable: the zone is still saved on the server by the form.
       }
     }
-  }, [goToDate, interpreterId]);
+  }, [landOnTodayOnce, interpreterId]);
 
   // 60-second tick for live status engine
   useEffect(() => {
@@ -56,7 +65,6 @@ export function useInterpreterCalendar() {
     return () => clearInterval(timer);
   }, []);
 
-  const landedOnToday = React.useRef(false);
   const [busyBlocks, setBusyBlocks] = useState<CalendarBusyBlock[]>([]);
   const [personalJobs, setPersonalJobs] = useState<CalendarBusyBlock[]>([]);
   const [acceptedAppointments, setAcceptedAppointments] = useState<CalendarAppointment[]>([]);
@@ -67,11 +75,8 @@ export function useInterpreterCalendar() {
       if (data.profile?.timeZone) {
         const profileTimezone = getIanaZone(data.profile.timeZone);
         setBaseTimezone(profileTimezone);
-        // Land on today in the profile's zone once; later reloads (after saving hours or busy time) keep the day they chose.
-        if (!landedOnToday.current) {
-          landedOnToday.current = true;
-          goToDate(zoneDateKey(profileTimezone));
-        }
+        // Later reloads (after saving hours or busy time) keep the day they chose.
+        landOnTodayOnce(profileTimezone);
       }
       setPersonalJobs(personalJobBlocks(data.personalJobs ?? []));
       if (data.busyBlocks) {
@@ -89,7 +94,7 @@ export function useInterpreterCalendar() {
     } finally {
       setIsTimezoneLoading(false);
     }
-  }, [goToDate, interpreterId]);
+  }, [landOnTodayOnce, interpreterId]);
 
   useEffect(() => {
     void reloadAvailability();

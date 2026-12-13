@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { format } from "date-fns";
 import { CalendarDayView } from "@/components/calendar/interpreter/CalendarDayView";
 import { CalendarMonthView } from "@/components/calendar/interpreter/CalendarMonthView";
@@ -17,13 +17,26 @@ import { lockedOf } from "@/components/subscription/ProContext";
 import { useInterpreterCalendar } from "@/hooks/useInterpreterCalendar";
 import { useProView } from "@/hooks/useProView";
 import { formatBadgeDate, rangeKeyFor, weekStartKey } from "@/lib/calendarNav";
+import { calendarAddress, readCalendarAddress } from "@/lib/interpreterCalendarAddress";
 
 const scrollToBusyTime = () => document.getElementById("private-busy-time")?.scrollIntoView({ behavior: "smooth", block: "start" });
 const scrollToFeed = () => document.getElementById("calendar-feed")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
+/** useSearchParams needs a Suspense boundary above it, so the page itself is just that boundary around the calendar. */
 export default function InterpreterCalendarPage() {
+  return (
+    <Suspense fallback={null}>
+      <InterpreterCalendarScreen />
+    </Suspense>
+  );
+}
+
+function InterpreterCalendarScreen() {
   const router = useRouter();
-  const cal = useInterpreterCalendar();
+  // The address keeps the month and view (lib/interpreterCalendarAddress.ts), so Back from a job lands where they were.
+  const params = useSearchParams();
+  const [address] = React.useState(() => readCalendarAddress((name) => params?.get(name) ?? null));
+  const cal = useInterpreterCalendar({ initialDate: address.dateKey, initialView: address.view });
   // A lapsed interpreter cannot add personal jobs (Interpreter Pro), so the shortcut to the form steps aside.
   const pro = useProView();
   const { nav, safeBaseTimezone: zone, currentTime } = cal;
@@ -32,6 +45,10 @@ export default function InterpreterCalendarPage() {
   // Counts saves of the availability below, so the share-links card learns at once that weekly hours exist.
   const [hoursSaved, setHoursSaved] = React.useState(0);
   const openJob = (id: string) => router.push(`/jobs/${id}`);
+  // Replace, never push: moving through months adds no history entries and fetches nothing.
+  React.useEffect(() => {
+    window.history.replaceState(window.history.state, "", calendarAddress(nav.dateKey, view));
+  }, [nav.dateKey, view]);
   const views = { currentDate, appointments: cal.acceptedAppointments, busyBlocks: cal.busyBlocks, personalJobs: cal.personalJobs, zone, currentTime, onOpenJob: openJob };
 
   return (

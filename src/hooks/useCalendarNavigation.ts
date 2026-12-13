@@ -10,6 +10,8 @@ interface Options {
   /** Today (yyyy-MM-dd) in the calendar's own zone; "Today" and the first screen use it. */
   today: string;
   initialView?: CalendarView;
+  /** The day to open on (yyyy-MM-dd), when the address named one; ignored unless it is a real day. */
+  initialDate?: string | null;
 }
 
 interface Position {
@@ -35,8 +37,8 @@ export interface CalendarNavigation {
 }
 
 /** The selected day and view of a calendar, shared by the agency and interpreter calendars. */
-export const useCalendarNavigation = ({ today, initialView = "month" }: Options): CalendarNavigation => {
-  const [position, setPosition] = useState<Position>(() => ({ key: today, direction: 0 }));
+export const useCalendarNavigation = ({ today, initialView = "month", initialDate }: Options): CalendarNavigation => {
+  const [position, setPosition] = useState<Position>(() => ({ key: initialDate && parseDateKey(initialDate) ? initialDate : today, direction: 0 }));
   const [view, setViewState] = useState<CalendarView>(initialView);
   const latest = useRef({ today, view });
   latest.current = { today, view };
