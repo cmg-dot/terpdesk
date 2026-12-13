@@ -32,7 +32,7 @@ const inPerson = {
   isVirtual: false,
   setting: "Medical",
   location: "1200 Pine Street",
-  onsite: { venue: "Harborview Pavilion", room: "Suite 3", address: "1200 Pine Street, Seattle", contact: "Front desk", contactMethod: "206-555-0100" },
+  onsite: { venue: "Harborview Pavilion", room: "Suite 3", address: "1200 Pine Street, Seattle", contact: "Front desk", contactMethod: "(206) 555-0100" },
 } as CopyableJob;
 
 const hybrid = {
@@ -60,7 +60,7 @@ describe("jobCopyText", () => {
         "Format: In person",
         "Setting: Medical",
         "Address: Harborview Pavilion · Suite 3, 1200 Pine Street, Seattle",
-        "On-site contact: Front desk (206-555-0100)",
+        "On-site contact: Front desk · (206) 555-0100",
       ].join("\n"),
     );
   });

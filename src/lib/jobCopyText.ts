@@ -54,7 +54,7 @@ export function jobCopyText(job: CopyableJob): string {
     ["Meeting link", job.isVirtual ? clean(job.meetingLink) : ""],
     ["Meeting ID", job.isVirtual ? clean(job.meetingId) : ""],
     ["Address", whereLine(job)],
-    ["On-site contact", contact ? `${contact}${method ? ` (${method})` : ""}` : ""],
+    ["On-site contact", contact ? `${contact}${method ? ` · ${method}` : ""}` : ""],
   ];
   return lines.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`).join("\n");
 }
