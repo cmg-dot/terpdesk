@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { organizationCode } from "@/lib/emailOrganization";
+import { organizationCode, sanitizeOrganization } from "@/lib/emailOrganization";
 import { buildConfirmationEmail, buildInterpreterNoticeEmail, buildOfferEmail } from "@/lib/jobEmails";
 import { EMAIL_FORMAT_LABELS, resolveJobFormat } from "@/lib/jobFormat";
 import { buildJobReminderEmail } from "@/lib/jobReminderEmail";
@@ -52,6 +52,11 @@ describe("the one format rule", () => {
     assert.equal(kindOf(withDetails({ virtualLink: LINK }, { venue: "Lakeshore Clinic", room: "4B" })), "hybrid");
     assert.equal(kindOf(request({ format: "Virtual", details: {} })), "virtual");
   });
+  it("review fix: no format and no venue, but an address, building or room, is in person (auto-book stays virtual-only)", () => {
+    assert.equal(kindOf(withDetails({}, { address: ADDRESS })), "in_person");
+    assert.equal(kindOf(withDetails({}, { room: "4B" })), "in_person");
+    assert.equal(summarizeJob(withDetails({}, { address: ADDRESS })).isVirtual, false);
+  });
   it("emails use three fixed labels, with no em dash; the app keeps its own wording", () => {
     assert.deepEqual(EMAIL_FORMAT_LABELS, { in_person: "In person", virtual: "Virtual", hybrid: "Hybrid (in person and virtual)" });
     const hybrid = resolveJobFormat(withDetails({ format: "In person", meetingLink: LINK }, { address: ADDRESS }).data);
@@ -82,6 +87,11 @@ describe("the staff edit form starts from the same rule (no In person written ba
     assert.equal(mapped.details.format, "Virtual");
     assert.equal(mapped.isVirtual, true);
   });
+  it("review fix: a format staff already saved is kept, so a save that changes nothing changes nothing", () => {
+    const mapped = mapRequestRow(withDetails({ format: "In person", meetingLink: LINK }, { venue: "Lakeshore Clinic", address: ADDRESS }), []);
+    assert.equal(mapped.details.format, "In person");
+    assert.equal(mapped.isVirtual, true);
+  });
   it("neither the edit page nor updateRequest falls back to In person", () => {
     const edit = readFileSync(join(process.cwd(), "src/app/(dashboard)/requests/[id]/edit/page.tsx"), "utf8");
     assert.ok(!/modality: existingRequest\?\.details\?\.format \|\| "In person"/.test(edit));
@@ -100,7 +110,14 @@ describe("the billing organization", () => {
   it("a state job names DVR, WASILC, SCC or WSH", () => {
     for (const code of ["DVR", "WASILC", "SCC", "WSH"]) assert.equal(billed(code).billingOrganization, code, code);
     assert.equal(billed("- DVR - DVR Access for Employees").billingOrganization, "DVR");
-    assert.equal(billed("Seattle Children's Hospital").billingOrganization, "Seattle Children's Hospital");
+  });
+  it("review fix: only an exact code, so a name with a code in it, or a clinic's own name, never reaches Program", () => {
+    for (const unsafe of ["Renee Takeuchi - DVR", "Renee Takeuchi (DVR)", "Renee Takeuchi, WSH", "Pat Lee SCC", "Renee Takeuchi Health", "Seattle Children's Hospital"]) {
+      assert.equal(billed(unsafe).billingOrganization, null, unsafe);
+    }
+  });
+  it("review fix: SCC and WSH do not widen the offer's Organization filter", () => {
+    for (const unsafe of ["Pat Lee SCC", "Renee Takeuchi, WSH"]) assert.equal(sanitizeOrganization(unsafe), null, unsafe);
   });
   it("nothing for a person's name, a number, an empty value or a non-state job", () => {
     for (const unsafe of ["Renee Takeuchi", "206-555-0100", "billing@dshs.wa.gov", "", undefined, "WA ODHH"]) assert.equal(billed(unsafe).billingOrganization, null, String(unsafe));

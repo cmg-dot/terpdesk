@@ -39,15 +39,16 @@ export function resolveJobFormat(requestData: unknown): JobFormat {
   const link = [details.meetingLink, details.virtualLink, data.meetingLink, data.virtualLink].some((value) => text(value) !== "");
   const code = text(details.formatCode).toLowerCase() as JobFormatKind;
   const venue = text(onsite.venue);
+  const place = hasPhysicalPlace(onsite);
   const stated =
     text(details.format) ||
     text(data.format) ||
     (SAVED_LABELS[code] ?? "") ||
     (typeof data.isVirtual === "boolean" ? (data.isVirtual ? "Virtual" : "In person") : "") ||
-    (venue && !venue.toLowerCase().includes("virtual") ? "In person" : "Virtual");
+    // A named place, or an address, building or room, is somewhere to go; nothing at all (or "Virtual") reads Virtual.
+    ((venue && !venue.toLowerCase().includes("virtual")) || place ? "In person" : "Virtual");
   const lower = stated.toLowerCase();
   const saysVirtual = lower.includes("virtual");
-  const place = hasPhysicalPlace(onsite);
   const kind: JobFormatKind = lower.includes("hybrid") ? "hybrid" : saysVirtual ? "virtual" : link ? (place ? "hybrid" : "virtual") : "in_person";
   return {
     kind,

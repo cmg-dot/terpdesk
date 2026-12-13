@@ -13,7 +13,10 @@ import { looksLikeOrganization } from "@/lib/stateOrganization";
  */
 
 /** Agencies written as acronyms (whole words, upper case) and health systems whose name has no organization word. */
-const KNOWN_ACRONYMS = /\b(?:DVR|DSHS|DCYF|WASILC|DSB|ODHH|HCA|DOC|DOH|OSPI|ESD|DDA|ALTSA|BHA|WSU|UW|UWMC|LNI|L&I|SCC|WSH)\b/;
+const ACRONYMS = "DVR|DSHS|DCYF|WASILC|DSB|ODHH|HCA|DOC|DOH|OSPI|ESD|DDA|ALTSA|BHA|WSU|UW|UWMC|LNI|L&I";
+const KNOWN_ACRONYMS = new RegExp(`\\b(?:${ACRONYMS})\\b`);
+/** The codes a state job's Program row may name: the known acronyms plus billing-only codes, matched as the WHOLE value only. */
+const BILLING_CODE = new RegExp(`^(?:${ACRONYMS}|SCC|WSH)$`);
 const KNOWN_SYSTEMS = /\b(?:kaiser|permanente|harborview|multicare|overlake|virginia mason)\b/i;
 const MAX_LENGTH = 100;
 
@@ -37,17 +40,18 @@ export function sanitizeOrganization(value: unknown): string | null {
 export function organizationCode(value: unknown): string {
   const text = cleaned(value).replace(/^[-–\s]+/, "");
   const first = text.split(/\s+[-–]\s+/)[0];
-  return first !== text && new RegExp(`^${KNOWN_ACRONYMS.source}$`).test(first) ? first : text;
+  return first !== text && BILLING_CODE.test(first) ? first : text;
 }
 
 /**
  * A STATE job's billing organization for the Program row of the offer and booking confirmation emails only (security.md): the form's
- * "Billing Organization Name" as its code, when it passes sanitizeOrganization. Null on any other job or value: Program then keeps its
- * fixed label ("WA ODHH").
+ * "Billing Organization Name" when its code is exactly a known one ("DVR", "WASILC", "SCC", "WSH"). Anything else, such as a contact's
+ * name with a code in it ("Renee Takeuchi - DVR") or a clinic's own name, gives null and Program keeps its fixed label ("WA ODHH").
  */
 export function billingOrganizationOf(requestData: unknown, program: string): string | null {
   if (!isStateProgram(program)) return null;
-  return sanitizeOrganization(organizationCode(asLoose(asLoose(requestData).requester).billOrg));
+  const code = organizationCode(asLoose(asLoose(requestData).requester).billOrg);
+  return BILLING_CODE.test(code) ? code : null;
 }
 
 type Loose = Record<string, unknown>;

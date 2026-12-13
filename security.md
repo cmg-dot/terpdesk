@@ -37,7 +37,7 @@
 - The format in an email is always one of three fixed labels from `src/lib/jobFormat.ts` ("In person", "Virtual", "Hybrid (in person and virtual)"), decided by the same rule as the app (a meeting link means online), never the saved text.
 - Two exceptions to "no organization in email", and only for a value that passes `src/lib/emailOrganization.ts` (a clean organization name: no person's name, email address, phone number or ID number):
   - the interpreter OFFER email may carry an Organization row (hidden when the Program row already names the same organization);
-  - on a STATE job, the Program row of the interpreter OFFER and BOOKING CONFIRMATION emails names the billing organization as its code ("DVR", "WASILC", "SCC", "WSH"; `billingOrganizationOf`), else the fixed program label ("WA ODHH").
+  - on a STATE job, the Program row of the interpreter OFFER and BOOKING CONFIRMATION emails names the billing organization only when its code is exactly a known one ("DVR", "WASILC", "SCC", "WSH"; `billingOrganizationOf`): a contact's name with a code in it, or a clinic's own name, gives the fixed program label ("WA ODHH").
   Reminders, updates, cancellation, removal and every other email still carry no organization, and Program there is always the fixed label.
 
 ## 5. Session Hardening (Automatic Logoff)

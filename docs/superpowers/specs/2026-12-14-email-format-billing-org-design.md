@@ -22,6 +22,16 @@ the billing organization (DVR, WASILC, SCC, WSH).
 - The offer email hides its Organization row when it names the same organization as Program.
 - security.md's email exception is updated to say exactly this.
 
+## Review fix pass (fresh Opus review)
+- Program takes only an exact known code; "Renee Takeuchi - DVR" or a clinic's name falls back to the fixed label. SCC and WSH are
+  billing codes only and do not widen the offer's Organization filter.
+- The edit form keeps a format staff saved (a no-change save no longer turns "In person" plus a link into Hybrid, which changed travel
+  eligibility and the location text); the rule fills in only when nothing was saved.
+- No format and no venue, but an address, building or room, reads In person (so auto-book stays virtual-only).
+- Deferred minors: an em dash or lower-case code ("— DVR —", "- dvr -") falls back to WA ODHH rather than reading DVR; a format code
+  named like an object property ("constructor") would throw; the offer's existing Organization row still accepts "Name - DVR"
+  (pre-existing); travel eligibility treats "In person plus a link" as online while the app and emails say Hybrid (pre-existing).
+
 ## Approaches considered
 - A (chosen): billing organization in offer and confirmation only. Answers Josie; fewer emails carry codes such as WSH (a psychiatric
   hospital).

@@ -23,8 +23,11 @@ export function mapRequestRow(row: any, requestOffers: any[]) {
 
   const meetingLink = details.meetingLink || details.virtualLink || rowData.meetingLink || rowData.virtualLink || null;
   // The one format rule (lib/jobFormat.ts): a meeting link means the job is online, whatever its saved format says. The edit form starts
-  // from this, so a save never writes "In person" back onto an online job.
-  const { display: format, isVirtual } = resolveJobFormat(rowData);
+  // from `format`: the format staff saved, kept as is (a save that changes nothing changes nothing), else the rule's own, never a blind
+  // "In person".
+  const jobFormat = resolveJobFormat(rowData);
+  const format: string = details.format || rowData.format || jobFormat.display;
+  const isVirtual = jobFormat.isVirtual;
   const meetingId = details.meetingId || rowData.meetingId || null;
   const passcode = details.passcode || details.accessCode || rowData.passcode || rowData.accessCode || null;
   const platform = details.platform || rowData.platform || (meetingLink?.includes('zoom') ? 'Zoom' : meetingLink?.includes('teams') ? 'Microsoft Teams' : meetingLink?.includes('meet.google') ? 'Google Meet' : 'Virtual');
