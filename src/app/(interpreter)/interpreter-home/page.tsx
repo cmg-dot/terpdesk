@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { VerificationBanners } from "@/components/features/VerificationBanners";
 import { HoursOverdueBanner } from "@/components/interpreter/HoursOverdueBanner";
 import { ScheduleBanners } from "@/components/interpreter/ScheduleBanners";
+import { ConfidentialityDueCard } from "@/components/confidentiality/ConfidentialityDueCard";
 import { InsuranceWarningBanner } from "@/components/interpreter/InsuranceWarningBanner";
 import { HomeOfferCard } from "@/components/interpreter/HomeOfferCard";
 import { AcceptOfferDialog } from "@/components/interpreter/AcceptOfferDialog";
@@ -67,6 +68,7 @@ export default function InterpreterHomePage() {
       )}
 
       <ScheduleBanners />
+      <ConfidentialityDueCard />
       <InsuranceWarningBanner />
       <HoursOverdueBanner />
 

@@ -84,5 +84,6 @@ export const config = {
     "/mileage/:path*",
     "/my-work/:path*",
     "/upgrade/:path*",
+    "/confidentiality/:path*",
   ],
 };

@@ -31,6 +31,8 @@ export const INTERPRETER_PREFIXES = [
   "/mileage",
   "/my-work",
   "/upgrade",
+  // The six-monthly confidentiality agreement (Phase 41, Batch 3).
+  "/confidentiality",
 ] as const;
 
 const matchesPrefix = (path: string, prefix: string): boolean => path === prefix || path.startsWith(`${prefix}/`);
