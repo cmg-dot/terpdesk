@@ -2,16 +2,14 @@
 
 import { Star } from "lucide-react";
 import type { Position } from "@/components/requests/staffing/staffingTypes";
+import type { RequestedMatch } from "@/lib/clientRequested";
 
-export interface RequestedMatch {
-  id: string;
-  name: string;
-}
+export type { RequestedMatch };
 
 interface Props {
   /** The interpreter the request asks for (the state's form, or the demo website's form), as it wrote the name. */
   requestedName: string;
-  /** Who on the roster that name belongs to; null when nobody (or more than one person) fits. */
+  /** Who on the roster that name belongs to (lib/clientRequested.ts): an exact full-name match, or a possible one from a first name alone; null when nobody (or more than one person) fits. */
   match: RequestedMatch | null;
   /** They are already booked on this job. */
   alreadyBooked: boolean;
@@ -35,6 +33,9 @@ export function RequestedInterpreterBadge({ requestedName, match, alreadyBooked,
         <Star className="h-3.5 w-3.5" aria-hidden="true" />
         Requested: {requestedName}
       </span>
+      {match?.kind === "possible" && !alreadyBooked && (
+        <span className="text-sm font-medium text-amber-900" data-possible-match="">Possible match: {match.name}</span>
+      )}
       {alreadyBooked ? (
         <span className="text-sm text-amber-900">Already booked on this job.</span>
       ) : !match ? (

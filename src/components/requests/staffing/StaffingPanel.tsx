@@ -13,7 +13,7 @@ import { PositionStaffing } from "@/components/requests/staffing/PositionStaffin
 import { RequestedInterpreterBadge } from "@/components/requests/staffing/RequestedInterpreterBadge";
 import { InterpreterNotesField } from "@/components/requests/staffing/InterpreterNotesField";
 import type { Position, PositionView, StaffingActions, StaffingContext } from "@/components/requests/staffing/staffingTypes";
-import { pickByReportName } from "@/lib/verificationPending";
+import { matchRequestedInterpreter } from "@/lib/clientRequested";
 import type { BillingModifier } from "@/lib/validation/billingFields";
 
 interface Props {
@@ -55,12 +55,8 @@ interface Props {
  */
 export function StaffingPanel({ positions, ctx, actions, requestedInterpreter, fullRoster, clientName, onClientSaved, priorAuth, onPriorAuthSaved, clientDob, onClientDobSaved, billingModifier, onBillingModifierSaved, providerOne, providerOneSuggested, onProviderOneSaved, odhh, interpreterNotes, onOdhhConfirmedSaved }: Props) {
   const requested = requestedInterpreter?.trim() || null;
-  const match = useMemo(() => {
-    if (!requested) return null;
-    const id = pickByReportName(fullRoster.map((p) => ({ id: p.id, names: [p.name] })), requested);
-    const person = id ? fullRoster.find((p) => p.id === id) : undefined;
-    return person ? { id: person.id, name: person.name } : null;
-  }, [requested, fullRoster]);
+  // An exact full-name match, or a possible one from a first name alone (lib/clientRequested.ts).
+  const match = useMemo(() => matchRequestedInterpreter(fullRoster, requested), [requested, fullRoster]);
 
   const alreadyBooked = Boolean(match && positions.some((p) => p.accepted?.interpreterId === match.id));
   // The first position that is still open to an offer: nobody booked, no offer out, and not paused by "Directly assign".

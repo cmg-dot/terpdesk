@@ -59,6 +59,8 @@ export interface PositionView {
   assignedInterpreterId: string;
   /** Hours have been submitted for this position (what makes the Verification PDF available on a non-state job). */
   hasHours: boolean;
+  /** The offer form's "Client requested" tick for the picked person (lib/clientRequested.ts). */
+  clientRequested: boolean;
 }
 
 /** Facts about the job and the page, shared by both positions. */
@@ -96,6 +98,8 @@ export interface StaffingContext {
   fitsLoading: boolean;
   fitsError: string | null;
   timesheetFlags: Record<string, TimesheetFlags>;
+  /** The interpreter the request asks for by name, or null (the "Client requested" default). */
+  requestedName: string | null;
 }
 
 export interface StaffingActions {
@@ -113,4 +117,5 @@ export interface StaffingActions {
   openAccess: () => void;
   toast: (message: string) => void;
   reloadTimesheetFlags: (requestId: string) => void;
+  setClientRequested: (posIdx: Position, value: boolean) => void;
 }

@@ -5,6 +5,8 @@ import { assignInterpreterDirectly } from "@/app/actions/assignInterpreterDirect
 import type { InterpreterFitStatus } from "@/lib/interpreterFit";
 import { InterpreterFitBadge } from "@/components/scheduling-ui";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
+import { ClientRequestedCheckbox } from "@/components/requests/staffing/ClientRequestedCheckbox";
+import { clientRequestedDefault } from "@/lib/clientRequested";
 import type { EmailOutcome } from "@/lib/timesheetEmail";
 import type { JobPosition } from "@/lib/validation/directAssign";
 
@@ -45,6 +47,8 @@ interface DirectAssignPanelProps {
   onEngagedChange?: (engaged: boolean) => void;
   /** Faded and disabled while the offer form is in use for this position. */
   lockedReason?: string;
+  /** The interpreter the request asks for by name: an exact full-name match starts "Client requested" ticked (lib/clientRequested.ts). */
+  requestedName?: string | null;
 }
 
 /** Only the fits worth a warning; "not provided" / "not shared" just mean the agency can't tell. */
@@ -61,8 +65,10 @@ const pendingFor = (offers: ReadonlyArray<DirectAssignOfferRef>, position: JobPo
  * acceptance and their auto-book permission. Asks for one confirmation because it withdraws the pending offers
  * and emails the interpreter.
  */
-export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason }: DirectAssignPanelProps) => {
+export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null }: DirectAssignPanelProps) => {
   const [selectedId, setSelectedId] = useState("");
+  // Staff's own tick or untick; null = the picked person's default. Reset whenever the person changes.
+  const [clientRequestedChoice, setClientRequestedChoice] = useState<boolean | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [error, setError] = useState("");
@@ -72,9 +78,11 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
   const fitWarning = person ? FIT_WARNINGS[fits[person.id]] : undefined;
   const pending = pendingFor(offers, positionIndex);
   const where = showPosition ? ` to Position ${positionLabel ?? positionIndex}` : "";
+  const clientRequested = clientRequestedChoice ?? clientRequestedDefault(requestedName, person?.name);
 
   const choose = (id: string) => {
     setSelectedId(id);
+    setClientRequestedChoice(null);
     setConfirming(false);
     setError("");
     onEngagedChange?.(Boolean(id));
@@ -96,13 +104,14 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
     setAssigning(true);
     setError("");
     try {
-      const result = await assignInterpreterDirectly({ jobId, interpreterId: person.id, positionIndex });
+      const result = await assignInterpreterDirectly({ jobId, interpreterId: person.id, positionIndex, clientRequested });
       if (!result.success) {
         setError(result.error);
         setConfirming(false);
         return;
       }
       setSelectedId("");
+      setClientRequestedChoice(null);
       setConfirming(false);
       onEngagedChange?.(false);
       await onAssigned(result);
@@ -136,6 +145,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
         disabled={locked}
         options={roster.map((r) => ({ id: r.id, label: r.name, description: r.email, trailing: <InterpreterFitBadge fit={fits[r.id]} showIcon={false} /> }))}
       />
+      {person && <ClientRequestedCheckbox checked={clientRequested} onChange={setClientRequestedChoice} />}
       {person && fitWarning && (
         <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-900" role="status">
           <strong className="font-semibold">Heads up:</strong> {person.name} {fitWarning} Direct assignment books them anyway.

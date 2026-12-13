@@ -77,6 +77,7 @@ export function OpenPosition({ view, ctx, actions }: Props) {
           offers={ctx.offers}
           onAssigned={(result) => actions.directlyAssigned(posIdx, result)}
           onEngagedChange={(engaged) => actions.setAssignEngaged(posIdx, engaged)}
+          requestedName={ctx.requestedName}
           lockedReason={view.recipient && !activeOffer ? 'Direct assignment is paused while a recipient is selected for an offer above. Clear that selection to assign directly instead.' : undefined}
         />
       )}

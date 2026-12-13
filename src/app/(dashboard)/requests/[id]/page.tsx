@@ -216,7 +216,7 @@ export default function AssignmentDetailPage() {
   // The 15-second pulse (hooks/usePulse.ts, also on focus): an interpreter accepted, declined or let an offer expire, or a colleague
   // changed something. Read the request again, so Staffing and the availability map are current without a refresh.
   usePulseChange(() => { void reloadRequest().catch(() => undefined); });
-  const offerForms = usePositionOfferForms({ requestId: id, request: foundRequest, ids: positionIds, dbInterpreters, fits: interpreterFitMap, reload: reloadRequest, toast: showToast });
+  const offerForms = usePositionOfferForms({ requestId: id, request: foundRequest, ids: positionIds, dbInterpreters, fits: interpreterFitMap, reload: reloadRequest, toast: showToast, requestedName: typeof foundRequest?.data?.intake?.requestedInterpreter === 'string' ? foundRequest.data.intake.requestedInterpreter.trim() || null : null });
   const slotActions = usePositionSlots({ requestId: id, reload: async () => { await reloadRequest(); router.refresh(); }, toast: showToast });
 
   // Rule: no interpreter in two positions of the same job. Each position's roster leaves out whoever is in any other position.
@@ -612,6 +612,7 @@ export default function AssignmentDetailPage() {
        ? String(accepted.interpreterId || facts.reservedBy || dbInterpreters.find((i: { name: string }) => i.name === accepted.interpreterName)?.id || '')
        : '',
      hasHours: Boolean(foundRequest?.data?.hoursSubmissions?.[facts.id] || (facts.id === 1 && legacyPosition1Hours(foundRequest?.data))),
+     clientRequested: offerForms.clientRequestedFor(facts.id),
    };
  });
 
@@ -640,11 +641,13 @@ export default function AssignmentDetailPage() {
    fitsLoading: isInterpreterFitLoading,
    fitsError: interpreterFitError,
    timesheetFlags,
+   requestedName: requestedInterpreterName,
  };
 
  const staffingActions: StaffingActions = {
    setRecipient: offerForms.setRecipientFor,
    setExpiry: offerForms.setExpiry,
+   setClientRequested: offerForms.setClientRequested,
    createOffer: offerForms.send,
    withdrawOffer: async (offerId) => {
      try {

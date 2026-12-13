@@ -6,6 +6,7 @@ import { OfferExpiryInput } from "@/components/requests/OfferExpiryInput";
 import { pastOfferNote } from "@/components/requests/ExpiredOfferNotice";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { AutoBookAction } from "@/components/requests/staffing/AutoBookAction";
+import { ClientRequestedCheckbox } from "@/components/requests/staffing/ClientRequestedCheckbox";
 import { useAutoBookEligibility } from "@/hooks/useAutoBookEligibility";
 import { offerBlock } from "@/lib/offerAvailability";
 import type { InterpreterFitStatus } from "@/lib/interpreterFit";
@@ -67,6 +68,7 @@ export function OfferComposer({ view, ctx, actions }: Props) {
               trailing: <FitTrailing fit={ctx.fits[interpreter.id]} loading={ctx.fitsLoading} failed={Boolean(ctx.fitsError)} />,
             }))}
           />
+          {rec && <ClientRequestedCheckbox checked={view.clientRequested} onChange={(next) => actions.setClientRequested(posIdx, next)} />}
           {/* Unavailable / outside usual hours stop the offer; the Directly assign panel below ignores this. */}
           {recBlock && <OfferBlockedNotice block={recBlock} />}
           {rec && !recBlock && (
