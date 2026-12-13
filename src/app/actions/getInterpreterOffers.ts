@@ -1,6 +1,7 @@
 "use server";
 
 import { positionCount, positionOrdinal } from "@/lib/positions";
+import { isClientRequested } from "@/lib/clientRequested";
 import { isOnsiteSignatureRequired } from "@/lib/onsiteSignature";
 import { requireInterpreter } from "@/lib/auth/guards";
 import { db } from "@/db";
@@ -144,6 +145,8 @@ export async function fetchInterpreterOffers(_interpreterEmail?: string) {
       isTeamJob,
       agencyName: DEFAULT_AGENCY_NAME,
       interpreterId: row.offer.interpreterId,
+      // The yes / no only, for this offer's own interpreter (never the requested name; lib/clientRequested.ts). Not on a closed job.
+      clientRequested: access !== 'closed' && isClientRequested(rowData, row.offer.interpreterId),
       program: textOf(asLoose(rowData.intake).program) || "General",
       isStateJob: isStateJobRequest(row.request),
       // Whether the accept dialog and the hours forms may ask about travel time: ODHH in person or hybrid only (lib/travelEligibility.ts).

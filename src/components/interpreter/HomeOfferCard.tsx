@@ -17,6 +17,7 @@ export type HomeOffer = DatedJob &
     status: string;
     title?: string | null;
     mentalHealth?: boolean;
+    clientRequested?: boolean;
     positionCount?: number;
     offerNotes?: string;
     offerNotesRemoved?: boolean;
@@ -52,7 +53,7 @@ export function HomeOfferCard({ job, accepting, onAccept, onDecline }: Props) {
           <h3 className="text-[15px] font-medium text-[var(--ink)] mb-1">Offer received: {job.title}</h3>
           <OfferSummaryLines job={job} />
           {/* Before accepting: mental health, solo or team, and the notes (scrubbed of the client's details on the server). */}
-          <OfferTags mentalHealth={job.mentalHealth === true} positionCount={job.positionCount} className="mt-2" />
+          <OfferTags mentalHealth={job.mentalHealth === true} clientRequested={job.clientRequested === true} positionCount={job.positionCount} className="mt-2" />
           <OfferNotes notes={job.offerNotes} removed={job.offerNotesRemoved} compact />
           <p className="text-[12px] text-[var(--sage)] mt-1">
             {deadline ? `Respond by ${deadline} · ` : ""}Pending offers do not reserve time.

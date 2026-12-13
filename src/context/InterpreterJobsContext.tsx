@@ -67,6 +67,8 @@ export interface Job {
   cancellation?: InterpreterCancellation | null; // a cancelled booking's billing verdict (billing on only): the pill and the way to its form
   /** A mental health appointment (the yes / no only). */
   mentalHealth?: boolean;
+  /** The client asked for this interpreter by name (lib/clientRequested.ts): the yes / no only. */
+  clientRequested?: boolean;
   /** The agency's pinned booking notes for the team, once the interpreter is booked. */
   interpreterNotes?: InterpreterNotes | null;
   /** The state form's Public / Mixed Group answers (null when it did not say). */
@@ -142,6 +144,7 @@ export function InterpreterJobsProvider({ children }: { children: ReactNode }) {
           offerNotesRemoved: o.offerNotesRemoved === true,
           cancellation: o.cancellation,
           mentalHealth: o.mentalHealth === true,
+          clientRequested: o.clientRequested === true,
           interpreterNotes: o.interpreterNotes,
           groupFlags: o.groupFlags,
           agencyName: o.agencyName || DEFAULT_AGENCY_NAME,

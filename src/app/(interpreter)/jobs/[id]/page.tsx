@@ -26,6 +26,7 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { jobCalendarHref } from "@/lib/interpreterCalendarAddress";
 import { jobCopyText } from "@/lib/jobCopyText";
 import { CopyJobDetailsButton } from "@/components/interpreter/CopyJobDetailsButton";
+import { ClientRequestedBadge } from "@/components/interpreter/ClientRequestedBadge";
 import { interpreterReference } from "@/utils/statusEngine";
 import { offerDeadlineLabel } from "@/lib/offerDeadline";
 import { TeamContactsCard } from "@/components/interpreter/TeamContactsCard";
@@ -1353,6 +1354,7 @@ export default function JobDetailPage() {
               </span>
             )}
             {job.status === 'booked' && <UpdatedBadge update={job.detailsUpdated} endsAt={job.endsAt} className="h-7 text-[12px]" />}
+            {job.status === 'booked' && job.clientRequested && <ClientRequestedBadge className="h-7" />}
             {/* Logistics only (owner): never the client's name, notes or references (lib/jobCopyText.ts). */}
             {job.status === 'booked' && (
               <CopyJobDetailsButton
@@ -1372,7 +1374,7 @@ export default function JobDetailPage() {
         {job.status === 'booked' && <UpdatedNotice update={job.detailsUpdated} endsAt={job.endsAt} />}
 
         {/* Before accepting: a mental health appointment, and solo or team. */}
-        {job.status === 'pending' && !isJobExpired && <OfferTags mentalHealth={job.mentalHealth} positionCount={job.positionCount} className="mb-4" />}
+        {job.status === 'pending' && !isJobExpired && <OfferTags mentalHealth={job.mentalHealth} clientRequested={job.clientRequested === true} positionCount={job.positionCount} className="mb-4" />}
 
         {askingToAccept && job.status === 'pending' && (
           <AcceptOfferDialog

@@ -5,6 +5,7 @@ import { MapPin } from "lucide-react";
 import type { Job } from "@/context/InterpreterJobsContext";
 import type { ServiceRecord } from "@/hooks/useServiceRecords";
 import { HappeningNowBadge } from "@/components/HappeningNowBadge";
+import { ClientRequestedBadge } from "@/components/interpreter/ClientRequestedBadge";
 import { UpdatedBadge } from "@/components/jobDetails/UpdatedBadge";
 import { DEFAULT_AGENCY_NAME } from "@/lib/agency";
 import { jobDateLine } from "@/lib/interpreterJobDate";
@@ -36,6 +37,7 @@ export function UpcomingJobCard({ job, now, serviceRecords }: { job: Job; now: n
           {isOffer && <span className={`${PILL} bg-[#F5F3FF] text-[#6D28D9]`}>Offer received</span>}
           {job.status === "booked" && <span className={`${PILL} bg-[var(--surface)] text-[var(--forest-soft)]`}>Booked</span>}
           {job.status === "booked" && <UpdatedBadge update={job.detailsUpdated} endsAt={job.endsAt} />}
+          {(isOffer || job.status === "booked") && job.clientRequested && <ClientRequestedBadge />}
           {hoursState === "correction_requested" && <span className={`${PILL} ${badgeInfo.badgeClass}`}>{badgeInfo.label}</span>}
           {job.hasAutoFill && <span className={`${PILL} bg-[#FCE8E6] text-[#A0522D]`}>Auto Fill</span>}
         </div>
