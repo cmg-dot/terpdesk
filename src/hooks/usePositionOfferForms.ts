@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createOffer } from "@/app/actions/createOffer";
 import type { InterpreterFitStatus } from "@/lib/interpreterFit";
-import { clientRequestedDefault } from "@/lib/clientRequested";
+import { clientRequestedStart } from "@/lib/clientRequested";
 import { offerBlock } from "@/lib/offerAvailability";
 import { DEFAULT_OFFER_EXPIRY_HOURS, checkOfferExpiry, defaultOfferExpiry } from "@/lib/offerExpiry";
 import type { PositionId } from "@/lib/positions";
@@ -101,11 +101,12 @@ export function usePositionOfferForms({ requestId, request, ids, dbInterpreters,
     });
   };
 
-  // Ticked by default only for an exact full-name match with the requested name; staff's own tick or untick wins.
+  // Starts from what is stored for this person, else ticked only for an exact full-name match; staff's own tick or untick wins.
   const clientRequestedFor = (id: PositionId): boolean => {
     const form = formOf(id);
     if (form.clientRequested !== null) return form.clientRequested;
-    return clientRequestedDefault(requestedName, dbInterpreters.find((i) => i.id === form.recipient)?.name);
+    const person = dbInterpreters.find((i) => i.id === form.recipient);
+    return clientRequestedStart(requestedName, person ? { id: person.id, name: person.name ?? "" } : undefined, request?.data);
   };
 
   const setExpiry = (id: PositionId, next: { hours: string; minutes: string }) => {

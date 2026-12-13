@@ -29,7 +29,8 @@ Josie (job 202788553) wants interpreters to know when the client asked for them 
 - **A "Client requested" checkbox** sits in the offer form and in "Directly assign", shown once someone is picked.
 - **The default tick is on only when the picked person's name is an exact full-name match** for the requested name (`sameInterpreterName`). A possible match is never auto-ticked.
 - **Choosing a different person resets it to that person's default.** Staff can tick or untick freely.
-- **Auto-book** (the interpreter's own permission, one click) doesn't show the checkbox and doesn't change the flag. My call: it isn't an offer or a direct assignment.
+- **The starting tick** follows a person already marked for this job, so re-offering or assigning them never silently clears it (review fix). Otherwise it follows the exact-match rule.
+- **Auto-book** sits under the same checkbox in the offer form, so it carries the tick too (review fix). A caller that sends nothing leaves the stored flag alone.
 
 ### Offer email (owner)
 

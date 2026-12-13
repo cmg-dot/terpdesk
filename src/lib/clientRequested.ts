@@ -40,6 +40,15 @@ export function matchRequestedInterpreter(roster: readonly Person[], requestedNa
 export const clientRequestedDefault = (requestedName: string | null | undefined, recipientName: string | null | undefined): boolean =>
   Boolean(requestedName?.trim() && recipientName?.trim()) && sameInterpreterName(requestedName, recipientName);
 
+/**
+ * Where the box starts for the picked person: ticked when it is already stored for them (a re-offer or an assignment after an offer keeps
+ * what staff set), else the exact full-name rule. Unticked when nobody is picked.
+ */
+export function clientRequestedStart(requestedName: string | null | undefined, recipient: Person | undefined, requestData: unknown): boolean {
+  if (!recipient) return false;
+  return isClientRequested(requestData, recipient.id) || clientRequestedDefault(requestedName, recipient.name);
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 export function isClientRequested(data: unknown, interpreterId: string): boolean {

@@ -14,13 +14,15 @@ interface Props {
   /** The picked interpreter is free for the job (the server checks again). */
   available: boolean;
   onBooked: (result: DirectAssignSuccess) => void | Promise<void>;
+  /** The offer form's "Client requested" tick, carried to the booking (lib/clientRequested.ts). */
+  clientRequested?: boolean;
 }
 
 /**
  * Under "Select one recipient", when the picked interpreter allows this agency to auto-book them: one click books them now through
  * the same core as Directly assign. The server re-checks the permission, that the job is virtual, and that it fits their availability.
  */
-export function AutoBookAction({ jobId, positionIndex, interpreterId, interpreterName, available, onBooked }: Props) {
+export function AutoBookAction({ jobId, positionIndex, interpreterId, interpreterName, available, onBooked, clientRequested }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,7 +30,7 @@ export function AutoBookAction({ jobId, positionIndex, interpreterId, interprete
     setBusy(true);
     setError("");
     try {
-      const result = await autoBookInterpreter({ jobId, interpreterId, positionIndex });
+      const result = await autoBookInterpreter({ jobId, interpreterId, positionIndex, clientRequested });
       if (result.success) await onBooked(result);
       else setError(result.error);
     } catch {

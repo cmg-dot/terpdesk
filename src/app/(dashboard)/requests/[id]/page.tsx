@@ -642,6 +642,7 @@ export default function AssignmentDetailPage() {
    fitsError: interpreterFitError,
    timesheetFlags,
    requestedName: requestedInterpreterName,
+   requestData: foundRequest?.data,
  };
 
  const staffingActions: StaffingActions = {

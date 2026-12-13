@@ -83,6 +83,7 @@ export function OfferComposer({ view, ctx, actions }: Props) {
               interpreterId={rec}
               interpreterName={roster.find((i) => i.id === rec)?.name ?? "This interpreter"}
               available={recFit === "available"}
+              clientRequested={view.clientRequested}
               onBooked={(result) => actions.directlyAssigned(posIdx, result)}
             />
           )}

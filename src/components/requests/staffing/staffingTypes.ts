@@ -100,6 +100,8 @@ export interface StaffingContext {
   timesheetFlags: Record<string, TimesheetFlags>;
   /** The interpreter the request asks for by name, or null (the "Client requested" default). */
   requestedName: string | null;
+  /** The job's stored data, for where "Client requested" starts for a person already marked. */
+  requestData: unknown;
 }
 
 export interface StaffingActions {

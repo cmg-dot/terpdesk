@@ -6,7 +6,7 @@ import type { InterpreterFitStatus } from "@/lib/interpreterFit";
 import { InterpreterFitBadge } from "@/components/scheduling-ui";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { ClientRequestedCheckbox } from "@/components/requests/staffing/ClientRequestedCheckbox";
-import { clientRequestedDefault } from "@/lib/clientRequested";
+import { clientRequestedStart } from "@/lib/clientRequested";
 import type { EmailOutcome } from "@/lib/timesheetEmail";
 import type { JobPosition } from "@/lib/validation/directAssign";
 
@@ -49,6 +49,8 @@ interface DirectAssignPanelProps {
   lockedReason?: string;
   /** The interpreter the request asks for by name: an exact full-name match starts "Client requested" ticked (lib/clientRequested.ts). */
   requestedName?: string | null;
+  /** The job's stored data: a person already marked "Client requested" starts ticked. */
+  requestData?: unknown;
 }
 
 /** Only the fits worth a warning; "not provided" / "not shared" just mean the agency can't tell. */
@@ -65,7 +67,7 @@ const pendingFor = (offers: ReadonlyArray<DirectAssignOfferRef>, position: JobPo
  * acceptance and their auto-book permission. Asks for one confirmation because it withdraws the pending offers
  * and emails the interpreter.
  */
-export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null }: DirectAssignPanelProps) => {
+export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null, requestData }: DirectAssignPanelProps) => {
   const [selectedId, setSelectedId] = useState("");
   // Staff's own tick or untick; null = the picked person's default. Reset whenever the person changes.
   const [clientRequestedChoice, setClientRequestedChoice] = useState<boolean | null>(null);
@@ -78,7 +80,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
   const fitWarning = person ? FIT_WARNINGS[fits[person.id]] : undefined;
   const pending = pendingFor(offers, positionIndex);
   const where = showPosition ? ` to Position ${positionLabel ?? positionIndex}` : "";
-  const clientRequested = clientRequestedChoice ?? clientRequestedDefault(requestedName, person?.name);
+  const clientRequested = clientRequestedChoice ?? clientRequestedStart(requestedName, person, requestData);
 
   const choose = (id: string) => {
     setSelectedId(id);
