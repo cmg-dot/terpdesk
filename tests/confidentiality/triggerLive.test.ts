@@ -28,6 +28,7 @@ describe("0024 triggers on a real database", { skip: enabled ? false : "set TERP
   let c: ReturnType<typeof postgres>;
   let versionId = "";
   let signatureId = "";
+  let staffId = "";
 
   before(async () => {
     admin = postgres(ADMIN, { max: 1, onnotice: () => undefined });
@@ -36,11 +37,14 @@ describe("0024 triggers on a real database", { skip: enabled ? false : "set TERP
     const url = new URL(ADMIN);
     url.pathname = `/${DB}`;
     c = postgres(url.toString(), { max: 1, onnotice: () => undefined });
+    // The copy's template may already hold schema-built versions of these tables (no checks, no triggers): start from the migration's own.
+    await c.unsafe("DROP TABLE IF EXISTS confidentiality_reminders, confidentiality_form_signatures, confidentiality_form_versions CASCADE");
     await c.unsafe(SQL);
     await c.unsafe(SQL); // idempotent
     const [interpreter] = await c`select id from interpreters limit 1`;
-    [{ id: versionId }] = await c`insert into confidentiality_form_versions (agency_id, title, body, text_sha256, effect, effective_period, published_by_name)
-      values ('agency-1', 'Confidentiality agreement', 'I will keep all client information confidential at all times.', ${HASH}, 'next_cycle', '2027-H1', 'Staff') returning id`;
+    [{ id: staffId }] = await c`insert into users (email, password_hash, name, role) values ('publisher@example.invalid', 'x', 'Publisher', 'agency') returning id`;
+    [{ id: versionId }] = await c`insert into confidentiality_form_versions (agency_id, title, body, text_sha256, effect, effective_period, published_by, published_by_name)
+      values ('agency-1', 'Confidentiality agreement', 'I will keep all client information confidential at all times.', ${HASH}, 'next_cycle', '2027-H1', ${staffId}, 'Staff') returning id`;
     [{ id: signatureId }] = await c`insert into confidentiality_form_signatures (agency_id, interpreter_id, form_version_id, period_key, text_sha256, typed_name)
       values ('agency-1', ${interpreter.id}, ${versionId}, '2027-H1', ${HASH}, 'Morgan Vale') returning id`;
   });
@@ -65,6 +69,11 @@ describe("0024 triggers on a real database", { skip: enabled ? false : "set TERP
         select agency_id, interpreter_id, form_version_id, period_key, text_sha256, typed_name from confidentiality_form_signatures where id = ${signatureId}`,
       /duplicate key|unique/i,
     );
+  });
+  it("deleting the staff login that published a text still works, and the version keeps the publisher's name (review fix)", async () => {
+    await c`delete from users where id = ${staffId}`;
+    const [v] = await c`select published_by_name from confidentiality_form_versions where id = ${versionId}`;
+    assert.equal(v.published_by_name, "Staff");
   });
   it("a reminder claim can be released", async () => {
     const [s] = await c`select interpreter_id from confidentiality_form_signatures where id = ${signatureId}`;

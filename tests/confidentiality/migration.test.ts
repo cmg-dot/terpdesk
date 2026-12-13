@@ -40,6 +40,13 @@ describe("0024_confidentiality_forms.sql", () => {
     assert.match(sigTable, /interpreter_id uuid NOT NULL REFERENCES interpreters\(id\),/);
     assert.equal(/ON DELETE CASCADE/.test(sigTable), false);
   });
+  it("the publisher is a plain id, not a foreign key: deleting a staff login must not need to change a locked version (review fix)", () => {
+    const versions = body.slice(body.indexOf("CREATE TABLE IF NOT EXISTS confidentiality_form_versions"));
+    const table = versions.slice(0, versions.indexOf(");"));
+    assert.match(table, /published_by uuid,/);
+    assert.equal(/REFERENCES users/.test(table), false);
+    assert.equal(/publishedBy: uuid\("published_by"\)\.references/.test(schema), false);
+  });
   it("checks the period, the hash, the effect and the names", () => {
     assert.ok((body.match(/~ '\^\[0-9\]\{4\}-H\[12\]\$'/g) ?? []).length >= 3, "period keys");
     assert.ok((body.match(/~ '\^\[0-9a-f\]\{64\}\$'/g) ?? []).length >= 2, "hashes");

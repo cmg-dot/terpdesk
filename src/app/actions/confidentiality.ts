@@ -8,7 +8,7 @@ import { DEFAULT_AGENCY_ID } from "@/lib/agency";
 import { writeAuditLog } from "@/lib/audit";
 import { requireInterpreter, requireRole } from "@/lib/auth/guards";
 import { agreementSha256 } from "@/lib/confidentiality/hash";
-import { effectivePeriodFor, periodKeyFor, periodLabel, statusFor, versionInForce } from "@/lib/confidentiality/rules";
+import { effectivePeriodFor, nextPeriod, periodKeyFor, periodLabel, statusFor, versionInForce } from "@/lib/confidentiality/rules";
 import type { ConfidentialityStatus, FormEffect } from "@/lib/confidentiality/rules";
 import { loadRoster, loadSignatures, loadVersions } from "@/lib/confidentiality/store";
 import { DEFAULT_AGREEMENT_BODY, DEFAULT_AGREEMENT_TITLE } from "@/lib/confidentiality/template";
@@ -138,7 +138,9 @@ export async function getConfidentialityAdmin(): Promise<ConfidentialityAdmin> {
     if (!versions) return { setUp: false, current: null, upcoming: null, template };
     const key = periodKeyFor(new Date());
     const current = versionInForce(versions, key);
-    const upcoming = versions.find((v) => v.effectivePeriod > key) ?? null;
+    // What will really be in force next period (a newer immediate text can replace one that was waiting), shown only when it differs.
+    const next = versionInForce(versions, nextPeriod(key));
+    const upcoming = next && next.id !== current?.id ? next : null;
     return {
       setUp: true,
       current: current

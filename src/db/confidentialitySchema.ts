@@ -1,5 +1,5 @@
 import { char, index, pgTable, primaryKey, text, timestamp, unique, uuid, varchar } from "drizzle-orm/pg-core";
-import { interpreters, users } from "@/db/schema";
+import { interpreters } from "@/db/schema";
 
 /**
  * The six-monthly confidentiality agreement (migrations/manual/0024_confidentiality_forms.sql). Kept out of schema.ts, like signoffSchema.ts:
@@ -14,7 +14,8 @@ export const confidentialityFormVersions = pgTable("confidentiality_form_version
   textSha256: char("text_sha256", { length: 64 }).notNull(),
   effect: varchar("effect", { length: 12, enum: ["next_cycle", "immediate"] }).notNull(),
   effectivePeriod: char("effective_period", { length: 7 }).notNull(),
-  publishedBy: uuid("published_by").references(() => users.id, { onDelete: "set null" }),
+  // A plain id, not a foreign key (0024): deleting a staff login must never need to change a locked version.
+  publishedBy: uuid("published_by"),
   publishedByName: varchar("published_by_name", { length: 200 }).notNull().default(""),
   publishedAt: timestamp("published_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({

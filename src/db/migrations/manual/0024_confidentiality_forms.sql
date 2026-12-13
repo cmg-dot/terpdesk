@@ -20,7 +20,9 @@ CREATE TABLE IF NOT EXISTS confidentiality_form_versions (
   text_sha256 char(64) NOT NULL CHECK (text_sha256 ~ '^[0-9a-f]{64}$'),
   effect varchar(12) NOT NULL CHECK (effect IN ('next_cycle', 'immediate')),
   effective_period char(7) NOT NULL CHECK (effective_period ~ '^[0-9]{4}-H[12]$'),
-  published_by uuid REFERENCES users(id) ON DELETE SET NULL,
+  -- A plain id, not a foreign key: ON DELETE SET NULL would be an UPDATE of a locked row, so deleting a staff login would fail. The name
+  -- below is the record that lasts.
+  published_by uuid,
   published_by_name varchar(200) NOT NULL DEFAULT '',
   published_at timestamptz NOT NULL DEFAULT now()
 );

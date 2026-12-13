@@ -2,7 +2,7 @@ import { before, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { agency, install, interpreter, reset, state } from "../availability/harness";
 import { agreementSha256 } from "@/lib/confidentiality/hash";
-import { periodKeyFor } from "@/lib/confidentiality/rules";
+import { nextPeriod, periodKeyFor } from "@/lib/confidentiality/rules";
 
 /** Signing and publishing the confidentiality agreement on the server: who may, what is checked, and exactly what is stored. */
 
@@ -100,6 +100,25 @@ describe("publishConfidentialityForm", () => {
   it("refuses a body too short to be an agreement", async () => {
     state.session = agency();
     assert.equal((await actions.publishConfidentialityForm({ ...input, body: "short" })).success, false);
+  });
+});
+
+describe("getConfidentialityAdmin: what is next (review fix)", () => {
+  const next = nextPeriod(NOW_KEY);
+  const later = version({ id: V2, title: "Waiting text", effectivePeriod: next, publishedAt: new Date(Date.now() - 10 * 86_400_000) });
+  it("a next-cycle text waiting for the next period is shown as next", async () => {
+    state.session = agency();
+    state.rows.confidentiality_form_versions = [later, version()];
+    const admin = await actions.getConfidentialityAdmin();
+    assert.equal(admin.upcoming?.title, "Waiting text");
+  });
+  it("a newer immediate text replaces it, so nothing is shown as next", async () => {
+    state.session = agency();
+    const now = version({ id: "33333333-3333-4333-8333-333333333333", title: "Immediate text", effect: "immediate", effectivePeriod: NOW_KEY, publishedAt: new Date() });
+    state.rows.confidentiality_form_versions = [now, later, version()];
+    const admin = await actions.getConfidentialityAdmin();
+    assert.equal(admin.current?.title, "Immediate text");
+    assert.equal(admin.upcoming, null);
   });
 });
 
