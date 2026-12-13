@@ -27,10 +27,13 @@ export function CalendarWeekView({ currentDate, appointments, busyBlocks, person
   const days = Array.from({ length: 7 }, (_, i) => new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() + i, 12, 0, 0));
 
   return (
-    <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden mb-12 shadow-sm w-full overflow-x-auto">
+    // One box that scrolls both ways, no taller than the screen, with the day row and the hours frozen inside it (like freeze panes),
+    // so they can never collide with the app's own sticky header.
+    <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden mb-12 shadow-sm w-full">
+      <div data-week-scroll="" className="overflow-auto max-h-[min(800px,calc(100dvh-12rem))]">
       <div className="min-w-[800px]">
-        <div className="grid grid-cols-[60px_1fr] border-b border-gray-200">
-          <div className="border-r border-gray-100 bg-[#FAFAFA]"></div>
+        <div data-week-header="" className="sticky top-0 z-30 bg-white grid grid-cols-[60px_1fr] border-b border-gray-200">
+          <div className="sticky left-0 z-40 border-r border-gray-100 bg-[#FAFAFA]"></div>
           <div className="grid grid-cols-7">
             {days.map((day, i) => (
               <div key={i} className="text-center py-4 border-r border-gray-100 last:border-r-0">
@@ -41,9 +44,9 @@ export function CalendarWeekView({ currentDate, appointments, busyBlocks, person
           </div>
         </div>
 
-        <div className="relative h-[800px] overflow-y-auto">
-          <div className="grid grid-cols-[60px_1fr] absolute min-w-full">
-            <div className="bg-[#FAFAFA] border-r border-gray-100 flex flex-col relative z-20">
+        <div className="relative">
+          <div className="grid grid-cols-[60px_1fr]">
+            <div data-week-hours="" className="sticky left-0 z-[25] bg-[#FAFAFA] border-r border-gray-100 flex flex-col">
               {HOURS.map((h, i) => (
                 <div key={i} className="h-[60px] border-b border-gray-100 relative">
                   <span className={`absolute right-2 text-[10px] text-gray-500 font-medium ${i === 0 ? "top-1" : "-top-[9px]"}`}>{h}</span>
@@ -82,10 +85,13 @@ export function CalendarWeekView({ currentDate, appointments, busyBlocks, person
                       const timeLabel = formatEventTimes(zone, appt.startsAt, appt.endsAt);
 
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={appt.id}
+                          data-week-job={appt.id}
+                          aria-label={`${appt.title}, ${timeLabel}`}
                           onClick={(e) => { e.stopPropagation(); onOpenJob(appt.id); }}
-                          className={`absolute left-1 right-1 rounded-lg p-2 overflow-hidden cursor-pointer transition-all ${
+                          className={`absolute left-1 right-1 block text-left rounded-lg p-2 overflow-hidden cursor-pointer transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--forest)] ${
                             isHappening
                               ? "bg-emerald-600 text-white border-2 border-emerald-400 z-20 shadow-md ring-2 ring-emerald-500/40"
                               : "bg-[#E8EFEA] border border-[#D5E3DB] z-10 shadow-sm hover:shadow-md"
@@ -93,17 +99,17 @@ export function CalendarWeekView({ currentDate, appointments, busyBlocks, person
                           style={{ top: `${top}px`, height: `${height}px` }}
                         >
                           {isHappening && (
-                            <div className="flex items-center gap-1 mb-1">
+                            <span className="flex items-center gap-1 mb-1">
                               <span className="relative flex h-2 w-2 shrink-0">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
                               </span>
                               <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-100">Live now</span>
-                            </div>
+                            </span>
                           )}
-                          <div className={`text-[11px] font-semibold truncate ${isHappening ? "text-white" : "text-[var(--forest)]"}`}>{appt.title}</div>
-                          <div className={`text-[10px] mt-0.5 truncate ${isHappening ? "text-emerald-100" : "text-[var(--forest-deep)]"}`}>{timeLabel}</div>
-                        </div>
+                          <span className={`block text-[11px] font-semibold truncate ${isHappening ? "text-white" : "text-[var(--forest)]"}`}>{appt.title}</span>
+                          <span className={`block text-[10px] mt-0.5 truncate ${isHappening ? "text-emerald-100" : "text-[var(--forest-deep)]"}`}>{timeLabel}</span>
+                        </button>
                       );
                     })}
 
@@ -148,6 +154,7 @@ export function CalendarWeekView({ currentDate, appointments, busyBlocks, person
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );
