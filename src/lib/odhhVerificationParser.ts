@@ -221,7 +221,7 @@ export function parseInterpreterLine(value: string | null): { id: string | null;
 }
 
 const NAME_SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv"]);
-const nameTokens = (name: string): string[] =>
+export const nameTokens = (name: string): string[] =>
   name.normalize("NFKC").toLowerCase().replace(/[.,;:'"()]/g, " ").split(/\s+/).filter((t) => t !== "" && !NAME_SUFFIXES.has(t));
 
 /**

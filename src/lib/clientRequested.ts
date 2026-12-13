@@ -1,0 +1,56 @@
+import { nameTokens, sameInterpreterName } from "@/lib/odhhVerificationParser";
+import { pickByReportName } from "@/lib/verificationPending";
+
+/**
+ * "Client requested" (Phase 41, Batch 2): the client asked for this interpreter by name. Stored per interpreter in
+ * `requests.data.clientRequested` ({ "<interpreterId>": true }), set by staff when sending an offer or assigning directly. Ticked by
+ * default only on an exact full-name match with the request's requested name; a lone first name that fits one roster person is only a
+ * possible match, for staff to confirm. Pure.
+ */
+
+export const CLIENT_REQUESTED_LABEL = "Client requested";
+/** The offer email's line: never the client's name, an address or a reference. */
+export const CLIENT_REQUESTED_EMAIL_LINE = "The client asked for you by name.";
+
+export interface RequestedMatch {
+  kind: "exact" | "possible";
+  id: string;
+  name: string;
+}
+
+interface Person {
+  id: string;
+  name: string;
+}
+
+export function matchRequestedInterpreter(roster: readonly Person[], requestedName: string | null | undefined): RequestedMatch | null {
+  const requested = (requestedName ?? "").trim();
+  if (!requested) return null;
+  const exactId = pickByReportName(roster.map((p) => ({ id: p.id, names: [p.name] })), requested);
+  const exact = exactId ? roster.find((p) => p.id === exactId) : undefined;
+  if (exact) return { kind: "exact", id: exact.id, name: exact.name };
+  // A first name alone: a hint only when exactly one person has it (two Kimberlys are never guessed between).
+  const words = nameTokens(requested);
+  if (words.length !== 1) return null;
+  const hits = roster.filter((p) => nameTokens(p.name)[0] === words[0]);
+  return hits.length === 1 ? { kind: "possible", id: hits[0].id, name: hits[0].name } : null;
+}
+
+/** Whether "Client requested" starts ticked for this recipient: only an exact full-name match. */
+export const clientRequestedDefault = (requestedName: string | null | undefined, recipientName: string | null | undefined): boolean =>
+  Boolean(requestedName?.trim() && recipientName?.trim()) && sameInterpreterName(requestedName, recipientName);
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+export function isClientRequested(data: unknown, interpreterId: string): boolean {
+  const map = isRecord(data) ? data.clientRequested : undefined;
+  return isRecord(map) && map[interpreterId] === true;
+}
+
+/** The stored map with this interpreter's flag set or cleared; every other interpreter's `true` is kept, anything else dropped. */
+export function withClientRequested(current: unknown, interpreterId: string, on: boolean): Record<string, true> {
+  const kept: Record<string, true> = {};
+  if (isRecord(current)) for (const [id, value] of Object.entries(current)) if (value === true && id !== interpreterId) kept[id] = true;
+  if (on) kept[interpreterId] = true;
+  return kept;
+}
