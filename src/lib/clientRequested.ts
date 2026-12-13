@@ -36,6 +36,18 @@ export function matchRequestedInterpreter(roster: readonly Person[], requestedNa
   return hits.length === 1 ? { kind: "possible", id: hits[0].id, name: hits[0].name } : null;
 }
 
+/**
+ * The interpreter a request asks for by name, the one place staffing reads it. The request form's "Preferred interpreter" (saved on the
+ * requester) wins, so setting, changing or clearing it on an edit is what staffing sees; without one, the state form's "Specific interpreter
+ * requested" (on the intake) counts. Null when neither has a name.
+ */
+export function requestedInterpreterOf(data: unknown): string | null {
+  const record = isRecord(data) ? data : {};
+  const named = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+  const preferred = named(isRecord(record.requester) ? record.requester.reqInterpreter : undefined);
+  return preferred || named(isRecord(record.intake) ? record.intake.requestedInterpreter : undefined) || null;
+}
+
 /** Whether "Client requested" starts ticked for this recipient: only an exact full-name match. */
 export const clientRequestedDefault = (requestedName: string | null | undefined, recipientName: string | null | undefined): boolean =>
   Boolean(requestedName?.trim() && recipientName?.trim()) && sameInterpreterName(requestedName, recipientName);

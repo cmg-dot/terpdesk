@@ -37,6 +37,7 @@ import { OriginalFormCard } from "@/components/requests/OriginalFormCard";
 import { StaffingPanel } from "@/components/requests/staffing/StaffingPanel";
 import type { Position, PositionView, StaffActiveOffer, StaffingActions, StaffingContext } from "@/components/requests/staffing/staffingTypes";
 import { usePositionOfferForms } from "@/hooks/usePositionOfferForms";
+import { requestedInterpreterOf } from "@/lib/clientRequested";
 import { usePositionSlots } from "@/hooks/usePositionSlots";
 import { bookedCountOf, occupiesAnotherPosition, resolvePositions } from "@/lib/positionBookings";
 import { MAX_POSITIONS } from "@/lib/positions";
@@ -216,7 +217,7 @@ export default function AssignmentDetailPage() {
   // The 15-second pulse (hooks/usePulse.ts, also on focus): an interpreter accepted, declined or let an offer expire, or a colleague
   // changed something. Read the request again, so Staffing and the availability map are current without a refresh.
   usePulseChange(() => { void reloadRequest().catch(() => undefined); });
-  const offerForms = usePositionOfferForms({ requestId: id, request: foundRequest, ids: positionIds, dbInterpreters, fits: interpreterFitMap, reload: reloadRequest, toast: showToast, requestedName: typeof foundRequest?.data?.intake?.requestedInterpreter === 'string' ? foundRequest.data.intake.requestedInterpreter.trim() || null : null });
+  const offerForms = usePositionOfferForms({ requestId: id, request: foundRequest, ids: positionIds, dbInterpreters, fits: interpreterFitMap, reload: reloadRequest, toast: showToast, requestedName: requestedInterpreterOf(foundRequest?.data) });
   const slotActions = usePositionSlots({ requestId: id, reload: async () => { await reloadRequest(); router.refresh(); }, toast: showToast });
 
   // Rule: no interpreter in two positions of the same job. Each position's roster leaves out whoever is in any other position.
@@ -573,7 +574,8 @@ export default function AssignmentDetailPage() {
  // Section 5 is on the form above (staff only): the notes card does not repeat it.
  const privateNotesText = notesWithoutFormSection5(textOf(foundRequest?.privateNotes), stateFormView);
  const prepNotesText = textOf(foundRequest?.prepNotes);
- const requestedInterpreterName = textOf(foundRequest?.data?.intake?.requestedInterpreter) || null;
+ // One reader for both the badge and the offer form (lib/clientRequested.ts): Preferred interpreter, else the state form's name.
+ const requestedInterpreterName = requestedInterpreterOf(foundRequest?.data);
  const fullRoster = activeRoster.map((person) => ({ id: String(person.id), name: String(person.name ?? '') }));
 
  const isClosedOut = Boolean(foundRequest?.isCompleted);
