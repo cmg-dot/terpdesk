@@ -41,7 +41,7 @@ const hybrid = {
   endsAt: "2027-01-15T18:30:00.000Z",
   timeZone: "America/Los_Angeles",
   isVirtual: true,
-  format: "Hybrid",
+  format: "Hybrid — in person and virtual", // what interpreterJobData.ts really sends
   setting: "Medical",
   platform: "Zoom",
   meetingLink: "https://zoom.us/j/123",
@@ -66,7 +66,7 @@ describe("jobCopyText", () => {
   });
   it("a hybrid job: the meeting and the address", () => {
     const text = jobCopyText(hybrid);
-    for (const line of ["Format: Hybrid", "Platform: Zoom", "Meeting link: https://zoom.us/j/123", "Meeting ID: 123 456 789", "Address: 1200 Pine Street, Seattle"]) {
+    for (const line of ["Format: Hybrid, in person and virtual", "Platform: Zoom", "Meeting link: https://zoom.us/j/123", "Meeting ID: 123 456 789", "Address: 1200 Pine Street, Seattle"]) {
       assert.ok(text.includes(line), line);
     }
   });

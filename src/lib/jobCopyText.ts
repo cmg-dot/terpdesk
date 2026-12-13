@@ -22,6 +22,8 @@ export interface CopyableJob {
   onsite?: Record<string, string>;
 }
 
+/** House rule: no em dashes in copy. A value written with one ("Hybrid — in person and virtual") reads with a comma instead. */
+const noEmDash = (value: string): string => value.replace(/\s*—\s*/g, ", ");
 const clean = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 const instant = (value: string | null | undefined): Date | null => {
   const date = value ? new Date(value) : null;
@@ -56,5 +58,5 @@ export function jobCopyText(job: CopyableJob): string {
     ["Address", whereLine(job)],
     ["On-site contact", contact ? `${contact}${method ? ` · ${method}` : ""}` : ""],
   ];
-  return lines.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`).join("\n");
+  return lines.filter(([, value]) => value).map(([label, value]) => `${label}: ${noEmDash(value)}`).join("\n");
 }
