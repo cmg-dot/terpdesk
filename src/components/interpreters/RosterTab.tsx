@@ -8,6 +8,8 @@ import { BellOff, Mail, Phone, Send, ShieldCheck, UserPlus } from "lucide-react"
 import { AnimatedPaginatedList } from "@/components/ui/AnimatedPaginatedList";
 import type { ManageAccessTarget } from "@/components/interpreters/ManageAccessModal";
 import { NonStateRateField } from "@/components/interpreters/NonStateRateField";
+import { ConfidentialityBadge } from "@/components/interpreters/ConfidentialityBadge";
+import type { ConfidentialityStatus } from "@/lib/confidentiality/rules";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import type { SelectInterpreter } from "@/db/schema";
 import { isRegisteredInterpreter } from "@/lib/interpreterAccount";
@@ -20,7 +22,7 @@ import { submitSafely } from "@/lib/submitSafely";
  * email switch for them (missing = off, the default for someone just added); `nonStateRate` is the agency's Non-state hourly rate
  * ("" when none), agency-only.
  */
-export type RosterItem = SelectInterpreter & { rosterActive?: boolean; photoUrl?: string | null; certification?: string; emailNotifications?: boolean; nonStateRate?: string };
+export type RosterItem = SelectInterpreter & { rosterActive?: boolean; photoUrl?: string | null; certification?: string; emailNotifications?: boolean; nonStateRate?: string; confidentiality?: ConfidentialityStatus | null };
 
 interface RosterTabProps {
   /** Rows to show (already filtered by the page's search box). */
@@ -151,6 +153,8 @@ export const RosterTab = ({ items, searchQuery, filtersActive = false, onManage,
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F4F3EF] text-gray-600 border border-gray-200/60">
                     {interpreter.rosterActive === false ? "Archived" : "Active on Roster"}
                   </span>
+
+                  <ConfidentialityBadge status={interpreter.confidentiality} />
 
                   {!interpreter.emailNotifications && (
                     <span

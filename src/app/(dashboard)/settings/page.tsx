@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { ChangePasswordDialog } from "@/components/features/ChangePasswordDialog";
 import { ThemePicker } from "@/components/settings/ThemePicker";
 import { SecurityCard } from "@/components/settings/SecurityCard";
+import { ConfidentialityAgreementCard } from "@/components/settings/ConfidentialityAgreementCard";
 
 export default function SettingsPage() {
  const { data: session } = useSession();
@@ -106,6 +107,9 @@ export default function SettingsPage() {
  Emails carry only the booking reference, date, time, format and generic setting; the SRN, location and notes stay in terpDESK, so sign in for those. Account invitations, password recovery and security emails are always sent. terpDESK reports an email as sent once it is handed to the mail service; that is not a guarantee it reached your inbox.
  </p>
  </div>
+
+ {/* The six-monthly confidentiality agreement (Phase 41, Batch 3). */}
+ <ConfidentialityAgreementCard />
 
  {/* Card 3: Appearance */}
  <div className="bg-white rounded-2xl border border-gray-200 p-6 border border-gray-200">

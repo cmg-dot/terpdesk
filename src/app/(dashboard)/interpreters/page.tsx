@@ -5,6 +5,8 @@ import type { WebsiteProfileRequest } from "@/lib/websiteProfile";
 import { DEFAULT_AGENCY_ID } from "@/lib/agency";
 import { logError } from "@/lib/logError";
 import { getRosterCertifications, getRosterInterpreters, getRosterNonStateRates } from "@/lib/roster";
+import { rosterConfidentiality } from "@/lib/confidentiality/store";
+import type { ConfidentialityStatus } from "@/lib/confidentiality/rules";
 import { InterpretersPageClient } from "./InterpretersPageClient";
 import type { InterpretersTab } from "./InterpretersPageClient";
 
@@ -24,7 +26,7 @@ export default async function InterpretersPage({ searchParams }: { searchParams:
       return fallback;
     }
   };
-  const [rosterRows, certifications, nonStateRates, joinRequests, websiteProfiles] = await Promise.all([
+  const [rosterRows, certifications, nonStateRates, joinRequests, websiteProfiles, confidentiality] = await Promise.all([
     getRosterInterpreters(DEFAULT_AGENCY_ID),
     // Credentials text for the directory's Credentials filter. Agency-only page, so it may carry it.
     quietly("certifications", new Map<string, string>(), () => getRosterCertifications(DEFAULT_AGENCY_ID)),
@@ -34,8 +36,10 @@ export default async function InterpretersPage({ searchParams }: { searchParams:
     quietly<PendingConnection[]>("joinRequests", [], () => getPendingConnectionRequests()),
     // Website profiles: interpreters who opted in (pending) or were approved. Public fields only.
     quietly<WebsiteProfileRequest[]>("websiteProfiles", [], () => getWebsiteProfileRequests()),
+    // This period's confidentiality agreement per interpreter (Signed / Due / Overdue); empty without migration 0024.
+    quietly("confidentiality", new Map<string, ConfidentialityStatus>(), () => rosterConfidentiality(DEFAULT_AGENCY_ID)),
   ]);
-  const dbInterpreters = rosterRows.map((row) => ({ ...row, certification: certifications.get(row.id) ?? "", nonStateRate: nonStateRates.get(row.id) ?? "" }));
+  const dbInterpreters = rosterRows.map((row) => ({ ...row, certification: certifications.get(row.id) ?? "", nonStateRate: nonStateRates.get(row.id) ?? "", confidentiality: confidentiality.get(row.id) ?? null }));
 
   return (
     <InterpretersPageClient
