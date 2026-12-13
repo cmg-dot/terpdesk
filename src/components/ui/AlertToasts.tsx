@@ -6,7 +6,7 @@ import { markNotificationRead } from "@/app/actions/notificationActions";
 import { getNewAlerts } from "@/app/actions/pulse";
 import { AlertToastStack } from "@/components/ui/AlertToastStack";
 import { usePulse, usePulseChange } from "@/hooks/usePulse";
-import { announceNoticesClosed, onNoticesClosed } from "@/lib/noticeSync";
+import { closeNotices, onNoticesClosed } from "@/lib/noticeSync";
 import { TOAST_MS, capToasts, nextToasts } from "@/lib/pulse";
 import type { AlertToast } from "@/lib/pulse";
 
@@ -69,8 +69,8 @@ export function AlertToasts() {
   // seconds changes nothing (the banner and the bell still have it).
   const done = (id: string) => {
     close(id);
-    announceNoticesClosed([id]);
-    void markNotificationRead(id).catch(() => undefined);
+    // The write first: a navigation right after (opening the job) drops any server action queued behind it.
+    void closeNotices([id], () => markNotificationRead(id)).catch(() => undefined);
   };
   const open = (toast: AlertToast) => {
     done(toast.id);

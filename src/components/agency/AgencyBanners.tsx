@@ -9,7 +9,7 @@ import { AnswerQuestionDialog } from "@/components/requests/AnswerQuestionDialog
 import { useNoticeDismissFocus } from "@/hooks/useNoticeDismissFocus";
 import { usePulseChange } from "@/hooks/usePulse";
 import { parseQuestionHref } from "@/lib/clarificationThread";
-import { announceNoticesClosed, onNoticesClosed, withoutClosed } from "@/lib/noticeSync";
+import { bannersAfterClosed, closeNotices, onNoticesClosed } from "@/lib/noticeSync";
 
 /** The request (and question) an interpreter's-question notice is about; null for any other notice. */
 const target = (item: AgencyBanner) => (item.kind === "offer_question" ? parseQuestionHref(item.href) : null);
@@ -30,14 +30,13 @@ const STYLE = {
 export function AgencyBanners() {
   const pathname = usePathname();
   const router = useRouter();
-  const [items, setItems] = useState<AgencyBanner[]>([]);
-  const [total, setTotal] = useState(0);
+  const [view, setView] = useState<{ items: AgencyBanner[]; total: number }>({ items: [], total: 0 });
+  const { items, total } = view;
 
   const load = useCallback(async () => {
     const next = await getMyAgencyBanners().catch(() => null);
     if (!next) return;
-    setItems(next.items);
-    setTotal(next.total);
+    setView({ items: next.items, total: next.total });
   }, []);
 
   useEffect(() => {
@@ -47,19 +46,14 @@ export function AgencyBanners() {
   // The 15-second pulse (hooks/usePulse.ts, also on focus) says when something new arrived: re-read the notices then.
   usePulseChange(() => void load());
 
-  // Read in the bell or the pop-up: gone here too, at once (lib/noticeSync.ts); the next read settles the "+N more" count.
-  useEffect(() => onNoticesClosed((closed) => {
-    setItems((prev) => withoutClosed(prev, closed));
-    if (closed === "all") setTotal(0);
-    else void load();
-  }), [load]);
+  // Read in the bell or the pop-up (or closed here): gone at once, counted off locally. No server re-read from here: it could queue
+  // ahead of the write that closes the notice and be dropped by a navigation (lib/noticeSync.ts closeNotices).
+  useEffect(() => onNoticesClosed((closed) => setView((prev) => bannersAfterClosed(prev, closed))), []);
   const aimFocus = useNoticeDismissFocus(items);
 
+  // The write goes out first, then the tab (this list included) is told; the re-read after it settles "+N more".
   const dismiss = async (id: string) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
-    setTotal((n) => Math.max(0, n - 1));
-    announceNoticesClosed([id]);
-    await dismissAgencyBanner(id).catch(() => undefined);
+    await closeNotices([id], () => dismissAgencyBanner(id).catch(() => undefined));
     void load();
   };
   // The × (not opening it, which leaves the page): focus moves on to the next banner.
@@ -124,7 +118,7 @@ export function AgencyBanners() {
           requestId={answering.requestId}
           questionId={answering.questionId}
           onAnswered={() => {
-            setItems((prev) => prev.filter((item) => item.id !== answering.bannerId));
+            setView((prev) => bannersAfterClosed(prev, [answering.bannerId]));
             void load();
           }}
         />

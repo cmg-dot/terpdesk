@@ -1,7 +1,7 @@
 import { before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { install, interpreter, renderWhere, reset, state } from "../availability/harness";
-import { announceNoticesClosed, focusTargetAfterDismiss, onNoticesClosed, withoutClosed } from "@/lib/noticeSync";
+import { announceNoticesClosed, bannersAfterClosed, closeNotices, focusTargetAfterDismiss, onNoticesClosed, withoutClosed } from "@/lib/noticeSync";
 import type { ClosedNotices } from "@/lib/noticeSync";
 
 /**
@@ -54,6 +54,30 @@ describe("focusTargetAfterDismiss", () => {
     assert.equal(focusTargetAfterDismiss(["a", "b", "c"], "c"), "b");
     assert.equal(focusTargetAfterDismiss(["a"], "a"), null);
     assert.equal(focusTargetAfterDismiss(["a", "b"], "zzz"), null);
+  });
+});
+
+describe("closeNotices (review finding 1)", () => {
+  it("sends the server write before telling the tab, so a listener's own server call can't queue ahead of it", async () => {
+    const target = new EventTarget();
+    const order: string[] = [];
+    onNoticesClosed(() => order.push("tab told"), target);
+    const sent = closeNotices(["a"], async () => { order.push("write sent"); return true; }, target);
+    assert.deepEqual(order, ["write sent", "tab told"]);
+    assert.equal(await sent, true);
+  });
+});
+
+describe("bannersAfterClosed (review finding 1: no reload from the listener)", () => {
+  const state = { items: [{ id: "a" }, { id: "b" }], total: 5 };
+  it("drops the closed banners and counts them off the total", () => {
+    assert.deepEqual(bannersAfterClosed(state, ["a"]), { items: [{ id: "b" }], total: 4 });
+  });
+  it("a notice not on screen leaves the count for the next read", () => {
+    assert.equal(bannersAfterClosed(state, ["zzz"]), state);
+  });
+  it("mark all: nothing left", () => {
+    assert.deepEqual(bannersAfterClosed(state, "all"), { items: [], total: 0 });
   });
 });
 

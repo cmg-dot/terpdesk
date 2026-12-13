@@ -7,7 +7,7 @@ import { dismissScheduleBanner, getMyScheduleBanners } from "@/app/actions/sched
 import type { ScheduleBanner } from "@/app/actions/scheduleBanners";
 import { useNoticeDismissFocus } from "@/hooks/useNoticeDismissFocus";
 import { usePulseChange } from "@/hooks/usePulse";
-import { announceNoticesClosed, onNoticesClosed, withoutClosed } from "@/lib/noticeSync";
+import { closeNotices, onNoticesClosed, withoutClosed } from "@/lib/noticeSync";
 
 const STYLE = {
   booking_added: { box: "border-emerald-200 bg-emerald-50 text-emerald-950", icon: CalendarPlus, iconClass: "text-emerald-700" },
@@ -41,8 +41,7 @@ export function ScheduleBanners() {
   const dismiss = (id: string) => {
     aimFocus(items.map((item) => item.id), id);
     setItems((prev) => prev.filter((item) => item.id !== id));
-    announceNoticesClosed([id]);
-    void dismissScheduleBanner(id);
+    void closeNotices([id], () => dismissScheduleBanner(id));
   };
 
   if (items.length === 0) return null;

@@ -7,7 +7,7 @@ import { useSession } from "next-auth/react";
 import { getMyNotifications, markAllNotificationsRead, markNotificationRead } from "@/app/actions/notificationActions";
 import type { MyNotification } from "@/app/actions/notificationActions";
 import { usePulseChange } from "@/hooks/usePulse";
-import { announceNoticesClosed, onNoticesClosed } from "@/lib/noticeSync";
+import { announceNoticesClosed, closeNotices, onNoticesClosed } from "@/lib/noticeSync";
 
 /** Global bell: the signed-in user's rows from the `notifications` table (the server scopes them to the session). */
 export function NotificationBell() {
@@ -64,8 +64,8 @@ export function NotificationBell() {
 
   const handleMarkAll = async () => {
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    announceNoticesClosed("all");
-    if (!(await markAllNotificationsRead())) refresh();
+    // The write first, then the tab's banners and pop-ups (lib/noticeSync.ts closeNotices).
+    if (!(await closeNotices("all", () => markAllNotificationsRead()))) refresh();
   };
 
   return (
