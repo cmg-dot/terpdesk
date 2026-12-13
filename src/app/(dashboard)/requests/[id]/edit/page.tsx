@@ -185,7 +185,8 @@ export default function EditRequestPage() {
        setting: existingRequest?.setting || "Choose a setting",
        purpose: existingRequest?.details?.purpose || "",
        timeZone: existingRequest?.details?.timeZone || "Pacific Time — Seattle, Los Angeles",
-       modality: existingRequest?.details?.format || "In person",
+       // Already resolved by the one format rule (mapRequestRow), so an online job never starts, or saves, as "In person".
+       modality: existingRequest?.details?.format ?? "",
        appointmentTitle: existingRequest?.title || "",
        repeats: Boolean(existingRequest?.repeats || existingRequest?.details?.repeats || existingRequest?.data?.repeats || existingRequest?.data?.details?.repeats),
        recurrenceNote: existingRequest?.recurrenceNote || existingRequest?.details?.recurrenceNote || existingRequest?.data?.recurrenceNote || existingRequest?.data?.details?.recurrenceNote || "",

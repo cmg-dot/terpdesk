@@ -1,5 +1,5 @@
 import { settingLabel } from "@/lib/settingLabel";
-import { hasPhysicalPlace } from "@/lib/jobPlace";
+import { resolveJobFormat } from "@/lib/jobFormat";
 import { readInterpreterNotes } from "@/lib/interpreterNotes";
 import type { InterpreterNotes } from "@/lib/interpreterNotes";
 import { isMentalHealthJob } from "@/lib/mentalHealth";
@@ -90,14 +90,10 @@ export function interpreterJobView(requestData: unknown, access: JobAccess): Int
   const booked = access === "booked";
 
   const link = text(details.meetingLink) || text(details.virtualLink) || text(data.meetingLink) || text(data.virtualLink);
-  const rawFormat = text(details.format) || text(data.format);
   const venue = text(onsite.venue);
-  const statedFormat = rawFormat || (venue && !venue.toLowerCase().includes("virtual") ? "In person" : "Virtual");
-  const formatSaysVirtual = statedFormat.toLowerCase().includes("virtual");
   // A job that carries a meeting link is online whatever its format says (a form read as "In person" before its link was found
-  // must not hide the link): it is shown as Hybrid when it also has a physical place, else as Virtual.
-  const isVirtual = formatSaysVirtual || Boolean(link);
-  const format = formatSaysVirtual || !link ? statedFormat : hasPhysicalPlace(onsite) ? "Hybrid — in person and virtual" : "Virtual";
+  // must not hide the link): it is shown as Hybrid when it also has a physical place, else as Virtual. The same rule as the emails.
+  const { isVirtual, display: format } = resolveJobFormat(data);
   const setting = settingLabel(data.setting, details.setting);
   const timeZone = text(details.timeZone) || "America/Los_Angeles";
 

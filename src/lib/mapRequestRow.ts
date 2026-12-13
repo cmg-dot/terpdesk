@@ -1,3 +1,4 @@
+import { resolveJobFormat } from "@/lib/jobFormat";
 import { settingLabel } from "@/lib/settingLabel";
 import { formatReference, isCompletedRequest, isNeedsReplacementStatus } from "@/utils/statusEngine";
 import { isPlainVoidData, isReturnedData, returnedInPortal } from "@/lib/voidReasons";
@@ -20,10 +21,10 @@ export function mapRequestRow(row: any, requestOffers: any[]) {
 
   const setting = settingLabel(rowData.setting, details.setting);
 
-  const format = details.format || rowData.format || (onsite.venue && !onsite.venue.toLowerCase().includes('virtual') ? "In person" : "Virtual");
   const meetingLink = details.meetingLink || details.virtualLink || rowData.meetingLink || rowData.virtualLink || null;
-  // A meeting link means the job is online, whatever its saved format says.
-  const isVirtual = format.toLowerCase().includes('virtual') || Boolean(meetingLink);
+  // The one format rule (lib/jobFormat.ts): a meeting link means the job is online, whatever its saved format says. The edit form starts
+  // from this, so a save never writes "In person" back onto an online job.
+  const { display: format, isVirtual } = resolveJobFormat(rowData);
   const meetingId = details.meetingId || rowData.meetingId || null;
   const passcode = details.passcode || details.accessCode || rowData.passcode || rowData.accessCode || null;
   const platform = details.platform || rowData.platform || (meetingLink?.includes('zoom') ? 'Zoom' : meetingLink?.includes('teams') ? 'Microsoft Teams' : meetingLink?.includes('meet.google') ? 'Google Meet' : 'Virtual');

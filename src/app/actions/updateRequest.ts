@@ -7,6 +7,7 @@ import { requests } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { isStateProgram } from "@/lib/stateJob";
+import { resolveJobFormat } from "@/lib/jobFormat";
 import { getIanaZone } from "@/utils/timezone";
 import { resolveEditedTimes } from "@/lib/editTimes";
 import { timeChangeOf } from "@/lib/timeChange";
@@ -96,7 +97,8 @@ export async function updateRequestAction(requestId: string, requested: UpdateRe
   // 2. Resolve Title, Setting, Format, and Location
   const newTitle = payload.appointmentTitle || payload.title || existing.title;
   const newSetting = realSetting(payload.setting) || realSetting(payload.details?.setting) || realSetting(existingData.setting) || realSetting(existingDetails.setting);
-  const newFormat = payload.format || payload.details?.format || payload.modality || existingData.format || existingDetails.format || "In person";
+  // Nothing sent and nothing saved: the one format rule (a meeting link means online), never a blind "In person".
+  const newFormat = payload.format || payload.details?.format || payload.modality || existingData.format || existingDetails.format || resolveJobFormat(existingData).display;
   const isVirtual = newFormat.toLowerCase().includes('virtual');
 
   const newVenue = payload.onsite?.venue || payload.venue || existingOnsite.venue;

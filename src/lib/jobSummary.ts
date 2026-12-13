@@ -1,7 +1,9 @@
 import { positionRole } from "@/lib/positions";
 import { formatInTimeZone } from "date-fns-tz";
 import { formatHoursMinutes } from "@/lib/durationFormat";
+import { billingOrganizationOf } from "@/lib/emailOrganization";
 import { genericSetting } from "@/lib/genericSetting";
+import { resolveJobFormat } from "@/lib/jobFormat";
 import { hasPhysicalPlace } from "@/lib/jobPlace";
 import { isTravelTimeEligible } from "@/lib/travelEligibility";
 import { readInterpreterNotes } from "@/lib/interpreterNotes";
@@ -49,6 +51,11 @@ export interface JobSummary {
   role: string;
   /** Broad program type only: "WA ODHH", "WA Apple Health" or "Agency (general)". Never the client. */
   program: string;
+  /**
+   * A state job's billing organization ("DVR", "WASILC", "SCC", "WSH"), sanitized (lib/emailOrganization.ts), else null. It replaces
+   * `program` in the Program row of the OFFER and BOOKING CONFIRMATION emails only (security.md); every other email keeps `program`.
+   */
+  billingOrganization: string | null;
   /** IANA zone the times above are shown in (not rendered in emails). */
   timeZone: string;
   /** Whether accepting asks "Do you need travel time?": ODHH in person or hybrid only (lib/travelEligibility.ts). A yes/no, so safe for an email's data. */
@@ -100,11 +107,13 @@ export function summarizeJob(request: JobRequestRow, positionNumber?: number): J
     // Keep the "to be confirmed" labels.
   }
 
-  const rawFormat = text(details.format) || text(data.format) || (data.isVirtual ? "Virtual" : "In person");
+  // The app's own rule (lib/jobFormat.ts): a meeting link means online, whatever the saved format says.
+  const format = resolveJobFormat(data);
   const rawSetting = text(details.setting) || text(data.setting);
   const intake = (data.intake ?? {}) as LooseData;
   const rawProgram = text(intake.program) || text(data.program);
-  const hasMeetingLink = [details.meetingLink, details.virtualLink, data.meetingLink, data.virtualLink].some((value) => text(value) !== "");
+  // Mapped to a fixed label so a free-text program value can never leak client detail into an email.
+  const program = /odhh/i.test(rawProgram) ? "WA ODHH" : /apple/i.test(rawProgram) ? "WA Apple Health" : "Agency (general)";
   const title = text(request.title) || text(details.title) || "Interpreting assignment";
   return {
     reference: formatReference(request.id),
@@ -114,15 +123,15 @@ export function summarizeJob(request: JobRequestRow, positionNumber?: number): J
     shortDate,
     timeLabel,
     durationLabel,
-    format: rawFormat,
-    // A meeting link means the job is online, whatever its saved format says.
-    isVirtual: rawFormat.toLowerCase().includes("virtual") || hasMeetingLink,
+    // One of three fixed labels: "In person", "Virtual", "Hybrid (in person and virtual)".
+    format: format.emailLabel,
+    isVirtual: format.isVirtual,
     // One of a fixed set of generic categories (Medical, Legal, Educational, Mental Health, Social Services, Employment, General),
     // never the form's own words (lib/genericSetting.ts). Every email and the email link's pages read this.
     setting: genericSetting(rawSetting),
     role: positionRole(request.data, positionNumber),
-    // Mapped to a fixed label so a free-text program value can never leak client detail into an email.
-    program: /odhh/i.test(rawProgram) ? "WA ODHH" : /apple/i.test(rawProgram) ? "WA Apple Health" : "Agency (general)",
+    program,
+    billingOrganization: billingOrganizationOf(data, program),
     timeZone: zone,
     travelEligible: isTravelTimeEligible(request),
   };

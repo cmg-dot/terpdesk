@@ -6,7 +6,7 @@ import { CLIENT_REQUESTED_EMAIL_LINE } from "@/lib/clientRequested";
 import { writeAuditLog } from "@/lib/audit";
 import { getInterpreterDisplayName } from "@/lib/displayName";
 import { buildTerpDeskEmail, emailActionCard, emailButton, emailDetailsTable, emailHeroButton, emailSecondaryButton, escapeHtml } from "@/lib/emailTemplate";
-import { sanitizeOrganization } from "@/lib/emailOrganization";
+import { organizationCode, sanitizeOrganization } from "@/lib/emailOrganization";
 import { createJobDetailsToken } from "@/lib/jobDetailsToken";
 import { ODHH_VERIFICATION_FORM_URL } from "@/lib/odhhPortal";
 import { summarizeJob } from "@/lib/jobSummary";
@@ -28,7 +28,7 @@ import { resolveRequestTimes } from "@/utils/timezone";
  * The job's rows in an email. `withReference` adds the agency's APT reference, for STAFF emails only: an interpreter email never
  * carries a reference (the APT one is the agency's own, and the SRN is never emailed), it names the job by its date instead.
  */
-export const summaryRows = (s: JobSummary, opts: { withReference?: boolean } = {}) => [
+export const summaryRows = (s: JobSummary, opts: SummaryRowOptions = {}) => [
   ...(opts.withReference ? [{ label: "Reference", value: s.reference }] : []),
   { label: "Assignment", value: s.emailTitle },
   { label: "Date", value: s.dateLabel },
@@ -36,10 +36,16 @@ export const summaryRows = (s: JobSummary, opts: { withReference?: boolean } = {
   { label: "Format", value: s.format },
   { label: "Setting", value: s.setting },
   { label: "Role", value: s.role },
-  { label: "Program", value: s.program },
+  { label: "Program", value: (opts.billingProgram && s.billingOrganization) || s.program },
 ];
 
-export const summaryText = (s: JobSummary, opts: { withReference?: boolean } = {}) => summaryRows(s, opts).map((r) => `${r.label}: ${r.value}`).join("\n");
+interface SummaryRowOptions {
+  withReference?: boolean;
+  /** Program names a state job's billing organization: the OFFER and BOOKING CONFIRMATION emails only (security.md). */
+  billingProgram?: boolean;
+}
+
+export const summaryText = (s: JobSummary, opts: SummaryRowOptions = {}) => summaryRows(s, opts).map((r) => `${r.label}: ${r.value}`).join("\n");
 
 /**
  * The offer email's rows: the usual restricted summary, with an Organization row after the Assignment when the job names a clean
@@ -47,9 +53,11 @@ export const summaryText = (s: JobSummary, opts: { withReference?: boolean } = {
  * contact's name, an email address or a number in the email. Only the OFFER email has this row.
  */
 export function offerRows(s: JobSummary, organization?: string | null): { label: string; value: string }[] {
-  const rows = summaryRows(s);
+  const rows = summaryRows(s, { billingProgram: true });
   const safe = sanitizeOrganization(organization);
-  return safe ? [rows[0], { label: "Organization", value: safe }, ...rows.slice(1)] : rows;
+  // Program already names the billing organization: the same organization is not repeated in its own row.
+  const repeatsProgram = safe !== null && s.billingOrganization !== null && organizationCode(safe) === s.billingOrganization;
+  return safe && !repeatsProgram ? [rows[0], { label: "Organization", value: safe }, ...rows.slice(1)] : rows;
 }
 
 /** How an interpreter email names its job: "Job offer · Tue, Nov 18". */
@@ -165,14 +173,14 @@ export function buildConfirmationEmail(s: JobSummary, name: string, detailsUrl: 
     bodyContent: `
       <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">${copy.heading}${name ? `, ${escapeHtml(name)}` : ""}</h1>
       <p style="margin:0 0 4px;">${copy.intro}</p>
-      ${emailActionCard(`${emailDetailsTable(summaryRows(s))}${detailsBlock}`)}
+      ${emailActionCard(`${emailDetailsTable(summaryRows(s, { billingProgram: true }))}${detailsBlock}`)}
       <p style="margin:0;font-size:13px;color:#6B7280;">For your clients' privacy, location and preparation details are never sent by email. Please don't forward this message.</p>`,
   });
   const text = [
     `${copy.heading}${name ? `, ${name}` : ""}.`,
     "",
     ...(kind === "assigned" ? [copy.intro, ""] : []),
-    summaryText(s),
+    summaryText(s, { billingProgram: true }),
     "",
     detailsUrl
       ? `Full job details (location, program, appointment notes, prep materials): ${detailsUrl}`
