@@ -22,6 +22,8 @@ export interface HtmlCardParams {
     location?: string;
     position?: string;
   };
+  /** "Open terpDESK Portal" (lib/portalLink.ts), for an interpreter who has a login. */
+  portalHref?: string | null;
 }
 
 const LABEL = `font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;`;
@@ -83,6 +85,6 @@ function detailsHtml(raw: NonNullable<HtmlCardParams["jobDetails"]>): string {
   </div>`;
 }
 
-export function renderHtmlCard({ status, title, message, subNotice, jobDetails }: HtmlCardParams): Response {
-  return renderOfferShell({ tone: status, title, message, subNotice, bodyHtml: jobDetails ? detailsHtml(jobDetails) : "" });
+export function renderHtmlCard({ status, title, message, subNotice, jobDetails, portalHref }: HtmlCardParams): Response {
+  return renderOfferShell({ tone: status, title, message, subNotice, bodyHtml: jobDetails ? detailsHtml(jobDetails) : "", portalHref });
 }

@@ -15,6 +15,7 @@ import { logActivity } from "@/lib/requestActivity";
 import { sendBookingConfirmation } from "@/lib/jobEmails";
 import { renderOfferConfirmPage } from "@/lib/offerConfirmPage";
 import { receiptDateLabel, renderHtmlCard } from "@/lib/offerReceiptCard";
+import { portalHrefFor } from "@/lib/portalLink";
 import { resolveOfferLinkState } from "@/lib/offerLinkState";
 import { offerCardTitle } from "@/lib/offerPlace";
 import { offerAnswerColumns } from "@/lib/acceptAnswers";
@@ -134,6 +135,8 @@ async function processResponse(token: string | null, actionParam: string | undef
   }
 
   const { interpreterId, requestId, positionNumber } = payload;
+  // "Open terpDESK Portal" on the receipt: only for an interpreter with a login (lib/portalLink.ts).
+  const portal = (offerId: string | null) => portalHrefFor(interpreterId, offerId);
   const positionIndex = positionIdOf(positionNumber);
   // Set once the database write has committed. After that, nothing may report "expired": the answer is recorded.
   let committed: "accepted" | "declined" | null = null;
@@ -197,12 +200,13 @@ async function processResponse(token: string | null, actionParam: string | undef
     const existingOfferPositions = existingData.offerPositions || {};
 
     const now = new Date();
-    const blockedCard = () =>
+    const blockedCard = async () =>
       renderHtmlCard({
         status: "expired",
         title: "Offer Expired or Invalid",
         message:
           "This link has expired or has already been used. Please reach out to the agency directly.",
+        portalHref: await portal(null),
       });
 
     // 5. STATE LOCK: re-read the current database state before mutating anything
@@ -257,6 +261,7 @@ async function processResponse(token: string | null, actionParam: string | undef
           title: "You're already booked",
           message: "This offer was already accepted, so there is nothing more to do. Your confirmation email has been sent.",
           jobDetails: { title: jobTitle, date: jobDate, time: jobTime, position: roleLabel },
+          portalHref: await portal(alreadyAccepted.id),
         });
       }
     }
@@ -380,6 +385,7 @@ async function processResponse(token: string | null, actionParam: string | undef
           title: "Schedule Conflict",
           message: "Schedule Conflict: You already have a booked assignment during this time.",
           subNotice: "Please resolve the scheduling conflict with the agency before accepting this offer.",
+          portalHref: await portal(null),
           jobDetails: {
             title: jobTitle,
             date: jobDate,
@@ -490,6 +496,7 @@ async function processResponse(token: string | null, actionParam: string | undef
       return renderHtmlCard({
         status: "accepted",
         title: "Offer Accepted!",
+        portalHref: await portal(claimed.id),
         message:
           "You're locked in for this assignment. A confirmation email with a private link to the full job details (location, appointment notes and materials) is on its way.",
         jobDetails: {
@@ -603,6 +610,7 @@ async function processResponse(token: string | null, actionParam: string | undef
         status: "declined",
         title: "Offer Declined",
         message: "Thank you for responding promptly.",
+        portalHref: await portal(null),
         subNotice: "The agency dispatch dashboard has been notified of the vacancy.",
         // Declined: no location at all.
         jobDetails: {
@@ -624,6 +632,7 @@ async function processResponse(token: string | null, actionParam: string | undef
           committed === "accepted"
             ? "Your acceptance is recorded. Your confirmation email may take a moment to arrive."
             : "Your response is recorded. Thank you for letting us know.",
+        portalHref: await portal(committed === "accepted" ? payload.offerId ?? null : null),
       });
     }
     return expiredLinkCard();
@@ -661,6 +670,7 @@ export async function GET(request: NextRequest) {
         title: "You're already booked",
         message: "This offer was already accepted, so there is nothing more to do. Your confirmation email has been sent.",
         jobDetails: { title: state.summary.offerPlace.headline, date: state.summary.dateLabel, time: state.summary.timeLabel, position: state.summary.role },
+        portalHref: await portalHrefFor(payload.interpreterId, payload.offerId ?? null),
       });
     }
   } catch (err) {

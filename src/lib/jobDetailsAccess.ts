@@ -13,6 +13,8 @@ export type JobDetailsAccess =
       ok: true;
       requestId: string;
       interpreterId: string;
+      /** Their accepted offer on this job (the portal button opens it), or null if it can't be found. */
+      offerId: string | null;
       details: JobDetails;
       files: { id: string; fileName: string; sizeBytes: number }[];
       /** Scheduled start (ISO), or null if unknown. Give back is only offered before it. */
@@ -69,6 +71,7 @@ export async function resolveJobDetailsLink(token: string): Promise<JobDetailsAc
     startsAt,
     requestId: request.id,
     interpreterId: payload.interpreterId,
+    offerId: offer?.id ?? null,
     details: jobDetailsFor(request, positionNumber),
     files: shared,
   };

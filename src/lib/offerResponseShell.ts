@@ -5,7 +5,10 @@
  * Anything that comes from the database is escaped by the caller before it is passed in.
  */
 
-export type ShellTone = "accepted" | "declined" | "expired" | "ask";
+import { escapeHtml } from "@/lib/emailTemplate";
+import { PORTAL_LABEL } from "@/lib/portalCopy";
+
+export type ShellTone ="accepted" | "declined" | "expired" | "ask";
 
 const TONES: Record<ShellTone, { circle: string; icon: string }> = {
   accepted: {
@@ -56,9 +59,11 @@ export interface ShellParams {
   /** The part under the message (job details, or the gate's place, table and form). Left-aligned. */
   bodyHtml?: string;
   subNotice?: string;
+  /** "Open terpDESK Portal" (lib/portalLink.ts): only for an interpreter who has a login. Escaped here. */
+  portalHref?: string | null;
 }
 
-export function renderOfferShell({ tone, title, message, bodyHtml = "", subNotice }: ShellParams): Response {
+export function renderOfferShell({ tone, title, message, bodyHtml = "", subNotice, portalHref }: ShellParams): Response {
   const { circle, icon } = TONES[tone];
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -82,6 +87,7 @@ export function renderOfferShell({ tone, title, message, bodyHtml = "", subNotic
       <p class="message">${message}</p>
       ${bodyHtml ? `<div class="body">${bodyHtml}</div>` : ""}
       ${subNotice ? `<div class="sub-notice">${subNotice}</div>` : ""}
+      ${portalHref ? `<a class="btn btn-secondary" href="${escapeHtml(portalHref)}" style="margin-top: 24px; text-decoration: none; display: flex; align-items: center; justify-content: center;">${PORTAL_LABEL}</a>` : ""}
     </div>
     <div class="footer">
       ${SHELL_FOOTER}

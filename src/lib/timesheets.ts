@@ -11,6 +11,8 @@ import { isOnsiteSignatureRequired } from '@/lib/onsiteSignature';
 export interface TimesheetAppointment {
   timesheetId: string;
   requestId: string;
+  /** Whose timesheet it is (the page's portal button checks they have a login). */
+  interpreterId: string;
   title: string;
   startsAt: string;
   endsAt: string;
@@ -51,6 +53,7 @@ export async function getPendingTimesheetByToken(token: string): Promise<Timeshe
     .select({
       timesheetId: timesheets.id,
       requestId: requests.id,
+      interpreterId: timesheets.interpreterId,
       title: requests.title,
       createdAt: requests.createdAt,
       data: requests.data,
@@ -79,6 +82,7 @@ export async function getPendingTimesheetByToken(token: string): Promise<Timeshe
   return {
     timesheetId: row.timesheetId,
     requestId: row.requestId,
+    interpreterId: row.interpreterId,
     title: row.title,
     startsAt,
     endsAt,
@@ -101,14 +105,14 @@ const SUCCESS_WINDOW_MS = 15 * 60_000;
  * A link whose timesheet was submitted moments ago (so the page re-render right after submitting, or a quick reload,
  * shows the success screen). Returns null for anything else, including the same link opened later.
  */
-export async function getRecentTimesheetSubmission(token: string): Promise<{ title: string; submittedAt: string } | null> {
+export async function getRecentTimesheetSubmission(token: string): Promise<{ title: string; submittedAt: string; interpreterId: string } | null> {
   if (!TOKEN_PATTERN.test(token)) return null;
   const since = new Date(Date.now() - SUCCESS_WINDOW_MS);
   const [row] = await db
-    .select({ title: requests.title, submittedAt: timesheets.submittedAt })
+    .select({ title: requests.title, submittedAt: timesheets.submittedAt, interpreterId: timesheets.interpreterId })
     .from(timesheets)
     .innerJoin(requests, eq(timesheets.requestId, requests.id))
     .where(and(eq(timesheets.tokenHash, hashToken(token)), inArray(timesheets.status, ['submitted', 'approved']), gt(timesheets.submittedAt, since)))
     .limit(1);
-  return row?.submittedAt ? { title: row.title, submittedAt: row.submittedAt.toISOString() } : null;
+  return row?.submittedAt ? { title: row.title, submittedAt: row.submittedAt.toISOString(), interpreterId: row.interpreterId } : null;
 }

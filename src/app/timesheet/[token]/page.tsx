@@ -1,5 +1,7 @@
 import { TimesheetForm } from "@/components/features/TimesheetForm";
 import { TimesheetSubmitted } from "@/components/features/TimesheetSubmitted";
+import { PortalButton } from "@/components/public/PortalButton";
+import { portalHrefFor } from "@/lib/portalLink";
 import { getPendingTimesheetByToken, getRecentTimesheetSubmission } from "@/lib/timesheets";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +18,17 @@ const formatWhen = (iso: string, timeZone: string): string =>
     timeZone,
   }).format(new Date(iso));
 
-const Shell = ({ children }: { children: React.ReactNode }) => (
+/** The card every screen of this page sits in; the portal button (owner: only for a login) goes under its content. */
+const Shell = ({ children, portalHref = null }: { children: React.ReactNode; portalHref?: string | null }) => (
   <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center py-12 px-4 sm:px-6">
     <div className="w-full max-w-md mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
       <div className="bg-[var(--pill)] px-6 py-4 flex justify-between items-center">
         <span className="text-white font-bold tracking-wide">TerpDESK</span>
       </div>
-      <div className="p-6 sm:p-8">{children}</div>
+      <div className="p-6 sm:p-8">
+        {children}
+        {portalHref && <div className="mt-6"><PortalButton href={portalHref} /></div>}
+      </div>
     </div>
   </div>
 );
@@ -35,7 +41,7 @@ export default async function TimesheetPage({ params }: PageProps) {
     const recent = await getRecentTimesheetSubmission(params.token);
     if (recent) {
       return (
-        <Shell>
+        <Shell portalHref={await portalHrefFor(recent.interpreterId, null)}>
           <TimesheetSubmitted title={recent.title} />
         </Shell>
       );
@@ -54,7 +60,7 @@ export default async function TimesheetPage({ params }: PageProps) {
   const zone = appointment.ianaZone;
 
   return (
-    <Shell>
+    <Shell portalHref={await portalHrefFor(appointment.interpreterId, null)}>
       <h1 className="mb-4 text-xl font-semibold text-gray-900">Submit your timesheet</h1>
       <dl className="mb-6 space-y-2 rounded-lg bg-gray-50 p-4 text-sm">
         <div>

@@ -7,9 +7,11 @@ import { ClarificationButton } from "@/components/jobDetails/ClarificationButton
 import { ActivityLog } from "@/components/requests/ActivityLog";
 import { AgencyMessageList } from "@/components/jobDetails/AgencyMessageList";
 import { GiveBackButton } from "@/components/jobDetails/GiveBackButton";
+import { PortalButton } from "@/components/public/PortalButton";
 import { writeAuditLog } from "@/lib/audit";
 import { resolveJobDetailsLink } from "@/lib/jobDetailsAccess";
 import { normalizeUrl } from "@/lib/linkify";
+import { portalHrefFor } from "@/lib/portalLink";
 import { logError } from "@/lib/logError";
 import { listActivityForInterpreter, listAgencyMessages } from "@/lib/requestActivity";
 import type { ActivityItem, AgencyMessage } from "@/lib/requestActivity";
@@ -58,7 +60,9 @@ export default async function JobDetailsPage({ searchParams }: { searchParams: {
   let activity: ActivityItem[] = [];
   let messages: AgencyMessage[] = [];
   let canGiveBack = false;
+  let portalHref: string | null = null;
   if (access.ok) {
+    portalHref = await portalHrefFor(access.interpreterId, access.offerId);
     // Only messages addressed to THIS interpreter (on a team job, never the other interpreter's).
     messages = await listAgencyMessages(access.requestId, access.interpreterId).catch((err: unknown) => {
       logError("JobDetailsPage.messages", err);
@@ -91,6 +95,8 @@ export default async function JobDetailsPage({ searchParams }: { searchParams: {
                 {access.details.stateReference ? `${access.details.stateReference} · ` : ""}Please don&apos;t share this page.
               </p>
             </div>
+
+            <PortalButton href={portalHref} />
 
             {messages.length > 0 && (
               <Card title="Messages from the agency">
