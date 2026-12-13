@@ -22,6 +22,19 @@ export function revealFocusTarget(row: HTMLElement | null): HTMLElement | null {
   return row.querySelector<HTMLElement>("input:not(:disabled)") ?? row;
 }
 
+/**
+ * After a banner is dismissed: focus the dismiss button of the banner `id` names (lib/noticeSync.ts focusTargetAfterDismiss), else the
+ * page's heading (made focusable for this), so keyboard and screen reader users aren't dropped at the top of the document.
+ */
+export function focusDismissTarget(id: string | null, root: ParentNode = document): void {
+  const next = id ? root.querySelector<HTMLElement>(`[data-dismiss-id="${CSS.escape(id)}"]`) : null;
+  if (next) return next.focus();
+  const heading = root.querySelector<HTMLElement>("main h1");
+  if (!heading) return;
+  if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+  heading.focus();
+}
+
 /** Where focus goes when a panel closes: back to what opened it, or, when that is gone from the page, to the fallback (the page heading). */
 export function returnFocusTarget(previous: HTMLElement | null, fallback: HTMLElement | null): HTMLElement | null {
   return previous && previous.isConnected ? previous : fallback;

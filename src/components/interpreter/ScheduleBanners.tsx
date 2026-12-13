@@ -5,7 +5,9 @@ import Link from "next/link";
 import { CalendarClock, CalendarMinus, CalendarPlus, CalendarX, MessageCircleReply, X } from "lucide-react";
 import { dismissScheduleBanner, getMyScheduleBanners } from "@/app/actions/scheduleBanners";
 import type { ScheduleBanner } from "@/app/actions/scheduleBanners";
+import { useNoticeDismissFocus } from "@/hooks/useNoticeDismissFocus";
 import { usePulseChange } from "@/hooks/usePulse";
+import { announceNoticesClosed, onNoticesClosed, withoutClosed } from "@/lib/noticeSync";
 
 const STYLE = {
   booking_added: { box: "border-emerald-200 bg-emerald-50 text-emerald-950", icon: CalendarPlus, iconClass: "text-emerald-700" },
@@ -32,8 +34,14 @@ export function ScheduleBanners() {
   // without a refresh. (A state update after the page was left is ignored by React.)
   usePulseChange(() => void load());
 
+  // Read in the bell or the pop-up: gone here too, at once (lib/noticeSync.ts).
+  useEffect(() => onNoticesClosed((closed) => setItems((prev) => withoutClosed(prev, closed))), []);
+  const aimFocus = useNoticeDismissFocus(items);
+
   const dismiss = (id: string) => {
+    aimFocus(items.map((item) => item.id), id);
     setItems((prev) => prev.filter((item) => item.id !== id));
+    announceNoticesClosed([id]);
     void dismissScheduleBanner(id);
   };
 
@@ -55,7 +63,7 @@ export function ScheduleBanners() {
                 </Link>
               )}
             </div>
-            <button type="button" onClick={() => dismiss(item.id)} aria-label="Dismiss" className="rounded-full p-1 opacity-70 transition-opacity hover:opacity-100">
+            <button type="button" data-dismiss-id={item.id} onClick={() => dismiss(item.id)} aria-label={`Dismiss: ${item.title}`} className="rounded-full p-1 opacity-70 transition-opacity hover:opacity-100">
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

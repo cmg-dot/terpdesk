@@ -6,8 +6,10 @@ import { CalendarCheck, Hourglass, MessageCircleQuestion, UserMinus, X } from "l
 import { dismissAgencyBanner, getMyAgencyBanners } from "@/app/actions/agencyBanners";
 import type { AgencyBanner } from "@/app/actions/agencyBanners";
 import { AnswerQuestionDialog } from "@/components/requests/AnswerQuestionDialog";
+import { useNoticeDismissFocus } from "@/hooks/useNoticeDismissFocus";
 import { usePulseChange } from "@/hooks/usePulse";
 import { parseQuestionHref } from "@/lib/clarificationThread";
+import { announceNoticesClosed, onNoticesClosed, withoutClosed } from "@/lib/noticeSync";
 
 /** The request (and question) an interpreter's-question notice is about; null for any other notice. */
 const target = (item: AgencyBanner) => (item.kind === "offer_question" ? parseQuestionHref(item.href) : null);
@@ -45,11 +47,25 @@ export function AgencyBanners() {
   // The 15-second pulse (hooks/usePulse.ts, also on focus) says when something new arrived: re-read the notices then.
   usePulseChange(() => void load());
 
+  // Read in the bell or the pop-up: gone here too, at once (lib/noticeSync.ts); the next read settles the "+N more" count.
+  useEffect(() => onNoticesClosed((closed) => {
+    setItems((prev) => withoutClosed(prev, closed));
+    if (closed === "all") setTotal(0);
+    else void load();
+  }), [load]);
+  const aimFocus = useNoticeDismissFocus(items);
+
   const dismiss = async (id: string) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
     setTotal((n) => Math.max(0, n - 1));
+    announceNoticesClosed([id]);
     await dismissAgencyBanner(id).catch(() => undefined);
     void load();
+  };
+  // The × (not opening it, which leaves the page): focus moves on to the next banner.
+  const dismissWithX = (id: string) => {
+    aimFocus(items.map((item) => item.id), id);
+    void dismiss(id);
   };
 
   const open = (item: AgencyBanner) => {
@@ -86,7 +102,7 @@ export function AgencyBanners() {
                 Answer question
               </button>
             )}
-            <button type="button" onClick={() => void dismiss(item.id)} aria-label={`Dismiss: ${item.title}`} className="rounded-full p-1 opacity-70 transition-opacity hover:opacity-100">
+            <button type="button" data-dismiss-id={item.id} onClick={() => dismissWithX(item.id)} aria-label={`Dismiss: ${item.title}`} className="rounded-full p-1 opacity-70 transition-opacity hover:opacity-100">
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

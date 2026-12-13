@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { getMyNotifications, markAllNotificationsRead, markNotificationRead } from "@/app/actions/notificationActions";
 import type { MyNotification } from "@/app/actions/notificationActions";
 import { usePulseChange } from "@/hooks/usePulse";
+import { announceNoticesClosed, onNoticesClosed } from "@/lib/noticeSync";
 
 /** Global bell: the signed-in user's rows from the `notifications` table (the server scopes them to the session). */
 export function NotificationBell() {
@@ -41,6 +42,11 @@ export function NotificationBell() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Closed on a banner or the pop-up: read here too, at once (lib/noticeSync.ts).
+  useEffect(() => onNoticesClosed((closed) => {
+    setItems((prev) => prev.map((n) => (closed === "all" || closed.includes(n.id) ? { ...n, isRead: true } : n)));
+  }), []);
+
   const unreadCount = items.filter((n) => !n.isRead).length;
 
   const handleClick = (item: MyNotification) => {
@@ -51,11 +57,14 @@ export function NotificationBell() {
         if (!ok) refresh();
       });
     }
+    // Read means done: off the banner and the pop-up too (the server closed it on the banner as well).
+    announceNoticesClosed([item.id]);
     if (item.href) router.push(item.href);
   };
 
   const handleMarkAll = async () => {
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    announceNoticesClosed("all");
     if (!(await markAllNotificationsRead())) refresh();
   };
 

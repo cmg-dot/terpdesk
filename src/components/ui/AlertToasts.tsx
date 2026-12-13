@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { markNotificationRead } from "@/app/actions/notificationActions";
 import { getNewAlerts } from "@/app/actions/pulse";
 import { AlertToastStack } from "@/components/ui/AlertToastStack";
 import { usePulse, usePulseChange } from "@/hooks/usePulse";
+import { announceNoticesClosed, onNoticesClosed } from "@/lib/noticeSync";
 import { TOAST_MS, capToasts, nextToasts } from "@/lib/pulse";
 import type { AlertToast } from "@/lib/pulse";
 
@@ -55,10 +57,25 @@ export function AlertToasts() {
     return () => pending.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
+  // Read or closed in the bell or on a banner: the pop-up goes too (lib/noticeSync.ts).
+  useEffect(() => onNoticesClosed((closed) => {
+    if (closed !== "all") return closed.forEach(close);
+    timers.current.forEach((timer) => window.clearTimeout(timer));
+    timers.current.clear();
+    setToasts([]);
+  }), [close]);
+
+  // Opening it or closing it with × is reading it: done in the bell and on the banner too. Closing by itself after a few
+  // seconds changes nothing (the banner and the bell still have it).
+  const done = (id: string) => {
+    close(id);
+    announceNoticesClosed([id]);
+    void markNotificationRead(id).catch(() => undefined);
+  };
   const open = (toast: AlertToast) => {
-    close(toast.id);
+    done(toast.id);
     if (toast.href) router.push(toast.href);
   };
 
-  return <AlertToastStack toasts={toasts} onOpen={open} onClose={close} />;
+  return <AlertToastStack toasts={toasts} onOpen={open} onClose={done} />;
 }
