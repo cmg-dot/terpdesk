@@ -24,6 +24,8 @@ import { AssignedByBadge } from "@/components/interpreter/AssignedByBadge";
 import { CollapsibleCard } from "@/components/ui/CollapsibleCard";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { jobCalendarHref } from "@/lib/interpreterCalendarAddress";
+import { jobCopyText } from "@/lib/jobCopyText";
+import { CopyJobDetailsButton } from "@/components/interpreter/CopyJobDetailsButton";
 import { interpreterReference } from "@/utils/statusEngine";
 import { offerDeadlineLabel } from "@/lib/offerDeadline";
 import { TeamContactsCard } from "@/components/interpreter/TeamContactsCard";
@@ -1332,7 +1334,7 @@ export default function JobDetailPage() {
               })()}
             </p>
           </div>
-          <div className="flex items-center gap-3 shrink-0 sm:mt-2">
+          <div className="flex flex-wrap items-center gap-3 shrink-0 sm:mt-2">
             {isAppointmentHappeningNow(job, currentTime) && (
               <HappeningNowBadge />
             )}
@@ -1351,6 +1353,16 @@ export default function JobDetailPage() {
               </span>
             )}
             {job.status === 'booked' && <UpdatedBadge update={job.detailsUpdated} endsAt={job.endsAt} className="h-7 text-[12px]" />}
+            {/* Logistics only (owner): never the client's name, notes or references (lib/jobCopyText.ts). */}
+            {job.status === 'booked' && (
+              <CopyJobDetailsButton
+                text={jobCopyText({
+                  startsAt: job.startsAt, endsAt: job.endsAt, timeZone: job.details?.timeZone || job.timeZone, isVirtual: job.isVirtual,
+                  format: job.format, setting: job.setting, platform: job.platform, meetingLink: job.meetingLink || job.virtualLink,
+                  meetingId: job.meetingId, location: job.location, onsite: job.onsite,
+                })}
+              />
+            )}
             <Link href={jobCalendarHref(job.startsAt, job.details?.timeZone || job.timeZone)} className="bg-white border border-gray-200 text-[var(--ink)] text-sm px-4 py-1.5 rounded-full hover:bg-gray-50 transition-colors ">
               View in calendar
             </Link>
