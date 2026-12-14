@@ -12,7 +12,7 @@ export function ClosingCta({ demoHref }: { demoHref: string | null }) {
         <Reveal>
           <h2 id="closing-title" className="text-3xl font-bold tracking-tight sm:text-4xl">Ready when you are</h2>
           <p className="mx-auto mt-3 max-w-xl text-[17px] leading-relaxed text-[var(--sidebar-muted)]">
-            Tell us how your agency works and we will set up your workspace with you. Interpreters can start on their own today.
+            {CTA.closingNote}
           </p>
         </Reveal>
         <Reveal delay={0.08} className="mt-8 flex flex-wrap items-center justify-center gap-3">

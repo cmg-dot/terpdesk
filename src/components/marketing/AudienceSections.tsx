@@ -77,6 +77,7 @@ export function AudienceSections({ initial = "agencies" }: { initial?: Audience 
             <div key={a} role="tabpanel" id={`panel-${a}`} aria-labelledby={`tab-${a}`} hidden={a !== audience} className="mt-8">
               <m.div key={a === audience ? `on-${a}` : `off-${a}`} initial={a === audience && switched ? { opacity: 0, y: 10 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
                 <p className="max-w-2xl text-[18px] leading-relaxed text-[var(--tint-ink)]">{AUDIENCES[a].promise}</p>
+                {AUDIENCES[a].note && <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[var(--tint-ink)]">{AUDIENCES[a].note}</p>}
                 <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="list">
                   {AUDIENCES[a].features.map((f, i) => (
                     <li key={f.id}>

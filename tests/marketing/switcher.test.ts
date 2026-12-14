@@ -76,6 +76,15 @@ describe("the panels", () => {
     const cards = Array.from(html.matchAll(/<article[^]*?<[/]article>/g), (m) => m[0]).filter((c) => c.includes("Coming soon"));
     assert.deepEqual(cards.map((c) => /Billing preparation|Personal invoices/.exec(c)?.[0]), ["Billing preparation"]);
   });
+  it("chips the three Interpreter Pro cards, and shows the free vs Pro note in the interpreters panel only", async () => {
+    const html = await draw();
+    const cards = Array.from(html.matchAll(/<article[^]*?<[/]article>/g), (m) => m[0]).filter((c) => c.includes("data-pro-chip"));
+    assert.deepEqual(cards.map((c) => /Your own work records|Calendar feed and open times|Personal invoices/.exec(c)?.[0]), ["Your own work records", "Calendar feed and open times", "Personal invoices"]);
+    assert.ok(cards.every((c) => c.includes(">Interpreter Pro<")));
+    const interpreters = html.slice(html.indexOf('id="panel-interpreters"'));
+    assert.ok(interpreters.includes(AUDIENCES.interpreters.note ?? "missing"));
+    assert.equal(html.slice(0, html.indexOf('id="panel-interpreters"')).includes("Agency work is always free"), false);
+  });
   it("has one heading for the features and one for how it works, and the steps of both audiences in order", async () => {
     const html = await draw();
     assert.equal((html.match(/<h2[\s>]/g) ?? []).length, 2);

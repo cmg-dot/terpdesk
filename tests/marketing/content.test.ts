@@ -68,6 +68,41 @@ describe("features", () => {
   });
 });
 
+describe("free vs Interpreter Pro (2026-12-15: card-required 14-day trial; no prices on this page)", () => {
+  const answer = (q: RegExp): string => content.FAQ.find((f) => q.test(f.q))?.a ?? "";
+  it("marks exactly the interpreter's own-work features as Interpreter Pro", () => {
+    const all = [...content.AUDIENCES.agencies.features, ...content.AUDIENCES.interpreters.features];
+    assert.deepEqual(all.filter((f) => f.pro).map((f) => f.id), ["records", "sharing", "personal-invoices"]);
+  });
+  it("tells interpreters agency work is free and their own workspace is Interpreter Pro, with a 14-day free trial", () => {
+    const note = content.AUDIENCES.interpreters.note ?? "";
+    for (const part of ["Agency work is always free", "agency jobs, hours, mileage and your profile", "Interpreter Pro", "14-day free trial"]) assert.ok(note.includes(part), part);
+    assert.equal(content.AUDIENCES.agencies.note, undefined);
+  });
+  it("no FAQ answer implies personal records come free", () => {
+    const all = content.FAQ.map((f) => f.a).join(" ");
+    for (const gone of ["keep your calendar, mileage and records in one place", "Interpreters can create an account today."]) assert.equal(all.includes(gone), false, gone);
+    for (const q of [/without an agency/i, /cost/i]) {
+      const a = answer(q);
+      for (const part of ["free", "Interpreter Pro", "14-day free trial"]) assert.ok(a.includes(part), `${q}: ${part}`);
+    }
+    assert.ok(answer(/without an agency/i).includes("your own jobs, invoices, expenses and tax summary, CEUs, glossary, calendar feed and open-times links"));
+    assert.ok(answer(/who is terpdesk for/i).includes("with Interpreter Pro"));
+  });
+  it("the closing line offers a free account and the Interpreter Pro trial", async () => {
+    assert.equal(content.CTA.closingNote, "Tell us how your agency works and we will set up your workspace with you. Interpreters can create a free account today and try Interpreter Pro free for 14 days.");
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync("src/components/marketing/ClosingCta.tsx", "utf8");
+    assert.ok(source.includes("{CTA.closingNote}") && !source.includes("start on their own today"));
+  });
+  it("the standalone tour row and the last interpreter step say it is Interpreter Pro", () => {
+    const s = content.TOUR.find((t) => t.id === "standalone");
+    assert.match(s?.body ?? "", /^No agency yet\? With Interpreter Pro,/);
+    assert.ok(s?.bullets.includes("Interpreter Pro starts with a 14-day free trial. Agency work is always free."));
+    assert.match(content.AUDIENCES.interpreters.steps[3].body, /^With Interpreter Pro,/);
+  });
+});
+
 describe("the rest", () => {
   it("has a FAQ, navigation and hero copy", () => {
     assert.ok(content.FAQ.length >= 5 && content.FAQ.every((f) => f.q && f.a));

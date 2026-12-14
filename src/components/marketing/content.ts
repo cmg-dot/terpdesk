@@ -11,6 +11,8 @@ export interface Feature {
   title: string;
   body: string;
   status: FeatureStatus;
+  /** Part of Interpreter Pro (the interpreter's own workspace); everything else is free. Shown as a chip, never with a price. */
+  pro?: true;
 }
 export interface Step {
   title: string;
@@ -32,7 +34,7 @@ export const NAV = [
   { label: "Security", href: "#security" },
 ] as const;
 
-export const AUDIENCES: Record<Audience, { label: string; promise: string; features: Feature[]; steps: Step[] }> = {
+export const AUDIENCES: Record<Audience, { label: string; promise: string; note?: string; features: Feature[]; steps: Step[] }> = {
   agencies: {
     label: "Agencies",
     promise: "Run your agency from one workspace: from the first request to approved hours.",
@@ -54,19 +56,20 @@ export const AUDIENCES: Record<Audience, { label: string; promise: string; featu
   interpreters: {
     label: "Interpreters",
     promise: "Everything about your work in one place: your offers, your time, and your own records.",
+    note: "Agency work is always free: your agency jobs, hours, mileage and your profile. The tools marked Interpreter Pro are for your own work, and start with a 14-day free trial.",
     features: [
       { id: "offers", title: "Offers and availability", body: "See offers from every agency you work with, accept or decline, and say when you are open.", status: "live" },
       { id: "calendar-mileage", title: "Calendar and mileage", body: "Your jobs in one calendar, with the miles you drive kept for you.", status: "live" },
       { id: "prep", title: "Prep materials", body: "The details and prep for a job are with the job, ready before you arrive.", status: "live" },
-      { id: "records", title: "Your own work records", body: "Log your own jobs, expenses, CEUs and glossary. They are private to you: agencies never see them.", status: "live" },
-      { id: "sharing", title: "Calendar feed and open times", body: "Subscribe to your jobs in your phone's calendar, or share your open times with a link you can turn off.", status: "live" },
-      { id: "personal-invoices", title: "Personal invoices", body: "Turn your own jobs into numbered invoices for the organizations you bill directly.", status: "live" },
+      { id: "records", title: "Your own work records", body: "Log your own jobs, expenses, CEUs and glossary. They are private to you: agencies never see them.", status: "live", pro: true },
+      { id: "sharing", title: "Calendar feed and open times", body: "Subscribe to your jobs in your phone's calendar, or share your open times with a link you can turn off.", status: "live", pro: true },
+      { id: "personal-invoices", title: "Personal invoices", body: "Turn your own jobs into numbered invoices for the organizations you bill directly.", status: "live", pro: true },
     ],
     steps: [
       { title: "An agency offers you a job", body: "You see it in the app, or in an email with a link." },
       { title: "You answer", body: "Accept or decline. Your calendar is checked so you are not double booked." },
       { title: "You do the job and submit hours", body: "Your hours and miles go to the agency for review." },
-      { title: "Your own records stay yours", body: "Your personal jobs, expenses and notes are kept for you alone." },
+      { title: "Your own records stay yours", body: "With Interpreter Pro, your personal jobs, expenses and notes are kept for you alone." },
     ],
   },
 };
@@ -151,11 +154,12 @@ export function buildTour(s: { billing: FeatureStatus; invoices: FeatureStatus }
       id: "standalone",
       title: "Interpreters can work on their own too",
       lead: "Interpreters",
-      body: "No agency yet? An interpreter can use terpDESK on their own: log personal jobs with their hours and miles, track expenses, keep CEUs and a glossary, and connect an agency later.",
+      body: "No agency yet? With Interpreter Pro, an interpreter can use terpDESK on their own: log personal jobs with their hours and miles, track expenses, keep CEUs and a glossary, and connect an agency later.",
       bullets: [
         "Your own jobs, expenses, CEUs and glossary are private to you.",
         "Totals show your worked hours and counted miles for the last 30 days, 90 days and all time.",
         s.invoices === "soon" ? "Personal invoices are coming soon." : "Turn your own jobs into numbered invoices for the organizations you bill directly.",
+        "Interpreter Pro starts with a 14-day free trial. Agency work is always free.",
       ],
       caption: "My work and Prep on a phone: personal jobs with hours and miles, and a glossary. Real screens with invented people.",
     },
@@ -171,12 +175,18 @@ export const BADGES = [
 ] as const;
 
 export const FAQ: { q: string; a: string }[] = [
-  { q: "Who is terpDESK for?", a: "Interpreting agencies, and the interpreters who work with them. Independent interpreters can use it on their own too." },
+  { q: "Who is terpDESK for?", a: "Interpreting agencies, and the interpreters who work with them. Independent interpreters can use it on their own too, with Interpreter Pro." },
   { q: "How does an agency get started?", a: "Contact us for agency onboarding. We will talk through how your agency works and set up your workspace with you." },
-  { q: "Can an interpreter use terpDESK without an agency?", a: "Yes. Create an interpreter account and keep your calendar, mileage and records in one place. Connecting to an agency is optional and you can do it later." },
+  {
+    q: "Can an interpreter use terpDESK without an agency?",
+    a: "Yes. An interpreter account is free, and so is all your agency work. Working on your own uses Interpreter Pro: your own jobs, invoices, expenses and tax summary, CEUs, glossary, calendar feed and open-times links. It starts with a 14-day free trial. Connecting to an agency is optional and you can do it later.",
+  },
   { q: "Does terpDESK read my email?", a: "No. It reads only messages you choose to forward to its import address, using programmed text-matching rules, not AI. Forwarded messages are removed from temporary storage within 7 days." },
   { q: "How is client information protected?", a: "Agency and interpreter workspaces are separate, you are signed out after 30 minutes of inactivity, emails to interpreters carry only a short summary with no client or patient names, and server logs are scrubbed. Agencies decide what they put in. Our Privacy Policy has the details." },
-  { q: "What does it cost?", a: "Agency onboarding is by conversation, so contact us. Interpreters can create an account today." },
+  {
+    q: "What does it cost?",
+    a: "Agency onboarding is by conversation, so contact us. For interpreters, the account and all agency work (agency jobs, hours, mileage and your profile) are free. Interpreter Pro, for your own workspace, starts with a 14-day free trial, and you can cancel anytime.",
+  },
   { q: "Is there a demo?", a: "Yes. The live demo is a sandbox where every agency, client and interpreter is fictional." },
 ];
 
@@ -207,6 +217,7 @@ export const CTA = {
   demo: "Explore live demo",
   watch: "Watch the tour",
   interpreter: "Interpreters: create your account",
+  closingNote: "Tell us how your agency works and we will set up your workspace with you. Interpreters can create a free account today and try Interpreter Pro free for 14 days.",
   signIn: "Sign in",
 } as const;
 

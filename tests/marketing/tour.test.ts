@@ -132,6 +132,7 @@ describe("the tour's honest wording", () => {
   it("says the standalone row works without an agency, with the sourced privacy wording", () => {
     const s = TOUR.find((x) => x.id === "standalone")!;
     assert.match(s.body, /no agency/i);
+    assert.match(s.body, /Interpreter Pro/);
     assert.ok(s.bullets.join(" ").includes("jobs, expenses, CEUs and glossary"));
   });
   it("says approval is not pay or an invoice", async () => assert.match(text(row(await page(), "hours")), /not (a payment|create pay)|does not create pay/i));
