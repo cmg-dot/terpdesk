@@ -48,8 +48,33 @@ An agency only counts as the first word of a piece, so "Renee Takeuchi DVR" and 
 - **Pass the value through, with a person-name detector:** a name is indistinguishable from "Olympic College" or "Sound Mental" without org words, so contacts would leak or real names would be lost.
 - **A longer allowlist:** misses every new branch Josie meets and needs a code change each time.
 
-## Known limits (my calls)
+## Review (fresh Opus review, 2026-12-14): the rule was tightened
 
-- A single upper-case word reads as a code ("RENEE" alone would show). A first name alone in the billing field is unlikely.
-- A clinic named after a person ("Renee Takeuchi Health") shows. That is the organization's own name.
+The first rule above let a person's name through several other shapes. The rule that shipped is `billingOrganizationName` as it now reads, and `security.md` section 4 describes it. Steps 2 to 4 of the first rule are superseded.
+
+The leaks the review found:
+- **A known code at the start of a piece let anything after it through:** "DVR/Renee Takeuchi", "DVR: …", "DVR John Smith", "DVR attn …", and a newline or a Unicode dash.
+- **Any upper-case word counted as a code:** "NGUYEN", and "SMITH, JOHN" read "SMITH". When a client has no billing organization, the request form copies the client's own name into the billing field, and an Apple Health client can be an individual, so a client's surname could reach the email.
+- **An organization word let a name in the same piece through:** "Seattle Children's Jane Doe", "Jane Doe at Sound Mental Health", "Medical appt for John Smith".
+- **Fewer than 4 digits let addresses and ID fragments through:** "Office at 12 Main St", "DVR SRN 202".
+
+The fixes, each covered by a failing test first (`tests/jobs/programBillingOrg.test.ts`, "review fixes"):
+- **Splitting:** the field is split at line breaks, any Unicode dash with spaces around it, and `, ; : | / ( ) [ ]`. "c/o" reads as "attn". Each piece is trimmed of stray dashes.
+- **Codes:** only KNOWN agency codes count as codes (the acronym list plus SCC, WSH and DOL), with at most a one-word branch. A known code that opens a longer piece shows the code alone.
+- **Names:** a name must END with an organization word or a health system, or read "<organization word> of ...". It may have no digit, and no title, credential or person word (Dr., MD, attn, at, patient, client, appt, visit, counselor).
+- **Apostrophe:** "Childrens" without an apostrophe counts as an organization word.
+
+## Known limits
+
+- **A name directly before the organization's name** in the same piece shows as written: "Jane Doe Seattle Children's".
+- **A practice named after a person** shows: "Renee Takeuchi Health".
+- **A one-word branch after a known code** shows, so "DOL-Renee" would. A two-word branch reads as the code alone: "DOL-Port Angeles" reads "DOL".
+- **Unknown codes are left out:** "University of Washington - DECOD" reads "University of Washington".
+- **Names that don't end with an organization word** give "WA ODHH": Providence, Swedish, WorkSource, City of Seattle and similar. None of these showed before either, and Josie can tell us which ones she meets.
+
+## Deferred minors
+
+- "- ODHH - Office of the Deaf and Hard of Hearing" shows the description, not "WA ODHH".
+- The offer shows both "Seattle Children's" (Program) and "Seattle Children's Hospital" (Organization). This is cosmetic.
+- **Pre-existing, not in this change:** the offer email's own Organization row (`sanitizeOrganization`) still accepts shapes like "DVR Renee Takeuchi". The same piece filter would fix it, as a separate follow-up.
 - No stored data changes. The rule reads `requester.billOrg` when the email is built, so existing jobs pick it up in their next offer or confirmation email.

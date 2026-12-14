@@ -105,7 +105,7 @@ describe("the billing organization", () => {
   it("its code, as the state form writes it", () => {
     assert.equal(billingOrganizationName("- DVR - DVR Access for Employees"), "DVR");
     assert.equal(billingOrganizationName("  SCC "), "SCC");
-    assert.equal(billingOrganizationName("University of Washington - DECOD"), "University of Washington - DECOD");
+    assert.equal(billingOrganizationName("University of Washington - DECOD"), "University of Washington");
   });
   it("a state job names DVR, WASILC, SCC or WSH", () => {
     for (const code of ["DVR", "WASILC", "SCC", "WSH"]) assert.equal(billed(code).billingOrganization, code, code);

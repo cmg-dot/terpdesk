@@ -31,38 +31,52 @@ export function sanitizeOrganization(value: unknown): string | null {
   return named ? text : null;
 }
 
-/** A short code as the state writes it, as the whole piece: DVR, WASILC, L&I, or one with a regional branch (DOL-Lakewood, DOL-Port Angeles). */
-const CODE = /^[A-Z][A-Z&]{1,7}(?:-[A-Z][a-z]+(?: [A-Z][a-z]+)?)?$/;
-/** Agencies that may open a longer name ("DVR Access for Employees", "DSHS Region 3"): only as its FIRST word, so "Renee Takeuchi DVR" is not one. */
-const LEADING_AGENCY = new RegExp(`^(?:${ACRONYMS}|SCC|WSH|DOL)\\b`);
-/** Words that make a piece an organization's name (lib/stateOrganization.ts's list, without its agency acronyms, which only count first). */
-const ORGANIZATION_WORD =
-  /\b(?:hospital|clinic|center|centre|medical|health|healthcare|university|college|school|district|department|dept|services|court|courts|office|division|agency|county|foundation|academy|institute|library|children's|inc|llc)\b/i;
+/** The agencies a state form names by code: the known acronyms plus billing-only codes. Upper case, as the state writes them. */
+const AGENCY = `${ACRONYMS}|SCC|WSH|DOL`;
+/** A known agency as the whole piece, with at most a one-word branch: DVR, L&I, DOL-Lakewood. */
+const AGENCY_PIECE = new RegExp(`^(?:${AGENCY})(?:-[A-Z][a-z]+)?$`);
+/** A known agency opening a longer piece ("DVR Access for Employees", "DVR John Smith", "DOL-Port Angeles"): only the agency shows. */
+const LEADING_AGENCY = new RegExp(`^(${AGENCY})(?=[\\s-])`);
+/** Words an organization's name ends with (lib/stateOrganization.ts's list, without its agency acronyms) and health systems. */
+const ORG_WORD =
+  "hospital|clinic|center|centre|medical|health|healthcare|university|college|school|district|department|dept|services|court|courts|office|division|agency|county|foundation|academy|institute|library|children'?s|inc|llc";
+const ENDS_AS_ORGANIZATION = new RegExp(`\\b(?:${ORG_WORD}|permanente|harborview|multicare|overlake|virginia mason)\\.?$`, "i");
+/** "Department of Licensing", "University of Washington", "Office of the Deaf and Hard of Hearing". */
+const OF_NAME = new RegExp(`^(?:${ORG_WORD})\\s+of\\b`, "i");
+/** A person in the piece: a title or credential, or words that come with a person's name (attn, at, patient, visit, ...). */
+const PERSON_MARKER = /\b(?:dr|mr|mrs|ms|mx|miss|attn|attention|at|patient|client|appt|appointment|visit|contact|counselor|re|md|rn|lmhc|phd|licsw|arnp)\b/i;
 const CONTACT_DETAIL = /@|https?:|www\.|\.(?:com|org|net|gov|edu)\b/i;
+/** Where the field is split: line breaks and tabs, spaced dashes, and , ; : | / ( ) [ ]. */
+const SEPARATOR = /[\n\r\t,;:|/()[\]]|\s-\s/;
 
-/** One piece of the field that names an organization and carries no contact detail or ID-like number. */
-const isOrganizationPiece = (piece: string): boolean =>
-  isRealOrganization(piece) &&
-  !CONTACT_DETAIL.test(piece) &&
-  (piece.match(/\d/g)?.length ?? 0) < 4 &&
-  (CODE.test(piece) || LEADING_AGENCY.test(piece) || ORGANIZATION_WORD.test(piece) || KNOWN_SYSTEMS.test(piece));
+/** What one piece may show: a known agency (only the agency, when it opens a longer piece), an organization's name, or nothing. */
+function shownPiece(piece: string): { value: string; agency: boolean } | null {
+  if (AGENCY_PIECE.test(piece)) return { value: piece, agency: true };
+  const lead = piece.match(LEADING_AGENCY);
+  if (lead) return { value: lead[1], agency: true };
+  const named = (ENDS_AS_ORGANIZATION.test(piece) || OF_NAME.test(piece)) && !PERSON_MARKER.test(piece);
+  return named && !CONTACT_DETAIL.test(piece) && !/\d/.test(piece) ? { value: piece, agency: false } : null;
+}
 
 /**
- * The form's "Billing Organization Name" as an email may show it (Josie, 2026-12-14): the organization as written ("Seattle Children's",
- * "Sound Mental Health", "DOL-Lakewood", "Olympic College"), with the state's "- CODE - Description" shape read as its code ("DVR"). The
- * field is split at spaced dashes, commas and brackets, and only the pieces that name an organization are kept, so a contact's name, an
- * email address or a phone number never goes out wherever it sits ("Renee Takeuchi - DVR" reads "DVR"). Null when nothing is left, when
- * only a placeholder ("WA ODHH") is left, or when the name is longer than 100 characters. Pure.
+ * The form's "Billing Organization Name" as an email may show it (Josie, 2026-12-14; tightened by the review): the organization as written
+ * ("Seattle Children's", "Sound Mental Health", "DOL-Lakewood", "Olympic College"). The field is split at line breaks, spaced dashes and
+ * , ; : | / ( ) [ ], and each piece shows only:
+ *  - a KNOWN agency code (DVR, DSB, DOL, ...), with at most a one-word branch ("DOL-Lakewood"); when the code opens a longer piece, the code
+ *    alone ("DVR John Smith" and "DVR Access for Employees" read "DVR");
+ *  - or an organization's name: it ends with an organization word ("... Health", "... College", "... Children's") or reads "Department
+ *    of ...", and has no digit, no contact detail, and no title, credential or word that comes with a person (Dr., MD, attn, at, patient).
+ * When the first piece shown is an agency, that agency is the name (the state's "- DVR - DVR Access for Employees" reads "DVR"); otherwise
+ * the names shown are joined with " - ". Null when nothing is left, only a placeholder ("WA ODHH"), or over 100 characters. Pure.
  */
 export function billingOrganizationName(value: unknown): string | null {
-  const text = cleaned(value).replace(/[‘’]/g, "'").replace(/[–—]/g, "-");
-  const pieces = text
-    .replace(/^[-\s]+/, "")
-    .split(/\s+-\s+|\s*[,()]\s*/)
-    .map((piece) => piece.trim())
-    .filter(isOrganizationPiece);
-  if (pieces.length === 0) return null;
-  const name = CODE.test(pieces[0]) ? pieces[0] : pieces.join(" - ");
+  const text = (typeof value === "string" ? value : "").replace(/[‘’]/g, "'").replace(/[‐‑‒–—−]/g, "-").replace(/\bc\s*\/\s*o\b/gi, " attn ");
+  const shown = text
+    .split(SEPARATOR)
+    .map((piece) => shownPiece(cleaned(piece).replace(/^[-\s]+|[-\s]+$/g, "")))
+    .filter((piece): piece is { value: string; agency: boolean } => piece !== null && isRealOrganization(piece.value));
+  if (shown.length === 0) return null;
+  const name = shown[0].agency ? shown[0].value : Array.from(new Set(shown.map((piece) => piece.value))).join(" - ");
   return name.length <= MAX_LENGTH ? name : null;
 }
 

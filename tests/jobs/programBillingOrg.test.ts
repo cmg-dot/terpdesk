@@ -29,7 +29,8 @@ describe("billingOrganizationName: the form's name, as written", () => {
     for (const name of ["Seattle Children's", "Sound Mental Health", "DSB", "DOL", "DOL-Lakewood", "DOL-Vancouver", "DOL-Tacoma", "Olympic College", "DVR", "WASILC", "SCC", "WSH", "L&I"]) {
       assert.equal(billingOrganizationName(name), name, name);
     }
-    assert.equal(billingOrganizationName("University of Washington - DECOD"), "University of Washington - DECOD");
+    // Review fix: only KNOWN codes count, so an unknown one ("DECOD") is left out.
+    assert.equal(billingOrganizationName("University of Washington - DECOD"), "University of Washington");
     assert.equal(billingOrganizationName("Kaiser Permanente"), "Kaiser Permanente");
   });
   it("the state form's '- CODE - Description' shape reads its code, with any dash", () => {
@@ -61,6 +62,47 @@ describe("billingOrganizationName: the form's name, as written", () => {
       "Seattle Children's 2065550100", "WA ODHH", "", "   ", undefined, null, 42, `Seattle Children's ${"Hospital ".repeat(12)}`,
     ]) {
       assert.equal(billingOrganizationName(unsafe), null, String(unsafe));
+    }
+  });
+});
+
+describe("review fixes: no person's name, ID or address through any other shape", () => {
+  it("a known agency at the start of a piece shows the agency only, whatever follows it", () => {
+    for (const value of [
+      "DVR/Renee Takeuchi", "DVR: Renee Takeuchi", "DVR; Renee Takeuchi", "DVR & Renee Takeuchi", "DVR and Renee Takeuchi", "DVR attn Renee Takeuchi",
+      "DVR c/o Renee Takeuchi", "DVR Counselor Renee Takeuchi", "DVR John Smith", "DVR | Renee Takeuchi", "DVR [Renee Takeuchi]",
+      "DVR\nRenee Takeuchi", "DVR\tRenee Takeuchi", "DVR ‐ Renee Takeuchi", "DVR − Renee Takeuchi", "DVR-Renee Takeuchi", "DVR SRN 202", "DVR Client ID 123",
+    ]) {
+      assert.equal(billingOrganizationName(value), "DVR", JSON.stringify(value));
+    }
+    assert.equal(billingOrganizationName("DSHS Renee Takeuchi"), "DSHS");
+  });
+  it("only known agency codes count as codes, so an upper-case name, a placeholder or a credential never shows", () => {
+    for (const value of ["NGUYEN", "SMITH, JOHN", "SMITH-John Doe", "TBD", "NONE", "NA", "SELF", "PRIVATE", "UNKNOWN", "MD", "RN", "LMHC"]) {
+      assert.equal(billingOrganizationName(value), null, value);
+    }
+    assert.equal(billingOrganizationName("TAKEUCHI, RENEE - DVR"), "DVR");
+    assert.equal(billingOrganizationName("Jane Doe, MD - Sound Mental Health"), "Sound Mental Health");
+  });
+  it("a name beside an organization in the same piece, a visit or a title, never shows", () => {
+    for (const value of [
+      "Seattle Children's Jane Doe", "Sound Mental Health attn Jane Doe", "Jane Doe at Sound Mental Health", "Jane Doe c/o Valley Medical Center",
+      "Dr. Jane Doe Clinic", "Clinic of Dr. Renee Takeuchi", "Medical appt for John Smith", "Clinic visit John Smith", "Jane Doe (Seattle Children's Hospital patient)",
+    ]) {
+      assert.equal(billingOrganizationName(value), null, value);
+    }
+  });
+  it("no digits in a name, so an address, room or ID number never shows", () => {
+    for (const value of ["Office at 12 Main St", "County Court Room 5B", "Valley Clinic 12"]) assert.equal(billingOrganizationName(value), null, value);
+  });
+  it("no stray dash after a bracket, and 'Childrens' without an apostrophe is still an organization", () => {
+    assert.equal(billingOrganizationName("John Smith (student) - Tacoma School District"), "Tacoma School District");
+    assert.equal(billingOrganizationName("Seattle Children's (Main Campus) - Valley Clinic"), "Seattle Children's - Valley Clinic");
+    assert.equal(billingOrganizationName("Seattle Childrens"), "Seattle Childrens");
+  });
+  it("names written 'X of Y' and the plausible others still show", () => {
+    for (const name of ["Department of Licensing", "University of Washington", "Valley Medical Center", "Tacoma Community College", "Harborview Medical Center", "Smith & Jones Clinic"]) {
+      assert.equal(billingOrganizationName(name), name, name);
     }
   });
 });
