@@ -124,7 +124,8 @@ describe("meetingCodesFrom: the value must hold a digit", () => {
     assert.equal(meetingCodesFrom("The passcode for the Zoom link is 538628.").passcode, "538628");
     assert.equal(meetingCodesFrom("Passcode: 538628").passcode, "538628");
     assert.equal(meetingCodesFrom("Password: abc123").passcode, "abc123");
-    assert.deepEqual(meetingCodesFrom("Meeting ID: 852 8201 1101 Passcode: 7xQ2"), { meetingId: "852 8201 1101", passcode: "7xQ2" });
+    const both = meetingCodesFrom("Meeting ID: 852 8201 1101 Passcode: 7xQ2");
+    assert.deepEqual([both.meetingId, both.passcode], ["852 8201 1101", "7xQ2"]);
   });
   it("never takes a word", () => {
     for (const text of ["The passcode for this meeting will be sent later.", "Passcode for the call", "password is required", ""]) assert.equal(meetingCodesFrom(text).passcode, null, text);

@@ -32,6 +32,27 @@ Josie: "Anything that is on this form can be shared with terps as they normally 
 - **Format rule:** an address with no street number (city, state, ZIP only) is not a physical place, so it never makes a job Hybrid.
 - **Edit form:** the meeting section shows for Virtual or Hybrid, or when the job had a saved link, meeting ID or passcode when the form loaded.
 
+## Review fix pass (fresh Opus review)
+- **Ruling:** the "Comment (state form)" paragraph shows to BOOKED interpreters only, and open offers leave it out.
+  - Why: the Comment is about the client, and ODHH forms have no client-name field to scrub against. Meeting details come in endless wordings ("Zoom ID ... PIN", a letters-only passcode, "meet.google.com/..."), so pattern-stripping alone can't keep an open offer free of the meeting.
+  - Cost if wrong: an interpreter deciding on an offer doesn't see the Comment until they accept.
+- Do-not-book wordings now recognized: "Do not book: X", "X - do not book", "X (do not book)", "X should not be booked", "DNB X", and lower case after an explicit "do not book".
+- A Comment sentence is dropped only when it is about booking someone. "Client does not use ASL" and "No Q&A." are kept.
+- The Comment stops at a Provider One / WA # / date-of-birth line below it.
+- Only the form's first `Location:` line counts, never one in a quoted older form.
+- A sentence holding a passcode or meeting ID is dropped whole, so there's no stray "The".
+- Passcodes:
+  - letters are allowed after a colon (restoring the parking-note lift);
+  - never a door or gate code, a phone number, "2nd" or a placeholder.
+- Deferred minors:
+  - meeting details in an in-person job's Comment, or a second link in the Comment, are kept only in the private notes;
+  - repeat emails fill a blank prepNotes on existing jobs with the Comment (fill-only, as designed), and the private-notes label reads "Appointment note (state form): Comment ...";
+  - odd splits: "Kim or anyone except Michelle", "Prefer Kim, not Michelle", "Kim Page, Not Available Mondays" and "No CDI";
+  - "Harborview Medical Center, Seattle, WA 98104" (no street number) with a link reads Virtual;
+  - a ZIP+4 without the dash counts as a street;
+  - the warning misses "M. Fuller", "Fuller" or a shared first name;
+  - an all-capitals line below the Comment ends it early.
+
 ## Not changed
 Emails: `prepNotes` is never emailed (requestChanges.ts marks it not email-safe), so security.md is unchanged. Jobs already saved keep their data. Josie fixes the two live jobs by hand.
 

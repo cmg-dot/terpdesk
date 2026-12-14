@@ -116,6 +116,15 @@ const MEETING_LABELS = [
 // (a form's blank "Virtual Meeting/Platform:" is followed by other text, which must never become the platform).
 const holdsMeeting = (line: string): boolean => /https?:\/\//i.test(line) || platformFrom(line) !== null;
 const holdsLink = (line: string): boolean => /https?:\/\//i.test(line);
+
+/** The link on the line below the first "Location:", when that label's own line is empty; else null. */
+function linkBelowFirstLocation(text: string): string | null {
+  const lines = text.split("\n");
+  const at = lines.findIndex((line) => /^[ \t]*Location[ \t]*:/i.test(line));
+  if (at < 0 || !/^[ \t]*Location[ \t]*:[ \t]*$/i.test(lines[at])) return null;
+  const next = lines.slice(at + 1).find((line) => line.trim() !== "");
+  return next && holdsLink(next) ? next.trim() : null;
+}
 const GENDER_PATTERN = labelPattern(["Client[ \t]+Gender", "Consumer[ \t]+Gender", "Patient[ \t]+Gender", "Gender"]);
 
 function normalizeFormat(value: string | null): AppointmentFormat | null {
@@ -177,8 +186,9 @@ export function parseIntakeEmail(rawContent: string, subject: string): ParsedInt
     addressLine.continuation !== null &&
     addressSplit !== null &&
     ((addressSplit.link !== null && addressSplit.rest === null) || (addressSplit.link === null && holdsLink(addressLine.continuation)));
-  // A long meeting link is often wrapped onto the line below an empty "Location:": that line is the location then (links only).
-  const locationBelow = labelValue(text, ["Location"], holdsLink).value;
+  // A long meeting link is often wrapped onto the line below an empty "Location:": that line is the location then (links only). Only the
+  // form's own (first) Location line counts, never one in a quoted older form further down.
+  const locationBelow = linkBelowFirstLocation(text);
   const where = resolveLocation({
     location: cleanValue(text.match(VENUE_PATTERN)?.[1]) ?? (locationBelow && holdsLink(locationBelow) ? locationBelow : null),
     address: physicalJoin ?? (addressContinues ? `${addressLine.value} ${addressLine.continuation}` : addressLine.value),

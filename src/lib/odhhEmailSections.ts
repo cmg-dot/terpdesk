@@ -47,6 +47,8 @@ export function extractNote(text: string): string | null {
 const COMMENT_LINE = /^Comments?[ \t]*:[ \t]*(.*)$/i;
 // The next "Label:" line ends the Comment ("Interpreter Gender:", "Hearing Identity:").
 const NEXT_LABEL = /^[A-Z][A-Za-z /&#'-]{1,40}:/;
+// The client's own numbers written below it without a colon ("Provider One #123456789WA", "DOB 05/09/1991") are section 5, not the Comment.
+const CLIENT_ID_LINE = /\b(?:provider[ \t]*one|wa[ \t]*#|d\.?o\.?b\.?|date[ \t]+of[ \t]+birth|medicaid|ssn)\b|\b\d{9}WA\b/i;
 
 /**
  * Section 5's "Comment:" (it may run onto the lines below), as written; null when it is empty or only the form's rule line ("=====
@@ -59,7 +61,7 @@ export function extractStateComment(text: string): string | null {
   if (at < 0) return null;
   const parts = [lines[at].match(COMMENT_LINE)?.[1] ?? ""];
   for (const line of lines.slice(at + 1)) {
-    if (NEXT_LABEL.test(line)) break;
+    if (NEXT_LABEL.test(line) || CLIENT_ID_LINE.test(line)) break;
     parts.push(line);
   }
   const comment = parts.join(" ").replace(/={3,}[\s\S]*$/, "").replace(/\s+/g, " ").trim().slice(0, MAX_NOTE_LENGTH);

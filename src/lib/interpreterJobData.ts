@@ -5,6 +5,7 @@ import type { InterpreterNotes } from "@/lib/interpreterNotes";
 import { isMentalHealthJob } from "@/lib/mentalHealth";
 import { realOrganization } from "@/lib/jobHeadline";
 import { scrubOfferNotes } from "@/lib/offerNotes";
+import { withoutStateComment } from "@/lib/stateComment";
 
 /**
  * What an interpreter's browser may receive about a job. The raw `requests.data` holds staff-only material (the client's
@@ -131,7 +132,8 @@ export function interpreterJobView(requestData: unknown, access: JobAccess): Int
 
   const offerNotes =
     access === "offer"
-      ? scrubOfferNotes(text(data.prepNotes), {
+      ? // The state form's Comment is about the client and may hold the meeting in any wording: booked interpreters only (stateComment.ts).
+        scrubOfferNotes(withoutStateComment(text(data.prepNotes)), {
           clientName: text(details.deafParticipant),
           clientDob: text(intake.clientDob),
           providerOne: text(intake.providerOneNumber),
