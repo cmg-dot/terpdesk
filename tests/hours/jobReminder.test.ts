@@ -13,7 +13,7 @@ const booking = (over: Partial<ReminderBooking> & { startMs?: number } = {}): Re
   const { startMs = START, ...rest } = over;
   return {
     offerId: "offer-a", requestId: "req-1", interpreterId: "interp-1", status: "booked",
-    offerCreatedAt: new Date("2026-12-01T00:00:00Z"), requestCreatedAt: new Date("2026-11-30T00:00:00Z"),
+    bookedAt: new Date("2026-12-01T00:00:00Z"), requestCreatedAt: new Date("2026-11-30T00:00:00Z"),
     data: { startsAt: at(startMs), endsAt: at(startMs + 2 * HOUR) },
     ...rest,
   };
@@ -32,8 +32,12 @@ describe("findDueReminders", () => {
     assert.equal((await due([booking({ startMs: NOW.getTime() + 24 * HOUR })])).length, 1, "exactly 24 h away");
   });
   it("a last-minute booking is skipped", async () => {
-    assert.equal((await due([booking({ offerCreatedAt: new Date(START - 23 * HOUR) })])).length, 0);
-    assert.equal((await due([booking({ offerCreatedAt: new Date(START - 24 * HOUR) })])).length, 1, "exactly 24 h ahead counts");
+    assert.equal((await due([booking({ bookedAt: new Date(START - 23 * HOUR) })])).length, 0);
+    assert.equal((await due([booking({ bookedAt: new Date(START - 24 * HOUR) })])).length, 1, "exactly 24 h ahead counts");
+  });
+  it("the booked time is when the offer was accepted (offers.updated_at), not when it was sent (owner, 2026-12-14)", async () => {
+    // Sent three days ahead, accepted three hours before the start: the booking confirmation just went out, so no reminder.
+    assert.equal((await due([booking({ bookedAt: new Date(START - 3 * HOUR) })])).length, 0);
   });
   it("already reminded is skipped", async () => {
     const data = { startsAt: at(START), endsAt: at(START + HOUR), jobReminderSent: { "interp-1:1": at(START) } };
@@ -63,5 +67,27 @@ describe("findDueReminders", () => {
   it("the same offer twice counts once, soonest first", async () => {
     const later = booking({ offerId: "offer-z", requestId: "req-2", startMs: START + 30 * 60_000 });
     assert.deepEqual((await due([later, booking(), booking()])).map((r) => r.offerId), ["offer-a", "offer-z"]);
+  });
+});
+
+describe("stillDue: the claimed row, re-checked just before sending", () => {
+  const item = { requestId: "req-1", offerId: "offer-a", interpreterId: "interp-1", position: 1, key: "interp-1:1", startsAt: at(START) };
+  const job = (over: { status?: string; data?: unknown } = {}) => ({
+    title: "Follow-up", status: over.status ?? "booked", createdAt: new Date("2026-11-30T00:00:00Z"),
+    data: over.data ?? { startsAt: at(START), endsAt: at(START + HOUR), jobReminderSent: { "interp-1:1": at(START) } },
+  });
+  const stillDue = async (j: ReturnType<typeof job>, now = NOW) => (await import("@/lib/jobReminder")).stillDue(j, item, now);
+  it("the same booking, still ahead, is still due (the marker it just claimed does not count against it)", async () => {
+    assert.equal(await stillDue(job()), true);
+  });
+  it("cancelled, draft or voided since the list was loaded is not", async () => {
+    assert.equal(await stillDue(job({ status: "Cancelled" })), false);
+    assert.equal(await stillDue(job({ status: "draft" })), false);
+    assert.equal(await stillDue(job({ data: { startsAt: at(START), endsAt: at(START + HOUR), void: { reason: "client_cancelled" } } })), false);
+  });
+  it("a start moved since the list was loaded, or already passed, is not", async () => {
+    assert.equal(await stillDue(job({ data: { startsAt: at(START + HOUR), endsAt: at(START + 2 * HOUR) } })), false);
+    assert.equal(await stillDue(job(), new Date(START + 60_000)), false);
+    assert.equal(await stillDue(job({ data: { startsAt: "not a date" } })), false);
   });
 });
