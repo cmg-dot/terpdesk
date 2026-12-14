@@ -1,3 +1,4 @@
+import { meetingCodesFrom, PASSCODE_PATTERN } from "@/lib/meetingCodes";
 import { EMPTY_VALUE, cleanValue } from "@/lib/odhhText";
 
 /**
@@ -89,7 +90,8 @@ const FILLER_WORDS = /\b(?:virtual(?:ly)?|zoom|teams|webex|google|meet|telehealt
 export const isVirtualDescriptor = (value: string): boolean => mentionsVirtual(value) && value.replace(FILLER_WORDS, "").replace(/[\s_/:.()-]+/g, "") === "";
 
 const MEETING_ID_IN_NOTE = /\bMeeting[ \t]*ID[ \t]*:?[ \t]*([0-9][0-9 ]{5,}[0-9])/i;
-const PASSCODE_IN_NOTE = /\b(?:Pass[ \t]*code|Password)[ \t]*:?[ \t]*([A-Za-z0-9]{3,})/i;
+// The passcode must hold a digit ("passcode for the call is 4455" reads 4455, never "for"): lib/meetingCodes.ts.
+const PASSCODE_IN_NOTE = PASSCODE_PATTERN;
 
 export interface LiftedMeeting {
   meetingLink: string;
@@ -109,7 +111,7 @@ export function liftMeetingFromNote(note: string | null): LiftedMeeting | null {
   const url = note.match(URL_PATTERN)?.[0].replace(TRAILING_PUNCTUATION, "");
   if (!url) return null;
   const meetingId = note.match(MEETING_ID_IN_NOTE)?.[1]?.replace(/[ ]+/g, " ").trim() ?? null;
-  const passcode = note.match(PASSCODE_IN_NOTE)?.[1] ?? null;
+  const passcode = meetingCodesFrom(note).passcode;
   let rest = note.replace(url, " ");
   if (meetingId) rest = rest.replace(MEETING_ID_IN_NOTE, " ");
   if (passcode) rest = rest.replace(PASSCODE_IN_NOTE, " ");

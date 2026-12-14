@@ -6,7 +6,8 @@ import type { InterpreterFitStatus } from "@/lib/interpreterFit";
 import { InterpreterFitBadge } from "@/components/scheduling-ui";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { ClientRequestedCheckbox } from "@/components/requests/staffing/ClientRequestedCheckbox";
-import { clientRequestedStart } from "@/lib/clientRequested";
+import { DoNotBookWarning } from "@/components/requests/staffing/DoNotBookNotice";
+import { clientRequestedStart, doNotBookNameFor } from "@/lib/clientRequested";
 import type { EmailOutcome } from "@/lib/timesheetEmail";
 import type { JobPosition } from "@/lib/validation/directAssign";
 
@@ -51,6 +52,8 @@ interface DirectAssignPanelProps {
   requestedName?: string | null;
   /** The job's stored data: a person already marked "Client requested" starts ticked. */
   requestData?: unknown;
+  /** Who the request asks NOT to book: picking them shows a warning, and assigning still works (lib/clientRequested.ts). */
+  doNotBook?: string[];
 }
 
 /** Only the fits worth a warning; "not provided" / "not shared" just mean the agency can't tell. */
@@ -67,7 +70,7 @@ const pendingFor = (offers: ReadonlyArray<DirectAssignOfferRef>, position: JobPo
  * acceptance and their auto-book permission. Asks for one confirmation because it withdraws the pending offers
  * and emails the interpreter.
  */
-export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null, requestData }: DirectAssignPanelProps) => {
+export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null, requestData, doNotBook = [] }: DirectAssignPanelProps) => {
   const [selectedId, setSelectedId] = useState("");
   // Staff's own tick or untick; null = the picked person's default. Reset whenever the person changes.
   const [clientRequestedChoice, setClientRequestedChoice] = useState<boolean | null>(null);
@@ -81,6 +84,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
   const pending = pendingFor(offers, positionIndex);
   const where = showPosition ? ` to Position ${positionLabel ?? positionIndex}` : "";
   const clientRequested = clientRequestedChoice ?? clientRequestedStart(requestedName, person, requestData);
+  const doNotBookName = doNotBookNameFor(roster, doNotBook, person?.id);
 
   const choose = (id: string) => {
     setSelectedId(id);
@@ -148,6 +152,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
         options={roster.map((r) => ({ id: r.id, label: r.name, description: r.email, trailing: <InterpreterFitBadge fit={fits[r.id]} showIcon={false} /> }))}
       />
       {person && <ClientRequestedCheckbox checked={clientRequested} onChange={setClientRequestedChoice} />}
+      {doNotBookName && <DoNotBookWarning name={doNotBookName} />}
       {person && fitWarning && (
         <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-900" role="status">
           <strong className="font-semibold">Heads up:</strong> {person.name} {fitWarning} Direct assignment books them anyway.

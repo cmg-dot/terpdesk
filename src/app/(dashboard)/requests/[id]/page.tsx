@@ -37,7 +37,7 @@ import { OriginalFormCard } from "@/components/requests/OriginalFormCard";
 import { StaffingPanel } from "@/components/requests/staffing/StaffingPanel";
 import type { Position, PositionView, StaffActiveOffer, StaffingActions, StaffingContext } from "@/components/requests/staffing/staffingTypes";
 import { usePositionOfferForms } from "@/hooks/usePositionOfferForms";
-import { requestedInterpreterOf } from "@/lib/clientRequested";
+import { doNotBookOf, requestedInterpreterOf } from "@/lib/clientRequested";
 import { usePositionSlots } from "@/hooks/usePositionSlots";
 import { bookedCountOf, occupiesAnotherPosition, resolvePositions } from "@/lib/positionBookings";
 import { MAX_POSITIONS } from "@/lib/positions";
@@ -645,6 +645,7 @@ export default function AssignmentDetailPage() {
    timesheetFlags,
    requestedName: requestedInterpreterName,
    requestData: foundRequest?.data,
+   doNotBook: doNotBookOf(foundRequest?.data),
  };
 
  const staffingActions: StaffingActions = {

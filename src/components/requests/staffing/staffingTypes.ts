@@ -102,6 +102,8 @@ export interface StaffingContext {
   requestedName: string | null;
   /** The job's stored data, for where "Client requested" starts for a person already marked. */
   requestData: unknown;
+  /** Who the request asks NOT to book (lib/clientRequested.ts doNotBookOf): picking them warns, and staff can still go ahead. */
+  doNotBook: string[];
 }
 
 export interface StaffingActions {

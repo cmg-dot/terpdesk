@@ -3,7 +3,7 @@ import { labelValue } from "@/lib/odhhLabelValue";
 import { joinAddressLines, platformFrom, resolveLocation, splitLink } from "@/lib/odhhLocationParse";
 import { cleanValue, EMPTY_VALUE } from "@/lib/odhhText";
 import { SRN_PATTERNS, TIME_FRAGMENT, labelPattern, normalizeEmailText, sanitizeSrn, to24HourTime, toIsoDate } from "@/lib/odhhEmailText";
-import { extractClientInfoBlock, extractNote, extractRequestor } from "@/lib/odhhEmailSections";
+import { extractClientInfoBlock, extractNote, extractRequestor, extractStateComment } from "@/lib/odhhEmailSections";
 
 // Kept importable from here: other parsers read these helpers from this module (they live in odhhEmailText.ts / odhhSchedule.ts).
 export { cleanValue, EMPTY_VALUE };
@@ -52,6 +52,8 @@ export interface ParsedIntakeEmail {
   meetingLink: string | null;
   /** Free-text appointment note (may span several lines). */
   appointmentNote: string | null;
+  /** Section 5's "Comment:" as written (odhhEmailSections.ts); the draft shares it with interpreters without its meeting details. */
+  stateComment: string | null;
   clientGender: string | null;
   /** The person at ODHH who requested the service. Becomes the draft's one-time requester. */
   requestorName: string | null;
@@ -175,8 +177,10 @@ export function parseIntakeEmail(rawContent: string, subject: string): ParsedInt
     addressLine.continuation !== null &&
     addressSplit !== null &&
     ((addressSplit.link !== null && addressSplit.rest === null) || (addressSplit.link === null && holdsLink(addressLine.continuation)));
+  // A long meeting link is often wrapped onto the line below an empty "Location:": that line is the location then (links only).
+  const locationBelow = labelValue(text, ["Location"], holdsLink).value;
   const where = resolveLocation({
-    location: cleanValue(text.match(VENUE_PATTERN)?.[1]),
+    location: cleanValue(text.match(VENUE_PATTERN)?.[1]) ?? (locationBelow && holdsLink(locationBelow) ? locationBelow : null),
     address: physicalJoin ?? (addressContinues ? `${addressLine.value} ${addressLine.continuation}` : addressLine.value),
     meetingValue: meeting.value,
   });
@@ -215,6 +219,7 @@ export function parseIntakeEmail(rawContent: string, subject: string): ParsedInt
     platform: where.platform,
     meetingLink: where.meetingLink,
     appointmentNote: extractNote(text),
+    stateComment: extractStateComment(text),
     requestorName: requestor.name,
     requestorPhone: requestor.phone,
     requestorEmail: requestor.email,

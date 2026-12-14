@@ -25,6 +25,12 @@ export const VIRTUAL_PLATFORM_OPTIONS: { value: string; label: string }[] = [
 export const isVirtualFormat = (format: string): boolean => format.toLowerCase().includes("virtual");
 
 /**
+ * The staff edit form's Virtual meeting section: for a Virtual or Hybrid format, or whenever the job had a saved link, meeting ID or
+ * passcode when the form loaded (a job saved "In person" with a link must still show it, so staff can see and fix it).
+ */
+export const showsMeetingFields = (format: string, hadSavedMeeting: boolean): boolean => hadSavedMeeting || /virtual|hybrid/i.test(format);
+
+/**
  * "Virtual Meeting Details" for the main Edit Assignment page: Platform, Meeting Link / Join URL, Meeting ID,
  * Passcode / Access Code, and Virtual Instructions / Notes, in the same order and wording as the Quick Edit modal.
  */

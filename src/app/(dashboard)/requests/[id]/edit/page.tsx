@@ -20,7 +20,7 @@ import { isInvalidEmail } from "@/utils/validation";
 import { IconInput } from "@/components/ui/IconInput";
 import { bookedRecipients, defaultRecipient } from "@/utils/messageRecipients";
 import { MessageRecipientSelect } from "@/components/requests/MessageRecipientSelect";
-import { VirtualMeetingFields, isVirtualFormat } from "@/components/requests/VirtualMeetingFields";
+import { VirtualMeetingFields, showsMeetingFields } from "@/components/requests/VirtualMeetingFields";
 import { programIdentifiers } from "@/lib/programIdentifiers";
 import { RoomFloorFields } from "@/components/requests/form/RoomFloorFields";
 import { RequestFlagsCard } from "@/components/requests/form/RequestFlagsCard";
@@ -111,6 +111,8 @@ export default function EditRequestPage() {
  };
 
  const [extras, setExtras] = useState<FormExtras>(EMPTY_EXTRAS);
+ // The job had a meeting link, ID or passcode when the form loaded: its Virtual meeting section stays in view whatever the format says.
+ const [hadSavedMeeting, setHadSavedMeeting] = useState(false);
  const [showOtherPatientInfo, setShowOtherPatientInfo] = useState(false);
  const changeExtras = (field: keyof FormExtras, value: string | boolean) => setExtras((prev) => ({ ...prev, [field]: value }) as FormExtras);
  const [formData, setFormData] = useState({
@@ -172,6 +174,8 @@ export default function EditRequestPage() {
      const loaded = extrasFromRequest(existingRequest?.data, existingRequest?.privateNotes);
      setExtras(loaded.extras);
      setShowOtherPatientInfo(loaded.extras.otherPatientInfo !== "");
+     const d = existingRequest?.details ?? {};
+     setHadSavedMeeting(Boolean(existingRequest?.meetingLink || d.meetingLink || d.virtualLink || existingRequest?.meetingId || d.meetingId || existingRequest?.passcode || d.passcode || d.accessCode));
      setFormData(prev => ({
        ...prev,
        requesterName: existingRequest?.requester?.name || "",
@@ -1031,7 +1035,7 @@ export default function EditRequestPage() {
  </div>
 
  {/* Virtual Meeting Details (same fields as the Quick Edit modal) */}
- {isVirtualFormat(formData.modality) && (
+ {showsMeetingFields(formData.modality, hadSavedMeeting) && (
  <div className={cardClass}>
  <h2 className={sectionTitleClass}>Virtual meeting details</h2>
  <VirtualMeetingFields

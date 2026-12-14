@@ -100,6 +100,8 @@ export function normalizeEmailText(raw: string): string {
   let text = raw.replace(/\r\n?/g, "\n");
   // Real non-breaking spaces (Outlook, Comcast) and zero-width characters would defeat the "[ \t]" in every label pattern.
   text = text.replace(/[   ]/g, " ").replace(/[​-‍﻿]/g, "");
+  // A link written in angle brackets ("Location: <https://...>") is a link, not an HTML tag: unwrap it before tags are stripped.
+  text = text.replace(/<(https?:\/\/[^\s<>]+)>/gi, " $1 ");
   if (/<[a-z][^>]*>/i.test(text)) {
     text = text
       .replace(/<br\s*\/?>/gi, "\n")

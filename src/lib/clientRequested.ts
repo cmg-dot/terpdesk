@@ -1,4 +1,5 @@
 import { nameTokens, sameInterpreterName } from "@/lib/odhhVerificationParser";
+import { splitInterpreterRequest } from "@/lib/interpreterRequestText";
 import { pickByReportName } from "@/lib/verificationPending";
 
 /**
@@ -42,10 +43,30 @@ export function matchRequestedInterpreter(roster: readonly Person[], requestedNa
  * requested" (on the intake) counts. Null when neither has a name.
  */
 export function requestedInterpreterOf(data: unknown): string | null {
+  const [preferred, specific] = requestTexts(data).map((text) => splitInterpreterRequest(text).requested);
+  return preferred || specific || null;
+}
+
+/** Both places a request names an interpreter: the Preferred interpreter, then the state form's "Specific interpreter requested". */
+function requestTexts(data: unknown): [string, string] {
   const record = isRecord(data) ? data : {};
   const named = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
-  const preferred = named(isRecord(record.requester) ? record.requester.reqInterpreter : undefined);
-  return preferred || named(isRecord(record.intake) ? record.intake.requestedInterpreter : undefined) || null;
+  return [named(isRecord(record.requester) ? record.requester.reqInterpreter : undefined), named(isRecord(record.intake) ? record.intake.requestedInterpreter : undefined)];
+}
+
+/**
+ * Who the request asks NOT to book ("Please do not book Michelle Fuller."), from either field, once each (lib/interpreterRequestText.ts).
+ * Warn-only: Staffing shows it, and picking that person warns (doNotBookNameFor); it never ticks "Client requested".
+ */
+export function doNotBookOf(data: unknown): string[] {
+  const names = requestTexts(data).flatMap((text) => splitInterpreterRequest(text).doNotBook);
+  return names.filter((name, i) => names.findIndex((other) => sameInterpreterName(other, name)) === i);
+}
+
+/** The do-not-book name that is this roster person (an exact name, or a lone first name only they have), else null. */
+export function doNotBookNameFor(roster: readonly Person[], names: readonly string[], personId: string | null | undefined): string | null {
+  if (!personId) return null;
+  return names.find((name) => matchRequestedInterpreter(roster, name)?.id === personId) ?? null;
 }
 
 /** Whether "Client requested" starts ticked for this recipient: only an exact full-name match. */

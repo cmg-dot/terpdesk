@@ -60,8 +60,9 @@ describe("Appointment Note that repeats the section-5 Comment (#202787804)", () 
   it("still keeps the Comment in the agency-private block", () => {
     assert.ok(String(draft(dshs(NOTE)).privateNotes).includes(`Comment: ${NOTE}`));
   });
-  it("is the same whether the Comment differs, repeats the note or is absent", () => {
-    for (const comment of ["Something else entirely.", NOTE, null]) assert.equal(draft(dshs(comment)).prepNotes, NOTE);
+  it("a Comment that repeats the note or is absent adds nothing; a different one follows it, labelled (owner, 2026-12-14)", () => {
+    for (const comment of [NOTE, null]) assert.equal(draft(dshs(comment)).prepNotes, NOTE);
+    assert.equal(draft(dshs("Something else entirely.")).prepNotes, `${NOTE}\n\nComment (state form): Something else entirely.`);
   });
   it("shows on the form view built from the job's own records (the Appointment Note row)", () => {
     // The saved email is left out so the view comes from what the job has on file, which is what the old rule left blank.
@@ -76,13 +77,17 @@ describe("Appointment Note that repeats the section-5 Comment (#202787804)", () 
 });
 
 describe("a section-5 Comment is never the Appointment Note", () => {
-  it("a form with no Appointment Note line reads no note, and its Comment stays private", () => {
+  it("a form with no Appointment Note line reads no note; its Comment is shared, and also stays in the private block", () => {
     const raw = dshs("Prefers short breaks.").replace(`Appointment Note: ${NOTE}\n`, "");
     const parsed = parseIntakeEmail(raw, "");
     assert.equal(parsed.appointmentNote, null);
     const data = draft(raw);
-    assert.equal(data.prepNotes, undefined);
+    assert.equal(data.prepNotes, "Comment (state form): Prefers short breaks.");
     assert.ok(String(data.privateNotes).includes("Comment: Prefers short breaks."));
+  });
+  it("a numbers-only Comment (the state's reference) is never shared", () => {
+    const raw = dshs("2272820").replace(`Appointment Note: ${NOTE}\n`, "");
+    assert.equal(draft(raw).prepNotes, undefined);
   });
   it("a numbers-only Appointment Note still goes to the private notes", () => {
     const raw = dshs(NOTE).replace(NOTE, "2272820").replace(`Comment: ${NOTE}`, "Comment: 2272820");

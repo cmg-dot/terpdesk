@@ -11,6 +11,7 @@ import { OdhhConfirmControl } from "@/components/requests/staffing/OdhhConfirmCo
 import { ProviderOneField } from "@/components/requests/staffing/ProviderOneField";
 import { PositionStaffing } from "@/components/requests/staffing/PositionStaffing";
 import { RequestedInterpreterBadge } from "@/components/requests/staffing/RequestedInterpreterBadge";
+import { DoNotBookBadge } from "@/components/requests/staffing/DoNotBookNotice";
 import { InterpreterNotesField } from "@/components/requests/staffing/InterpreterNotesField";
 import type { Position, PositionView, StaffingActions, StaffingContext } from "@/components/requests/staffing/staffingTypes";
 import { matchRequestedInterpreter } from "@/lib/clientRequested";
@@ -87,6 +88,8 @@ export function StaffingPanel({ positions, ctx, actions, requestedInterpreter, f
       )}
 
       {interpreterNotes && <InterpreterNotesField requestId={ctx.requestId} value={interpreterNotes.value} onSaved={interpreterNotes.onSaved} />}
+
+      <DoNotBookBadge names={ctx.doNotBook} />
 
       {requested && (
         <RequestedInterpreterBadge

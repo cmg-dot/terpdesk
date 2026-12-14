@@ -20,14 +20,16 @@ export interface MeetingLift {
   from: "parking" | "note" | "line";
 }
 
-export function liftVirtualMeeting(input: { parking: string | null; appointmentNote: string | null; rawContent: string }): MeetingLift | null {
+export function liftVirtualMeeting(input: { parking: string | null; appointmentNote: string | null; rawContent: string; comment?: string | null }): MeetingLift | null {
   const parking = liftMeetingFromNote(input.parking);
   if (parking) return { lifted: parking, from: "parking" };
-  const noteLink = liftMeetingFromNote(input.appointmentNote?.match(MEETING_HOST)?.[0] ?? null);
-  if (noteLink) {
-    // The id and passcode are read from the whole note; the note itself stays as written (it is the interpreter's guidance).
-    const whole = liftMeetingFromNote(input.appointmentNote);
-    return { lifted: { ...noteLink, meetingId: whole?.meetingId ?? null, passcode: whole?.passcode ?? null, rest: null }, from: "note" };
+  // The Appointment Note, then section 5's Comment: a known meeting host's link only. The id and passcode are read from the whole text;
+  // the text itself stays as written (the draft takes the meeting details out of what interpreters see).
+  for (const text of [input.appointmentNote, input.comment ?? null]) {
+    const link = liftMeetingFromNote(text?.match(MEETING_HOST)?.[0] ?? null);
+    if (!link) continue;
+    const whole = liftMeetingFromNote(text);
+    return { lifted: { ...link, meetingId: whole?.meetingId ?? null, passcode: whole?.passcode ?? null, rest: null }, from: "note" };
   }
   for (const line of normalizeEmailText(input.rawContent).split("\n")) {
     const url = LINK_ONLY_LINE.exec(line)?.[1];

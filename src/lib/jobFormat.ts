@@ -1,4 +1,4 @@
-import { hasPhysicalPlace } from "@/lib/jobPlace";
+import { hasStreetPlace } from "@/lib/jobPlace";
 
 /**
  * Whether a job is in person, virtual or hybrid: ONE rule for the emails (summarizeJob), the interpreter's job screen (interpreterJobView)
@@ -39,7 +39,8 @@ export function resolveJobFormat(requestData: unknown): JobFormat {
   const link = [details.meetingLink, details.virtualLink, data.meetingLink, data.virtualLink].some((value) => text(value) !== "");
   const code = text(details.formatCode).toLowerCase() as JobFormatKind;
   const venue = text(onsite.venue);
-  const place = hasPhysicalPlace(onsite);
+  // A street address, building, floor, room, entrance or parking note; a city and ZIP alone (the host's city on a virtual form) is not.
+  const place = hasStreetPlace(onsite);
   const stated =
     text(details.format) ||
     text(data.format) ||

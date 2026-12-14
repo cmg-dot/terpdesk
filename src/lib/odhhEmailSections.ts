@@ -44,6 +44,28 @@ export function extractNote(text: string): string | null {
   return note && !EMPTY_VALUE.test(note) ? note : null;
 }
 
+const COMMENT_LINE = /^Comments?[ \t]*:[ \t]*(.*)$/i;
+// The next "Label:" line ends the Comment ("Interpreter Gender:", "Hearing Identity:").
+const NEXT_LABEL = /^[A-Z][A-Za-z /&#'-]{1,40}:/;
+
+/**
+ * Section 5's "Comment:" (it may run onto the lines below), as written; null when it is empty or only the form's rule line ("=====
+ * CONTRACTOR ONLY ====" on a form whose line breaks were lost). Owner, 2026-12-14: the Comment, and only it, is shared with interpreters
+ * (odhhDraft.ts copies it into the Appointment notes without its meeting details); the rest of section 5 stays agency-private.
+ */
+export function extractStateComment(text: string): string | null {
+  const lines = sectionLines(text, CLIENT_BLOCK_HEADER) ?? [];
+  const at = lines.findIndex((line) => COMMENT_LINE.test(line));
+  if (at < 0) return null;
+  const parts = [lines[at].match(COMMENT_LINE)?.[1] ?? ""];
+  for (const line of lines.slice(at + 1)) {
+    if (NEXT_LABEL.test(line)) break;
+    parts.push(line);
+  }
+  const comment = parts.join(" ").replace(/={3,}[\s\S]*$/, "").replace(/\s+/g, " ").trim().slice(0, MAX_NOTE_LENGTH);
+  return comment && !EMPTY_VALUE.test(comment) ? comment : null;
+}
+
 /** Section 5 (CLIENT/EMPLOYEE or PATIENT INFORMATION), heading plus every line in it, capped so it can't flood the notes. */
 export function extractClientInfoBlock(text: string): string | null {
   const lines = sectionLines(text, CLIENT_BLOCK_HEADER);

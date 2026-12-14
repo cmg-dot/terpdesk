@@ -7,6 +7,8 @@ import { pastOfferNote } from "@/components/requests/ExpiredOfferNotice";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { AutoBookAction } from "@/components/requests/staffing/AutoBookAction";
 import { ClientRequestedCheckbox } from "@/components/requests/staffing/ClientRequestedCheckbox";
+import { DoNotBookWarning } from "@/components/requests/staffing/DoNotBookNotice";
+import { doNotBookNameFor } from "@/lib/clientRequested";
 import { useAutoBookEligibility } from "@/hooks/useAutoBookEligibility";
 import { offerBlock } from "@/lib/offerAvailability";
 import type { InterpreterFitStatus } from "@/lib/interpreterFit";
@@ -36,6 +38,7 @@ export function OfferComposer({ view, ctx, actions }: Props) {
   const offerDisabled = !rec || isSending || Boolean(recBlock) || recChecking;
   // Interpreters who allow this agency to auto-book them get a one-click Auto-book (AutoBookAction) and a note in the list.
   const autoBook = useAutoBookEligibility(roster.map((i) => i.id));
+  const doNotBookName = doNotBookNameFor(roster, ctx.doNotBook, rec);
 
   return (
     <fieldset
@@ -69,6 +72,8 @@ export function OfferComposer({ view, ctx, actions }: Props) {
             }))}
           />
           {rec && <ClientRequestedCheckbox checked={view.clientRequested} onChange={(next) => actions.setClientRequested(posIdx, next)} />}
+          {/* "Please do not book ...": a warning for the offer and for Auto-book below (both use this pick); staff can still go ahead. */}
+          {doNotBookName && <DoNotBookWarning name={doNotBookName} />}
           {/* Unavailable / outside usual hours stop the offer; the Directly assign panel below ignores this. */}
           {recBlock && <OfferBlockedNotice block={recBlock} />}
           {rec && !recBlock && (

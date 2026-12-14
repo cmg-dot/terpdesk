@@ -1,7 +1,9 @@
 import type { RequestData } from "@/db/schema";
 import { FORMAT_LABELS, ODHH_PROGRAM, ODHH_TIME_ZONE_LABEL, type ParsedIntakeEmail } from "@/lib/odhhEmailParser";
 import { contactMethodText, stateFlagsLine, type FormExtras } from "@/lib/odhhFormFields";
+import { meetingCodesFrom } from "@/lib/meetingCodes";
 import { liftVirtualMeeting } from "@/lib/odhhMeetingLift";
+import { interpreterComment } from "@/lib/stateComment";
 import { PREP_ID_LABEL, scrubPrepIds } from "@/lib/odhhPrepScrub";
 import { roomFromPlace } from "@/lib/odhhRoom";
 import { parentOrganization } from "@/lib/stateOrganization";
@@ -45,13 +47,14 @@ export const draftTitle = ({ srn, parsed, subject, fromEmail }: Pick<DraftInput,
 export function buildDraftData(input: DraftInput): RequestData {
   const { parsed, extras, srn, fromEmail, subject, rawContent, contentHash, receivedAt, warnings, startsAt, endsAt } = input;
   const hasRequestor = Boolean(parsed.requestorName || parsed.requestorPhone || parsed.requestorEmail);
-  // A "Comment:" line inside the client/employee section stays in that (private) block: the parser never takes it for the Appointment
-  // Note (odhhEmailSections.ts), so an Appointment Note that repeats the comment word for word is still the interpreter's note.
+  // Section 5 stays whole in the private block. Its "Comment:" is also shared with interpreters (owner, 2026-12-14), after the
+  // Appointment Note and labelled, without its meeting details or a do-not-book sentence, and not when it repeats the note (stateComment.ts).
   // An Appointment Note that is only a number ("2272820") is the state's own reference, not guidance for the interpreter, and may
   // identify the client: it goes to the agency-private notes, never the interpreter-visible preparation notes.
   const numericNote = isNumbersOnlyNote(parsed.appointmentNote) ? (parsed.appointmentNote ?? "").trim() : null;
+  const commentLine = interpreterComment(parsed.stateComment, parsed.appointmentNote);
   // A bare 8-digit number inside the note (a case or client number) is moved to the private notes too (see odhhPrepScrub.ts).
-  const scrubbed = scrubPrepIds(numericNote ? "" : (parsed.appointmentNote ?? "").slice(0, MAX_PREP_NOTES_LENGTH));
+  const scrubbed = scrubPrepIds([numericNote ? "" : (parsed.appointmentNote ?? ""), commentLine ?? ""].filter(Boolean).join("\n\n").slice(0, MAX_PREP_NOTES_LENGTH));
   const prepNotes = scrubbed.text;
   const contactMethod = contactMethodText(extras);
   // Agency-private notes: the state's flags first, then a numbers-only appointment note and any number moved out of the note, then
@@ -74,9 +77,14 @@ export function buildDraftData(input: DraftInput): RequestData {
   // A virtual job whose join link is not on the meeting line: it may sit in the Directions & Parking note, the Appointment Note, or
   // on a line of its own (see odhhMeetingLift.ts). The link goes to the meeting fields, so it is a button for the interpreter. Only
   // a link lifted from the parking note is taken out of that note.
-  const found = !parsed.meetingLink && parsed.format === "virtual" ? liftVirtualMeeting({ parking: extras.parking, appointmentNote: parsed.appointmentNote, rawContent }) : null;
+  const found = !parsed.meetingLink && parsed.format === "virtual" ? liftVirtualMeeting({ parking: extras.parking, appointmentNote: parsed.appointmentNote, rawContent, comment: parsed.stateComment }) : null;
   const lifted = found?.lifted ?? null;
   const meetingLink = parsed.meetingLink ?? lifted?.meetingLink ?? null;
+  // A job with a link: a passcode or meeting ID written in the Comment or the Appointment Note ("The passcode for the Zoom link is 538628")
+  // fills the empty meeting fields. Never on a job without a link (a building's door code is not a meeting passcode).
+  const codes = meetingLink ? [parsed.stateComment, parsed.appointmentNote].map(meetingCodesFrom) : [];
+  const meetingId = lifted?.meetingId ?? codes.find((c) => c.meetingId)?.meetingId ?? null;
+  const passcode = lifted?.passcode ?? codes.find((c) => c.passcode)?.passcode ?? null;
   const parking = found?.from === "parking" ? found.lifted.rest : extras.parking;
   const providerOne = providerOneFromStateText(parsed.clientInfoBlock) ?? providerOneFromStateText(rawContent);
 
@@ -102,8 +110,8 @@ export function buildDraftData(input: DraftInput): RequestData {
       ...(extras.setting ? { setting: extras.setting } : {}),
       ...(parsed.platform ? { platform: parsed.platform } : {}),
       ...(meetingLink ? { meetingLink, virtualLink: meetingLink } : {}),
-      ...(lifted?.meetingId ? { meetingId: lifted.meetingId } : {}),
-      ...(lifted?.passcode ? { passcode: lifted.passcode } : {}),
+      ...(meetingId ? { meetingId } : {}),
+      ...(passcode ? { passcode } : {}),
     },
     // The ODHH "Appointment Note" lands in the agency's Preparation notes field, so staff review it before booking.
     // Preparation notes are shared with booked interpreters, so they hold ONLY the appointment note from the email.
