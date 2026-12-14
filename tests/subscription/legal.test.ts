@@ -50,6 +50,7 @@ describe("Privacy Policy: service providers", () => {
 
 describe("effective dates", () => {
   it("are the same, and later than the version this replaces", () => {
+    assert.equal(termsAndConditions.effectiveDate, "December 15, 2026", "the Interpreter Pro launch cutover");
     assert.equal(termsAndConditions.effectiveDate, privacyPolicy.effectiveDate);
     assert.ok(new Date(termsAndConditions.effectiveDate).getTime() > new Date("October 27, 2026").getTime());
   });

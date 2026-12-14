@@ -4,7 +4,7 @@ import { LEGAL_CONTACT } from "@/lib/legal/contact";
 /** Approved Terms & Conditions text. Edit the wording here; the page layout lives in LegalPage. */
 export const termsAndConditions: LegalDocument = {
   title: "terpDESK Terms & Conditions",
-  effectiveDate: "December 3, 2026",
+  effectiveDate: "December 15, 2026",
   sections: [
     {
       heading: "Agreement and operator",

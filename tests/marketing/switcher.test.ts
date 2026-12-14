@@ -70,11 +70,11 @@ describe("the panels", () => {
     assert.ok(/ hidden=""/.test(interpreters.slice(0, interpreters.indexOf(">"))), "interpreters hidden");
     for (const f of [...AUDIENCES.agencies.features, ...AUDIENCES.interpreters.features]) assert.ok(html.includes(f.title), f.title);
   });
-  it("marks billing preparation and personal invoices Coming soon and no other feature", async () => {
+  it("marks only billing preparation Coming soon; personal invoices are live", async () => {
     const html = await draw();
-    assert.equal((html.match(/Coming soon/g) ?? []).length, 2);
+    assert.equal((html.match(/Coming soon/g) ?? []).length, 1);
     const cards = Array.from(html.matchAll(/<article[^]*?<[/]article>/g), (m) => m[0]).filter((c) => c.includes("Coming soon"));
-    assert.deepEqual(cards.map((c) => /Billing preparation|Personal invoices/.exec(c)?.[0]), ["Billing preparation", "Personal invoices"]);
+    assert.deepEqual(cards.map((c) => /Billing preparation|Personal invoices/.exec(c)?.[0]), ["Billing preparation"]);
   });
   it("has one heading for the features and one for how it works, and the steps of both audiences in order", async () => {
     const html = await draw();

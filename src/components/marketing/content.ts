@@ -60,7 +60,7 @@ export const AUDIENCES: Record<Audience, { label: string; promise: string; featu
       { id: "prep", title: "Prep materials", body: "The details and prep for a job are with the job, ready before you arrive.", status: "live" },
       { id: "records", title: "Your own work records", body: "Log your own jobs, expenses, CEUs and glossary. They are private to you: agencies never see them.", status: "live" },
       { id: "sharing", title: "Calendar feed and open times", body: "Subscribe to your jobs in your phone's calendar, or share your open times with a link you can turn off.", status: "live" },
-      { id: "personal-invoices", title: "Personal invoices", body: "Turn your own jobs into numbered invoices for the organizations you bill directly.", status: "soon" },
+      { id: "personal-invoices", title: "Personal invoices", body: "Turn your own jobs into numbered invoices for the organizations you bill directly.", status: "live" },
     ],
     steps: [
       { title: "An agency offers you a job", body: "You see it in the app, or in an email with a link." },

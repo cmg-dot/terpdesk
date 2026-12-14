@@ -4,7 +4,7 @@ import { LEGAL_CONTACT } from "@/lib/legal/contact";
 /** Approved Privacy Policy text. Edit the wording here; the page layout lives in LegalPage. */
 export const privacyPolicy: LegalDocument = {
   title: "terpDESK Privacy Policy",
-  effectiveDate: "December 3, 2026",
+  effectiveDate: "December 15, 2026",
   sections: [
     {
       heading: "Who we are",

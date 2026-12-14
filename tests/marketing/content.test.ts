@@ -59,10 +59,10 @@ describe("features", () => {
       assert.ok(content.AUDIENCES[a].label && content.AUDIENCES[a].promise);
     }
   });
-  it("mark billing preparation and personal invoices as coming soon and everything else as live", () => {
+  it("mark only billing preparation as coming soon; personal invoices went live with Interpreter Pro (2026-12-15)", () => {
     const all = [...content.AUDIENCES.agencies.features, ...content.AUDIENCES.interpreters.features];
     const soon = all.filter((f) => f.status === "soon");
-    assert.deepEqual(soon.map((f) => f.id), ["billing", "personal-invoices"]);
+    assert.deepEqual(soon.map((f) => f.id), ["billing"]);
     for (const f of all) assert.ok(f.status === "live" || f.status === "soon", f.id);
     assert.equal(new Set(all.map((f) => f.id)).size, all.length, "feature ids are unique");
   });

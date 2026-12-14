@@ -112,11 +112,12 @@ describe("the roster row", () => {
 describe("the tour's honest wording", () => {
   const all = TOUR.map((t) => [t.title, t.body, t.caption, ...t.bullets].join(" ")).join(" ");
   it("never says public link, straight onto the board, or that things appear on their own", () => assert.ok(!/public link|straight onto|automatically appear|instant/i.test(all)));
-  it("never shows an Invoiced chip, and calls billing preparation and personal invoices coming soon", async () => {
+  it("never shows an Invoiced chip, calls billing preparation coming soon, and offers personal invoices as live", async () => {
     assert.ok(!/invoiced/i.test(text(await page())));
     const byId = (id: string) => TOUR.find((t) => t.id === id)!;
     assert.match([byId("hours").body, ...byId("hours").bullets].join(" "), /billing preparation[^.]*coming soon/i);
-    assert.match(byId("standalone").bullets.join(" "), /personal invoices are coming soon/i);
+    assert.ok(byId("standalone").bullets.includes("Turn your own jobs into numbered invoices for the organizations you bill directly."));
+    assert.ok(!/coming soon/i.test(byId("standalone").bullets.join(" ")));
   });
   it("says a request form sends a draft for staff review, and keeps open times apart from the board", () => {
     const w = TOUR.find((x) => x.id === "website")!;
