@@ -14,7 +14,7 @@ const turnOn = (rollout: string): void => {
   process.env.STRIPE_PRICE_ID = "price_x";
 };
 const lapsed = (): void => { turnOn("2025-01-01T00:00:00Z"); state.rows.interpreters = [{ createdAt: new Date("2024-06-01T00:00:00Z") }]; };
-const inTrial = (): void => { turnOn(new Date().toISOString()); state.rows.interpreters = [{ createdAt: new Date("2024-06-01T00:00:00Z") }]; };
+const inTrial = (): void => { turnOn("2025-01-01T00:00:00Z"); state.rows.interpreter_subscriptions = [{ stripeStatus: "trialing", currentPeriodEnd: new Date(Date.now() + 7 * 86_400_000), cancelAtPeriodEnd: false, pastDueSince: null }]; };
 
 type Call = () => Promise<unknown>;
 const NONE = {} as never;
@@ -107,6 +107,6 @@ describe("getMyProView", () => {
     const view = await getMyProView();
     assert.deepEqual([view.enforced, view.canUsePro], [true, false]);
     state.session = null;
-    assert.deepEqual(await getMyProView(), { enforced: false, canUsePro: true, state: "off", trialDaysLeft: null, periodEnd: null });
+    assert.deepEqual(await getMyProView(), { enforced: false, canUsePro: true, state: "off", trialDaysLeft: null, periodEnd: null, trialUsed: false });
   });
 });

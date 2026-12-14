@@ -8,13 +8,12 @@ import { logError } from "@/lib/logError";
 
 /**
  * Who has Interpreter Pro, as the rest of the app asks it. It FAILS OPEN: Pro not switched on, or a read that goes wrong, both answer
- * "allowed", so a payer is never locked out by a database blip. Only a clean read of "trial over, nothing paid" says no.
+ * "allowed", so a payer is never locked out by a database blip. Only a clean read of "no trialing or paid subscription" says no.
  */
 export async function getInterpreterEntitlement(interpreterId: string, now: Date = new Date()): Promise<Entitlement> {
-  const config = subscriptionConfig();
-  if (!config) return OPEN_ENTITLEMENT;
+  if (!subscriptionConfig()) return OPEN_ENTITLEMENT;
   try {
-    return entitlementOf(await readEntitlementFacts(interpreterId), now, config);
+    return entitlementOf(await readEntitlementFacts(interpreterId), now);
   } catch (err) {
     // No table yet (migration 0021 not applied) is expected and means open; anything else is logged, and also opens.
     if (!isMissingTable(err)) logError("subscription.entitlement", err);

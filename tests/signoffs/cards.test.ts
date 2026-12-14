@@ -11,7 +11,7 @@ import type { ProView } from "@/lib/subscription/entitlement";
 /** Job cards: a clear Signed off state (details on demand, hours locked), a Ready badge for recent unsigned jobs, and one action row. */
 
 const DAY = 24 * 60 * 60 * 1000;
-const LAPSED: ProView = { enforced: true, canUsePro: false, state: "free", trialDaysLeft: null, periodEnd: null };
+const LAPSED: ProView = { enforced: true, canUsePro: false, state: "free", trialDaysLeft: null, periodEnd: null, trialUsed: true };
 const job: PersonalJobView = {
   id: "00000000-0000-4000-8000-000000000101", label: "", setting: "Medical", startsAt: "2026-12-09T17:00:00.000Z", endsAt: "2026-12-09T18:30:00.000Z",
   timeZone: "America/Los_Angeles", breakMinutes: 15, miles: null, roundTrip: false, countedMiles: null, workedMinutes: 75,

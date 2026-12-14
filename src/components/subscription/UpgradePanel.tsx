@@ -48,7 +48,7 @@ export function UpgradePanel({ pro, status }: { pro: ProView; status: "success" 
       <div className="flex flex-wrap gap-3">
         {copy.showUpgrade && (
           <button type="button" disabled={busy !== null} onClick={() => void go("checkout")} className={SOLID}>
-            {busy === "checkout" ? "Opening..." : "Upgrade to Interpreter Pro"}
+            {busy === "checkout" ? "Opening..." : copy.upgradeLabel}
           </button>
         )}
         {copy.showManage && (

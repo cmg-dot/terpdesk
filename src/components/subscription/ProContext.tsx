@@ -17,7 +17,7 @@ export function ProProvider({ pro, children }: { pro: ProView; children?: ReactN
 
 export const usePro = (): ProView | null => useContext(ProContext);
 
-/** True only when Pro is switched on and this interpreter's trial is over with nothing paid. */
+/** True only when Pro is switched on and this interpreter has no trialing or paid subscription. */
 export const lockedOf = (pro: ProView | null): boolean => Boolean(pro && pro.enforced && !pro.canUsePro);
 
 export const useProLocked = (): boolean => lockedOf(usePro());

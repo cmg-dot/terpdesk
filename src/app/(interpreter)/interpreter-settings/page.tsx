@@ -4,7 +4,7 @@ import { getMyProView } from "@/app/actions/subscription";
 import { ChangePasswordDialog } from "@/components/features/ChangePasswordDialog";
 import { AutoBookSettingsCard } from "@/components/interpreter/AutoBookSettingsCard";
 import { authOptions } from "@/lib/auth/options";
-import { upgradeCopy } from "@/lib/subscription/copy";
+import { settingsCopy } from "@/lib/subscription/copy";
 
 export const metadata = { title: "Settings | terpDESK" };
 
@@ -47,12 +47,12 @@ export default async function InterpreterSettingsPage() {
       {pro.enforced && (
         <section aria-labelledby="pro-settings" className="mb-6 rounded-2xl border border-gray-200 bg-white p-6">
           <h2 id="pro-settings" className="mb-2 text-lg font-semibold text-[var(--ink)]">Interpreter Pro</h2>
-          <p className="mb-4 text-[14px] text-[var(--sage)]">{upgradeCopy(pro, null).heading}.</p>
+          <p className="mb-4 text-[14px] text-[var(--sage)]">{settingsCopy(pro).line}</p>
           <Link
             href="/upgrade"
             className="inline-flex min-h-11 items-center rounded-full border border-gray-200 bg-white px-5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
           >
-            {pro.state === "active" || pro.state === "canceling" || pro.state === "past_due" ? "Manage billing" : "See Interpreter Pro"}
+            {settingsCopy(pro).link}
           </Link>
         </section>
       )}

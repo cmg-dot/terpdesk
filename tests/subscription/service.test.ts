@@ -47,11 +47,18 @@ describe("when Pro is switched on", () => {
     const view = await service.getProView(ME, now);
     assert.deepEqual([view.enforced, view.canUsePro, view.state], [true, false, "free"]);
   });
-  it("a fresh login is trialing and not locked", async () => {
+  it("a brand-new login gets no automatic trial: free and locked until they start Stripe's", async () => {
     turnOn("2026-01-01T00:00:00Z");
     login("2026-06-01T00:00:00Z");
+    const e = await service.getInterpreterEntitlement(ME, new Date("2026-06-01T00:01:00Z"));
+    assert.deepEqual([e.state, e.canUsePro], ["free", false]);
+  });
+  it("a Stripe trial row is trialing and not locked", async () => {
+    turnOn("2026-01-01T00:00:00Z");
+    state.rows[SUBS] = [{ stripeStatus: "trialing", currentPeriodEnd: new Date("2026-06-15T00:00:00Z"), cancelAtPeriodEnd: false, pastDueSince: null }];
     const e = await service.getInterpreterEntitlement(ME, new Date("2026-06-02T00:00:00Z"));
     assert.deepEqual([e.state, e.canUsePro], ["trialing", true]);
+    assert.equal(await service.proLockMessage(ME), null);
   });
   it("an active subscription row has Pro after the trial", async () => {
     turnOn("2026-01-01T00:00:00Z");
@@ -74,14 +81,9 @@ describe("failing open", () => {
     assert.equal(await service.proLockMessage(ME), null);
     assert.equal(log.mock.calls.length, 0, "a missing table is expected before the migration, so it is not logged as an error");
   });
-  it("a missing login row counts from the rollout", async () => {
-    turnOn("2026-01-01T00:00:00Z");
-    const e = await service.getInterpreterEntitlement(ME, new Date("2026-01-05T00:00:00Z"));
-    assert.equal(e.state, "trialing");
-  });
   it("any other read error opens, and logs once without the id", async () => {
     turnOn("2026-01-01T00:00:00Z");
-    state.failAlways.add("interpreters");
+    state.failAlways.add(SUBS);
     const log = mock.method(console, "error", () => undefined);
     const e = await service.getInterpreterEntitlement(ME, new Date("2026-06-01T00:00:00Z"));
     assert.deepEqual([e.canUsePro, e.state], [true, "off"]);

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { usePro } from "@/components/subscription/ProContext";
-import { LOCKED_NOTICE, LOCKED_TITLE, UPGRADE_LINK_TEXT, daysLeftNote } from "@/lib/subscription/copy";
+import { LOCKED_NOTICE, LOCKED_TITLE, ctaLabel, daysLeftNote } from "@/lib/subscription/copy";
 import type { ProWhat } from "@/lib/subscription/copy";
 import type { ProView } from "@/lib/subscription/entitlement";
 
@@ -21,7 +21,7 @@ export function ProNotice({ what, pro }: { what: ProWhat; pro?: ProView | null }
         <p className="font-semibold">{LOCKED_TITLE}</p>
         <p>{LOCKED_NOTICE[what]}</p>
         <Link href="/upgrade" className="inline-flex min-h-11 items-center rounded-full bg-[var(--forest)] px-5 text-[14px] font-medium text-white hover:opacity-90 sm:min-h-10">
-          {UPGRADE_LINK_TEXT}
+          {ctaLabel(view)}
         </Link>
       </div>
     );

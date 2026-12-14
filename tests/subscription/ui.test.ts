@@ -17,7 +17,7 @@ import type { FeedState } from "@/app/actions/calendarFeed";
 /** A lapsed interpreter sees the same records read-only, with an upgrade notice; add and edit controls are gone, delete and export stay. */
 
 const EM_DASH = String.fromCharCode(0x2014);
-const pro = (over: Partial<ProView> = {}): ProView => ({ enforced: true, canUsePro: true, state: "active", trialDaysLeft: null, periodEnd: null, ...over });
+const pro = (over: Partial<ProView> = {}): ProView => ({ enforced: true, canUsePro: true, state: "active", trialDaysLeft: null, periodEnd: null, trialUsed: true, ...over });
 const LAPSED = pro({ canUsePro: false, state: "free" });
 const within = async (view: ProView, child: () => Promise<React.ReactElement>): Promise<string> => {
   const { ProProvider } = await import("@/components/subscription/ProContext");
@@ -43,6 +43,11 @@ describe("ProNotice", () => {
     assert.ok(html.includes("data-pro-notice=\"locked\"") && html.includes('href="/upgrade"'));
     assert.ok(html.includes("kept") && html.includes("view and export"));
     assert.equal(html.includes(EM_DASH), false);
+  });
+  it("on the free tier, never says a trial ended, and offers the trial or the subscription", async () => {
+    const first = await notice(pro({ canUsePro: false, state: "free", trialUsed: false }), "glossary");
+    assert.ok(first.includes("Start 14-day free trial") && !/trial (?:of Interpreter Pro )?has ended/i.test(first));
+    assert.ok((await notice(LAPSED, "glossary")).includes("Subscribe to Interpreter Pro: $9/month"));
   });
   it("says the feed and the links are paused and that agency jobs stay free", async () => {
     for (const what of ["calendar feed", "open-times links"]) {

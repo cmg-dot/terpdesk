@@ -12,7 +12,7 @@ import type { ProView } from "@/lib/subscription/entitlement";
 /** The invoice list and detail: what each status shows, the money, and what steps aside for a lapsed interpreter. */
 
 const EM_DASH = String.fromCharCode(0x2014);
-const pro = (over: Partial<ProView> = {}): ProView => ({ enforced: true, canUsePro: true, state: "active", trialDaysLeft: null, periodEnd: null, ...over });
+const pro = (over: Partial<ProView> = {}): ProView => ({ enforced: true, canUsePro: true, state: "active", trialDaysLeft: null, periodEnd: null, trialUsed: true, ...over });
 const LAPSED = pro({ canUsePro: false, state: "free" });
 const within = async (view: ProView | null, child: React.ReactElement): Promise<string> => {
   const { ProProvider } = await import("@/components/subscription/ProContext");

@@ -11,7 +11,7 @@ import type { ProView } from "@/lib/subscription/entitlement";
 
 /** Payers & Rates: each rate card reads as pills, and adding or editing a payer happens in the shared sheet. */
 
-const LAPSED: ProView = { enforced: true, canUsePro: false, state: "free", trialDaysLeft: null, periodEnd: null };
+const LAPSED: ProView = { enforced: true, canUsePro: false, state: "free", trialDaysLeft: null, periodEnd: null, trialUsed: true };
 const payer: PayerView = { id: "p-1", name: "Cascade Community Clinic", address: "", reference: "", hourlyCents: 9500, minimumMinutes: 120, roundingMinutes: 15, mileageRateTenths: 700, terms: "net_30", archived: false };
 
 before(() => {

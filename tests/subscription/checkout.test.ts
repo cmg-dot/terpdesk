@@ -17,7 +17,6 @@ afterEach(() => { for (const k of KEYS) delete process.env[k]; });
 after(() => reset());
 
 const ME = "3d553a0e-d765-42b3-a89a-9ff24274f534";
-const HOUR = 3_600_000;
 const SUBS = "interpreter_subscriptions";
 const NOW = new Date("2026-12-20T00:00:00Z");
 const turnOn = (rollout = "2025-01-01T00:00:00Z"): void => {
@@ -28,32 +27,34 @@ const turnOn = (rollout = "2025-01-01T00:00:00Z"): void => {
 };
 const row = (over: Record<string, unknown> = {}) => ({ stripeCustomerId: "cus_1", stripeStatus: "none", currentPeriodEnd: null, cancelAtPeriodEnd: false, pastDueSince: null, ...over });
 
-interface Fake { api: StripeApi; customers: unknown[]; sessions: Record<string, unknown>[]; portals: Record<string, unknown>[] }
-const fakeStripe = (url: string | null = "https://checkout.test/s"): Fake => {
-  const fake: Fake = { customers: [], sessions: [], portals: [], api: undefined as never };
+interface Fake { api: StripeApi; customers: unknown[]; sessions: Record<string, unknown>[]; portals: Record<string, unknown>[]; lists: Record<string, unknown>[] }
+const fakeStripe = (url: string | null = "https://checkout.test/s", earlier: string[] = []): Fake => {
+  const fake: Fake = { customers: [], sessions: [], portals: [], lists: [], api: undefined as never };
   fake.api = {
     customers: { create: async (params) => { fake.customers.push(params); return { id: "cus_new" }; } },
     checkout: { sessions: { create: async (params) => { fake.sessions.push(params as unknown as Record<string, unknown>); return { url }; } } },
     billingPortal: { sessions: { create: async (params) => { fake.portals.push(params as unknown as Record<string, unknown>); return { url: "https://portal.test/p" }; } } },
+    subscriptions: { list: async (params) => { fake.lists.push(params as unknown as Record<string, unknown>); return { data: earlier.map((status) => ({ status })) }; } },
   };
   return fake;
 };
+const trialOf = (session: Record<string, unknown>): unknown => (session.subscription_data as { trial_period_days?: number }).trial_period_days;
 
 describe("checkoutParams", () => {
-  const base = { interpreterId: ME, customerId: "cus_1", priceId: "price_x", now: NOW, baseUrl: "https://example.test" };
-  it("passes trial_end only when at least 48 hours of trial remain", () => {
-    const at47 = checkout.checkoutParams({ ...base, trialEndsAt: new Date(NOW.getTime() + 47 * HOUR) });
-    assert.equal(at47.subscription_data?.trial_end, undefined);
-    const at48 = checkout.checkoutParams({ ...base, trialEndsAt: new Date(NOW.getTime() + 48 * HOUR) });
-    assert.equal(at48.subscription_data?.trial_end, Math.floor((NOW.getTime() + 48 * HOUR) / 1000));
-    const at49 = checkout.checkoutParams({ ...base, trialEndsAt: new Date(NOW.getTime() + 49 * HOUR) });
-    assert.equal(at49.subscription_data?.trial_end, Math.floor((NOW.getTime() + 49 * HOUR) / 1000));
+  const base = { interpreterId: ME, customerId: "cus_1", priceId: "price_x", baseUrl: "https://example.test" };
+  it("gives a first-time subscriber a 14-day trial, with a card always collected", () => {
+    const p = checkout.checkoutParams({ ...base, freeTrial: true });
+    assert.equal(p.subscription_data?.trial_period_days, 14);
+    assert.equal(p.payment_method_collection, "always");
+    assert.equal("trial_end" in (p.subscription_data ?? {}), false);
   });
-  it("gives no trial to an expired trial", () => {
-    assert.equal(checkout.checkoutParams({ ...base, trialEndsAt: new Date(NOW.getTime() - HOUR) }).subscription_data?.trial_end, undefined);
+  it("gives no trial to someone who has subscribed before", () => {
+    const p = checkout.checkoutParams({ ...base, freeTrial: false });
+    assert.equal("trial_period_days" in (p.subscription_data ?? {}), false);
+    assert.equal(p.payment_method_collection, "always");
   });
   it("is a monthly subscription for the one price, for this customer and interpreter, returning to /upgrade", () => {
-    const p = checkout.checkoutParams({ ...base, trialEndsAt: NOW });
+    const p = checkout.checkoutParams({ ...base, freeTrial: false });
     assert.equal(p.mode, "subscription");
     assert.equal(p.customer, "cus_1");
     assert.equal(p.client_reference_id, ME);
@@ -72,9 +73,9 @@ describe("startCheckout", () => {
     assert.deepEqual(await checkout.startCheckout(ME, NOW, fake.api), { ok: false, reason: "off" });
     assert.equal(fake.customers.length + fake.sessions.length, 0);
   });
-  it("refuses someone who already subscribes, however they subscribe", async () => {
+  it("refuses someone who already subscribes, however they subscribe, including during Stripe's trial", async () => {
     turnOn();
-    for (const over of [{ stripeStatus: "active" }, { stripeStatus: "active", cancelAtPeriodEnd: true, currentPeriodEnd: new Date("2027-06-01T00:00:00Z") }, { stripeStatus: "past_due", pastDueSince: new Date("2026-12-19T00:00:00Z") }]) {
+    for (const over of [{ stripeStatus: "active" }, { stripeStatus: "trialing", currentPeriodEnd: new Date("2026-12-30T00:00:00Z") }, { stripeStatus: "active", cancelAtPeriodEnd: true, currentPeriodEnd: new Date("2027-06-01T00:00:00Z") }, { stripeStatus: "past_due", pastDueSince: new Date("2026-12-19T00:00:00Z") }]) {
       reset(); state.rows.interpreters = [{ createdAt: new Date("2024-06-01T00:00:00Z") }]; state.rows[SUBS] = [row(over)];
       const fake = fakeStripe();
       assert.deepEqual(await checkout.startCheckout(ME, NOW, fake.api), { ok: false, reason: "already_subscribed" }, JSON.stringify(over));
@@ -92,28 +93,45 @@ describe("startCheckout", () => {
       assert.equal(fake.portals[0].customer, "cus_1", status);
     }
   });
-  it("makes the customer once, saves it, and sends a lapsed interpreter to Checkout with no trial", async () => {
+  it("makes the customer once, saves it, and gives a first-time subscriber the 14-day trial", async () => {
     turnOn();
-    state.rows.interpreters = [{ createdAt: new Date("2024-06-01T00:00:00Z") }];
     const fake = fakeStripe();
     assert.deepEqual(await checkout.startCheckout(ME, NOW, fake.api), { ok: true, url: "https://checkout.test/s" });
     assert.equal(fake.customers.length, 1);
     assert.deepEqual((fake.customers[0] as { metadata: unknown }).metadata, { interpreter_id: ME });
     assert.equal(state.inserted.filter((i) => i.table === SUBS).length, 1);
     assert.equal(fake.sessions[0].customer, "cus_new");
-    assert.equal((fake.sessions[0].subscription_data as { trial_end?: number }).trial_end, undefined);
+    assert.equal(trialOf(fake.sessions[0]), 14);
   });
-  it("reuses a stored customer, and keeps the remaining trial for someone still in it", async () => {
-    turnOn(new Date(NOW.getTime() - 5 * 86_400_000).toISOString());
-    state.rows.interpreters = [{ createdAt: new Date("2024-06-01T00:00:00Z") }];
+  it("reuses a stored customer that never subscribed, asks Stripe, and still gives the trial", async () => {
+    turnOn();
     state.rows[SUBS] = [row()];
     const fake = fakeStripe();
     assert.equal((await checkout.startCheckout(ME, NOW, fake.api)).ok, true);
     assert.equal(fake.customers.length, 0);
     assert.equal(fake.sessions[0].customer, "cus_1");
-    // Stripe's trial ends with the 14-day free trial (rollout 5 days ago, so 9 days left).
-    const rolloutPlus14 = new Date(NOW.getTime() - 5 * 86_400_000).getTime() + 14 * 86_400_000;
-    assert.equal((fake.sessions[0].subscription_data as { trial_end?: number }).trial_end, Math.floor(rolloutPlus14 / 1000));
+    assert.deepEqual(fake.lists[0], { customer: "cus_1", status: "all", limit: 1 });
+    assert.equal(trialOf(fake.sessions[0]), 14);
+  });
+  it("gives no trial to someone who subscribed before, by our row or by Stripe's own record", async () => {
+    turnOn();
+    state.rows[SUBS] = [row({ stripeStatus: "canceled" })];
+    const ours = fakeStripe();
+    assert.equal((await checkout.startCheckout(ME, NOW, ours.api)).ok, true);
+    assert.equal(trialOf(ours.sessions[0]), undefined, "our row says they subscribed before");
+    reset(); state.rows[SUBS] = [row()];
+    const theirs = fakeStripe(undefined, ["canceled"]);
+    assert.equal((await checkout.startCheckout(ME, NOW, theirs.api)).ok, true);
+    assert.equal(trialOf(theirs.sessions[0]), undefined, "Stripe says they subscribed before (our row had not heard yet)");
+  });
+  it("refuses a second subscription Stripe already has that our row has not heard of yet", async () => {
+    turnOn();
+    for (const status of ["active", "trialing"]) {
+      reset(); state.rows[SUBS] = [row()];
+      const fake = fakeStripe(undefined, [status]);
+      assert.deepEqual(await checkout.startCheckout(ME, NOW, fake.api), { ok: false, reason: "already_subscribed" }, status);
+      assert.equal(fake.sessions.length, 0, status);
+    }
   });
   it("fails quietly when Stripe gives no address or throws", async () => {
     turnOn();

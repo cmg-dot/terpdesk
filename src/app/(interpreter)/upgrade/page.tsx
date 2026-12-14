@@ -19,7 +19,7 @@ export default async function UpgradePage({ searchParams }: { searchParams?: { s
       <div className="space-y-2">
         <h1 className="text-[28px] font-semibold tracking-tight text-[var(--ink)]">Interpreter Pro</h1>
         <p className="text-[15px] text-[var(--sage)]">
-          Your personal jobs and mileage, expenses and tax summary, glossary, renewal tracker, calendar feed and open-times links. Agency work is always free.
+          Your personal jobs and mileage, personal invoices, expenses and tax summary, glossary, renewal tracker, calendar feed and open-times links. Agency work is always free.
         </p>
       </div>
       <UpgradePanel pro={pro} status={status} />

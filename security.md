@@ -52,7 +52,7 @@
 - Each idle sign-out writes a `session_idle_timeout` audit row with identifiers only (user id, email, the limit), never a name, page or data. The public token pages (emailed links) are not logins and are governed by their own token expiry (section 3).
 
 ## 6. Subscriptions (Stripe)
-- Interpreter Pro is off, and fails open, unless `PRO_ROLLOUT_AT` and the three `STRIPE_*` values are set. A missing table, row or read error never locks a paying interpreter out; only a clean read of "trial over, nothing paid" does.
+- Interpreter Pro is off, and fails open, unless `PRO_ROLLOUT_AT` and the three `STRIPE_*` values are set. A missing table, row or read error never locks a paying interpreter out; only a clean read of "no trialing or paid Stripe subscription" does. There is no automatic trial: the 14-day trial is Stripe's own, opt-in with a card, once per account.
 - `POST /api/webhooks/stripe` is public and is authenticated only by the `Stripe-Signature` header, verified against the raw body with `STRIPE_WEBHOOK_SECRET`. It fails closed (500) when the secret is not set and answers a bad or missing signature with a bare 400.
 - Each event id is claimed and the event applied in ONE transaction (`stripe_events`): a repeat does nothing, and a failure rolls the claim back so Stripe's retry applies. An event older than the one already applied is ignored (`stripe_event_at`), and the statement itself checks, so two events arriving together cannot both win.
 - The interpreter is found by the stored `stripe_customer_id` only. The Stripe customer id is never taken from a request: Checkout and the billing portal read it from the signed-in interpreter's own row, and the interpreter id comes from the session.

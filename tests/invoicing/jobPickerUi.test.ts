@@ -14,7 +14,7 @@ import type { ProView } from "@/lib/subscription/entitlement";
 
 /** The New invoice picker on screen: label first, month headings, 20 rows then Show more, the signed-off pills, and a draft's older ticked job in view. */
 
-const LAPSED: ProView = { enforced: true, canUsePro: false, state: "free", trialDaysLeft: null, periodEnd: null };
+const LAPSED: ProView = { enforced: true, canUsePro: false, state: "free", trialDaysLeft: null, periodEnd: null, trialUsed: true };
 const payer: PayerView = { id: "p1", name: "Cascade Community Clinic", address: "400 Pine Ave", reference: "", hourlyCents: 9500, minimumMinutes: 120, roundingMinutes: 15, mileageRateTenths: 700, terms: "net_30", archived: false };
 
 before(() => {

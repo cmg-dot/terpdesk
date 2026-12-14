@@ -4,7 +4,7 @@ import { interpreters } from "@/db/schema";
 /**
  * Interpreter Pro subscriptions (migrations/manual/0021_interpreter_subscriptions.sql). Kept out of schema.ts on purpose, like
  * availabilityShareSchema.ts: only the subscription code reads it, so a database without the migration is untouched by every other page.
- * The free trial is computed from dates and is not a row here.
+ * The free trial is Stripe's own (status "trialing"); a row whose status is past "none" means the trial has been used.
  */
 export const interpreterSubscriptions = pgTable("interpreter_subscriptions", {
   interpreterId: uuid("interpreter_id").primaryKey().references(() => interpreters.id, { onDelete: "cascade" }),

@@ -16,7 +16,7 @@ import type { ProView } from "@/lib/subscription/entitlement";
 
 /** The builder shows the invoice live: the same amounts the server will save, sign-offs as text, a paper column from 1280 and a totals bar below. */
 
-const LAPSED: ProView = { enforced: true, canUsePro: false, state: "free", trialDaysLeft: null, periodEnd: null };
+const LAPSED: ProView = { enforced: true, canUsePro: false, state: "free", trialDaysLeft: null, periodEnd: null, trialUsed: true };
 const payer: PayerView = { id: "p1", name: "Cascade Community Clinic", address: "400 Pine Ave", reference: "", hourlyCents: 9500, minimumMinutes: 120, roundingMinutes: 15, mileageRateTenths: 700, terms: "net_30", archived: false };
 const job = (n: number, minutes: number, miles: number | null = null): PersonalJobView =>
   toPersonalJobView({

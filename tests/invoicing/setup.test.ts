@@ -12,7 +12,7 @@ import type { ProView } from "@/lib/subscription/entitlement";
 
 /** First-time setup: two steps, shown until both are done, and empty screens that say what to do next. */
 
-const LAPSED: ProView = { enforced: true, canUsePro: false, state: "free", trialDaysLeft: null, periodEnd: null };
+const LAPSED: ProView = { enforced: true, canUsePro: false, state: "free", trialDaysLeft: null, periodEnd: null, trialUsed: true };
 const settings = (over: Partial<SettingsView> = {}): SettingsView => ({ businessName: "Morgan Vale ASL", address: "118 Alder Street", contact: "", paymentInstructions: "", nextNumber: 1, ...over });
 
 before(async () => {

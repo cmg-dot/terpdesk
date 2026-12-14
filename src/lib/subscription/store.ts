@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { interpreters, users } from "@/db/schema";
 import { interpreterSubscriptions } from "@/db/subscriptionSchema";
 import type { SelectInterpreterSubscription } from "@/db/subscriptionSchema";
 import { isMissingTable } from "@/lib/availability/personalJobConflict";
@@ -18,17 +17,12 @@ export async function findSubscription(interpreterId: string): Promise<SelectInt
 }
 
 /**
- * The two facts the rule needs: when the interpreter's login was made (the trial starts there) and their Stripe row, if any. Any failure,
- * including a database without the subscriptions table (migration 0021 not applied), is thrown to the caller, which fails open: until the
- * table exists nobody can pay, so nobody may be locked out.
+ * The one fact the rule needs: the interpreter's Stripe row, if any. Any failure, including a database without the subscriptions table
+ * (migration 0021 not applied), is thrown to the caller, which fails open: until the table exists nobody can pay, so nobody may be locked out.
  */
 export async function readEntitlementFacts(interpreterId: string): Promise<EntitlementFacts> {
-  const [logins, row] = await Promise.all([
-    db.select({ createdAt: users.createdAt }).from(interpreters).innerJoin(users, eq(users.id, interpreters.userId)).where(eq(interpreters.id, interpreterId)).limit(1),
-    db.select().from(interpreterSubscriptions).where(eq(interpreterSubscriptions.interpreterId, interpreterId)).limit(1).then((found) => found[0] ?? null),
-  ]);
+  const [row] = await db.select().from(interpreterSubscriptions).where(eq(interpreterSubscriptions.interpreterId, interpreterId)).limit(1);
   return {
-    loginCreatedAt: logins[0]?.createdAt ?? null,
     subscription: row
       ? { stripeStatus: row.stripeStatus, currentPeriodEnd: row.currentPeriodEnd, cancelAtPeriodEnd: row.cancelAtPeriodEnd, pastDueSince: row.pastDueSince }
       : null,

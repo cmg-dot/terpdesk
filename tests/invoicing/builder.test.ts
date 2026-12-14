@@ -16,7 +16,7 @@ import { PAYER_HELPER } from "@/lib/validation/invoicing";
 /** The draft builder, the payer form and list, and the business details: what they show, and what steps aside when lapsed. */
 
 const EM_DASH = String.fromCharCode(0x2014);
-const pro = (over: Partial<ProView> = {}): ProView => ({ enforced: true, canUsePro: true, state: "active", trialDaysLeft: null, periodEnd: null, ...over });
+const pro = (over: Partial<ProView> = {}): ProView => ({ enforced: true, canUsePro: true, state: "active", trialDaysLeft: null, periodEnd: null, trialUsed: true, ...over });
 const LAPSED = pro({ canUsePro: false, state: "free" });
 const within = async (view: ProView | null, child: React.ReactElement): Promise<string> => {
   const { ProProvider } = await import("@/components/subscription/ProContext");
