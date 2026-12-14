@@ -61,4 +61,21 @@ The hourly reminder cron (`/api/cron/job-reminders`, shipped as 30ee441) has fou
 ## Not covered
 
 - A cancel that commits after the claim but before SES returns. That window is well under a second, and the cancellation email follows.
-- `updateOfferStatus(id, "accepted")` has no "must be pending" check, so re-accepting an accepted offer would move `updated_at`. This is pre-existing and minor.
+
+## Review (fresh Opus review of the whole branch, 2026-12-14)
+
+Fixed in one pass, each test-first:
+- **A send that throws stops the run.** The claim is still kept (the owner's rule), but an SES outage (credentials, a paused account) now burns at most one reminder per run instead of every due one.
+- **Year 0000 is unknown to SQL.** The regex requires a year from 1000 and uses `[0-9]`, not `\d`. Before this, one such row failed every run.
+- **The offer is read again after the claim.** The claim's EXISTS reads the statement's own snapshot, so a give-back committed while the claim waited on the row lock went unseen. If the offer is no longer accepted, the claim is given back.
+- **A release only removes its own start.** It no longer deletes another run's marker for a newer start, for example after a duplicate cron delivery while the job moved.
+- **State-email jobs are bounded too.** SQL also reads `data.schedule.startsAt`, but only when no earlier field in `resolveRequestTimes`' order is filled in.
+
+Deferred minors:
+- `removeBooking` and `updateOfferStatus` read `requests.data` without a lock and write the whole object back. A reminder claimed for another position on the same job in that gap of a few milliseconds loses its marker and is sent again an hour later.
+- `directAssignment`, `verificationAssignment` and `jobImport` leave `updated_at` to the database default. It is UTC only if the database session's zone is UTC; `created_at` already worked this way.
+- `data - 'source'` would throw if a row's `data` were a JSON scalar. The column is NOT NULL and always an object.
+- The guard test's regex misses `update(schema.offers)`, a `sql` template on `${offers}`, and new write sites added inside an already-listed file.
+- In CI the SQL runs only in the live test, which is skipped there.
+
+Not a gap after all: `updateOfferStatus(id, "accepted")` goes through `respondToOffer`, which requires the offer to be pending.

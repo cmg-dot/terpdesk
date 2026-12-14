@@ -35,7 +35,14 @@ export async function GET(request: Request) {
     const counts = { sent: 0, held: 0, skipped: 0, failed: 0 };
     for (const item of due) {
       if (counts.sent + counts.failed >= MAX_PER_RUN) break;
-      counts[await remind(item)]++;
+      const result = await remind(item);
+      if (result === "send_failed") {
+        // The send itself failed and its claim is kept, so stop: an SES outage (credentials, a paused account) burns one reminder per run,
+        // not every due one. The rest are tried on the next run.
+        counts.failed++;
+        break;
+      }
+      counts[result]++;
     }
     console.info(`[cron:job-reminders] due=${due.length} sent=${counts.sent} held=${counts.held} skipped=${counts.skipped} failed=${counts.failed}`);
     return NextResponse.json({ success: true, due: due.length, ...counts });
@@ -46,7 +53,7 @@ export async function GET(request: Request) {
   }
 }
 
-async function remind(item: DueReminder): Promise<"sent" | "held" | "skipped" | "failed"> {
+async function remind(item: DueReminder): Promise<"sent" | "held" | "skipped" | "failed" | "send_failed"> {
   let person: { email: string | null; userId: string | null } | undefined;
   let job: ClaimedJob | null;
   try {
@@ -81,7 +88,7 @@ async function remind(item: DueReminder): Promise<"sent" | "held" | "skipped" | 
   } catch {
     // The send may have reached SES before failing, so the claim is kept: a rare missed reminder, never a second one (owner, 2026-12-14).
     // Never log the error: it can echo the recipient address.
-    return "failed";
+    return "send_failed";
   }
   // Muted or suppressed at send time: nothing went out, so a switched-on interpreter is still reminded before the job.
   await release();

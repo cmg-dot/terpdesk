@@ -55,6 +55,9 @@ const jobData = (over: Record<string, unknown> = {}) => ({
 });
 const claimedRow = (over: { status?: string; data?: unknown } = {}) => [{ title: "Follow-up", status: over.status ?? "booked", createdAt: new Date(start - 80 * HOUR), data: over.data ?? jobData() }];
 
+// The fake answers every offers read with these rows: the loader's booking, and (status "accepted") the re-check after the claim.
+const booking = () => ({ offerId: OFFER, requestId: REQ, interpreterId: INTERP, status: "accepted", bookedAt: new Date(start - 72 * HOUR), requestCreatedAt: new Date(start - 80 * HOUR), data: jobData() });
+
 beforeEach(() => {
   reset();
   sends.length = 0;
@@ -63,7 +66,7 @@ beforeEach(() => {
   buildThrows = false;
   delete process.env.EMAIL_SILENT_MODE;
   start = Date.now() + 23 * HOUR;
-  state.rows.offers = [{ offerId: OFFER, requestId: REQ, interpreterId: INTERP, status: "booked", bookedAt: new Date(start - 72 * HOUR), requestCreatedAt: new Date(start - 80 * HOUR), data: jobData() }];
+  state.rows.offers = [booking()];
   state.returning.requests = claimedRow();
   state.rows.interpreters = [{ email: "terp@example.test", userId: "login-1" }];
 });
@@ -127,7 +130,7 @@ describe("job reminder cron", () => {
   it("a muted or suppressed result releases the claim", async () => {
     for (const result of ["muted", "suppressed"] as const) {
       reset();
-      state.rows.offers = [{ offerId: OFFER, requestId: REQ, interpreterId: INTERP, status: "booked", bookedAt: new Date(start - 72 * HOUR), requestCreatedAt: new Date(start - 80 * HOUR), data: jobData() }];
+      state.rows.offers = [booking()];
       state.returning.requests = claimedRow();
       state.rows.interpreters = [{ email: "terp@example.test", userId: "login-1" }];
       outcome = result;
@@ -142,6 +145,14 @@ describe("job reminder cron", () => {
     assert.equal(status, 200);
     assert.deepEqual([body.sent, body.failed], [0, 1]);
     assert.equal(await releases(), 0);
+  });
+  it("after a send throws, the run stops, so an SES outage burns at most one reminder per run (review fix)", async () => {
+    outcome = "throw";
+    const second = { ...booking(), offerId: uuid(104), requestId: uuid(105), interpreterId: uuid(106) };
+    state.rows.offers = [booking(), second];
+    const { body } = await run();
+    assert.equal(sends.length, 1, "the second booking is never tried");
+    assert.deepEqual([body.due, body.sent, body.failed], [2, 0, 1]);
   });
   it("an error before the send releases the claim, so the next run retries", async () => {
     buildThrows = true;

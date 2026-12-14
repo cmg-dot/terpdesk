@@ -109,18 +109,26 @@ export function stillDue(job: ClaimedJob, item: DueReminder, now: Date): boolean
 
 /**
  * The SQL pre-filter's view of a job's start (owner, 2026-12-14): it may only ever keep extra rows, never drop one the JS rule would pick.
- * It reads the first filled-in field of `data.customStartsAt`, `data.startsAt` (the order resolveRequestTimes uses) and turns it into a time
- * only when it is a complete ISO instant with Z or an offset, and a day from 01 to 28. Anything else is NULL ("unknown", kept): no offset
- * (JS reads it in the server's zone), the 29th to 31st (Postgres throws on April 31 where JS rolls over), a malformed value, a number.
+ * It follows resolveRequestTimes' order: the first filled-in of `data.customStartsAt`, `data.startsAt`; then, only when neither
+ * `details.customStartsAt`/`details.startsAt` nor a date AND a start time are filled in, the state email's `data.schedule.startsAt`. A value
+ * becomes a time only when it is a complete ISO instant with Z or an offset, a year from 1000, and a day from 01 to 28. Anything else is
+ * NULL ("unknown", kept): no offset (JS reads it in the job's zone), the 29th to 31st (Postgres throws on April 31 where JS rolls over),
+ * year 0000 (Postgres can't cast it), a malformed value, a number. [0-9], not \d, which can match non-ASCII digits under some collations.
  */
-const ISO_INSTANT = "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|1\\d|2[0-8])T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d{1,6})?)?(Z|[+-](0\\d|1[0-4]):?[0-5]\\d)$";
-const field = (name: "customStartsAt" | "startsAt") => sql`(${requests.data} -> ${sql.raw(`'${name}'`)})`;
+const ISO_INSTANT =
+  "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|1[0-9]|2[0-8])T([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\\.[0-9]{1,6})?)?(Z|[+-](0[0-9]|1[0-4]):?[0-5][0-9])$";
+const at = (...path: string[]) => sql`(${requests.data} #> ${sql.raw(`'{${path.join(",")}}'`)})`;
 /** Filled in the way JS `||` reads it: present, and not null, "", false or 0. */
-const filled = (v: ReturnType<typeof field>) => sql`(${v} IS NOT NULL AND ${v} NOT IN ('null'::jsonb, '""'::jsonb, 'false'::jsonb, '0'::jsonb))`;
-const instant = (v: ReturnType<typeof field>) =>
+const filled = (v: ReturnType<typeof at>) => sql`(${v} IS NOT NULL AND ${v} NOT IN ('null'::jsonb, '""'::jsonb, 'false'::jsonb, '0'::jsonb))`;
+const anyFilled = (...vs: ReturnType<typeof at>[]) => sql.join(vs.map(filled), sql` OR `);
+const instant = (v: ReturnType<typeof at>) =>
   sql`CASE WHEN jsonb_typeof(${v}) = 'string' AND (${v} #>> '{}') ~ ${ISO_INSTANT}::text THEN (${v} #>> '{}')::timestamptz END`;
-const SQL_START = sql`(CASE WHEN ${filled(field("customStartsAt"))} THEN ${instant(field("customStartsAt"))}
-  WHEN ${filled(field("startsAt"))} THEN ${instant(field("startsAt"))} END)`;
+const SQL_START = sql`(CASE WHEN ${filled(at("customStartsAt"))} THEN ${instant(at("customStartsAt"))}
+  WHEN ${filled(at("startsAt"))} THEN ${instant(at("startsAt"))}
+  WHEN ${anyFilled(at("details", "customStartsAt"), at("details", "startsAt"))} THEN NULL
+  WHEN (${anyFilled(at("details", "startDate"), at("details", "date"), at("details", "appointmentDate"), at("date"), at("startDate"))})
+    AND (${anyFilled(at("details", "startTime"), at("startTime"))}) THEN NULL
+  ELSE ${instant(at("schedule", "startsAt"))} END)`;
 /** One hour of slack on each side; the JS rule decides exactly. */
 const SLACK_MS = 60 * 60 * 1000;
 
@@ -150,9 +158,20 @@ export async function loadDueReminders(now: Date = new Date()): Promise<DueRemin
 /**
  * Claims the reminder in one UPDATE, which also checks the booking is still live: the request is not cancelled, the offer is still accepted
  * for this interpreter on this request, and the marker is not already this start (so overlapping runs can't both send). A cancel holding
- * the row makes it wait, then re-check the cancelled row. Returns the fresh row, or null when the claim was lost or the booking ended.
+ * the row makes it wait, then re-check the cancelled row. The EXISTS reads the statement's own snapshot, so an offer change committed while
+ * the claim waited (a give-back) is only seen by a fresh read afterwards: the offer is read again, and the claim given back if it is no
+ * longer accepted. Returns the fresh row, or null when the claim was lost or the booking ended.
  */
 export async function claimReminder(item: DueReminder): Promise<ClaimedJob | null> {
+  const job = await claimRow(item);
+  if (!job) return null;
+  const [offer] = await db.select({ status: offers.status }).from(offers).where(eq(offers.id, item.offerId)).limit(1);
+  if (offer?.status === "accepted") return job;
+  await releaseReminder(item);
+  return null;
+}
+
+async function claimRow(item: DueReminder): Promise<ClaimedJob | null> {
   const [row] = await db
     .update(requests)
     .set({
@@ -170,10 +189,13 @@ export async function claimReminder(item: DueReminder): Promise<ClaimedJob | nul
   return row ?? null;
 }
 
-/** Gives the claim back, so the next run can try again. Only this booking's key is removed. */
+/**
+ * Gives the claim back, so the next run can try again. Only this booking's key is removed, and only while it still holds this claim's start:
+ * another run that claimed (and sent for) a newer start keeps its marker.
+ */
 export async function releaseReminder(item: DueReminder): Promise<void> {
   await db
     .update(requests)
     .set({ data: sql<RequestData>`jsonb_set(${requests.data}, '{jobReminderSent}', coalesce(${requests.data}->'jobReminderSent', '{}'::jsonb) - ${item.key}::text)` })
-    .where(eq(requests.id, item.requestId));
+    .where(and(eq(requests.id, item.requestId), sql`(${requests.data}->'jobReminderSent'->>${item.key}::text) = ${item.startsAt}::text`));
 }

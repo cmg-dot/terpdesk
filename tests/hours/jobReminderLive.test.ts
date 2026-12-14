@@ -108,6 +108,13 @@ describe("job reminder SQL on a real database", { skip: enabled ? false : "set T
     await seed("cancelled", { startsAt: iso(T + 20 * HOUR) }, { canceled: true, status: "Cancelled" });
     await seed("withdrawn", { startsAt: iso(T + 19 * HOUR) }, { offerStatus: "withdrawn" });
     await seed("lateAccept", { startsAt: iso(T + 18 * HOUR) }, { bookedMs: T - HOUR });
+    // Review fixes: a year Postgres can't cast; state-email jobs keep their start only in data.schedule.
+    await seed("yearZero", { startsAt: "0000-01-01T00:00:00Z" });
+    await seed("stateForm", { schedule: { startsAt: iso(T + 17 * HOUR), endsAt: iso(T + 18 * HOUR) } });
+    await seed("stateFormFar", { schedule: { startsAt: iso(T + 30 * HOUR) } });
+    await seed("stateFormWithDateTime", { details: { date: "2031-03-12", startTime: "09:00" }, schedule: { startsAt: iso(T + 30 * HOUR) } });
+    await seed("giveBack", { startsAt: iso(T + 16 * HOUR) });
+    await seed("doubleRun", { startsAt: iso(T + 15 * HOUR) });
     // Markers keyed by the real interpreter: "moved" was reminded for another start, "reminded" for this one.
     await c`update requests set data = jsonb_set(data, '{jobReminderSent}', ${c.json({ [`${interpreterId}:1`]: iso(T + 5 * 24 * HOUR) })}) where id = ${ids.moved.requestId}`;
     await c`update requests set data = jsonb_set(data, '{jobReminderSent}', ${c.json({ [`${interpreterId}:1`]: iso(T + 21 * HOUR) })}) where id = ${ids.reminded.requestId}`;
@@ -128,15 +135,18 @@ describe("job reminder SQL on a real database", { skip: enabled ? false : "set T
   });
   it("the pre-filter does filter: a past or too-far start is left in the database, an unknown one is kept for the JS rule", async () => {
     const loaded = new Set((await lib.loadBookings(NOW)).map((r) => r.offerId));
-    for (const name of ["past", "tooFar"]) assert.equal(loaded.has(ids[name].offerId), false, name);
-    // The 29th to 31st, no offset, malformed or a number: unknown to SQL, so kept.
-    for (const name of ["zulu", "offset", "dateAndTimeOnly", "noOffset", "dayThirtyOne", "aprilThirtyOne", "malformed", "numberStart", "lateAccept"]) {
+    for (const name of ["past", "tooFar", "stateFormFar"]) assert.equal(loaded.has(ids[name].offerId), false, name);
+    // The 29th to 31st, year 0000, no offset, malformed, a number, or a date and time that come before data.schedule: unknown to SQL, so kept.
+    for (const name of ["zulu", "offset", "dateAndTimeOnly", "noOffset", "dayThirtyOne", "aprilThirtyOne", "yearZero", "malformed", "numberStart", "lateAccept", "stateForm", "stateFormWithDateTime"]) {
       assert.equal(loaded.has(ids[name].offerId), true, name);
     }
   });
   it("who is due: an offset or date-and-time-only start counts; past, too far, reminded, cancelled, withdrawn and last-minute do not", async () => {
-    // "noOffset" is read in the server's own zone by JS (UTC on Vercel); SQL leaves it to JS, so it is kept either way.
-    assert.deepEqual(dueNames(await lib.loadDueReminders(NOW)), ["customFirst", "dateAndTimeOnly", "moved", "noOffset", "offset", "zulu"].sort());
+    // "noOffset" is read in the job's zone by JS (America/Los_Angeles by default); SQL leaves it to JS, so it is kept either way.
+    assert.deepEqual(
+      dueNames(await lib.loadDueReminders(NOW)),
+      ["customFirst", "dateAndTimeOnly", "doubleRun", "giveBack", "moved", "noOffset", "offset", "stateForm", "zulu"].sort(),
+    );
   });
   it("a start Postgres can't read (the 31st, April 31) never fails the query, and the 31st is still reminded", async () => {
     assert.deepEqual(dueNames(await lib.loadDueReminders(NOW_LATE_MONTH)), ["dayThirtyOne"]);
@@ -181,6 +191,28 @@ describe("job reminder SQL on a real database", { skip: enabled ? false : "set T
     });
     assert.equal(await claim, null);
     assert.equal((await marker("customFirst"))?.[item.key], undefined);
+  });
+  it("a give-back that holds the row and only changes the offer: the claim gets nothing and leaves no marker (review fix)", async () => {
+    const item = await itemFor("giveBack");
+    let claim: Promise<unknown> | undefined;
+    await c.begin(async (tx) => {
+      await tx`select id from requests where id = ${item.requestId} for update`;
+      await tx`update requests set status = 'Needs replacement' where id = ${item.requestId}`;
+      await tx`update offers set status = 'returned' where id = ${item.offerId}`;
+      claim = lib.claimReminder(item);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    assert.equal(await claim, null);
+    assert.equal((await marker("giveBack"))?.[item.key], undefined);
+  });
+  it("a release only gives back its own claim, never another run's marker for a newer start (review fix)", async () => {
+    const item = await itemFor("doubleRun");
+    assert.ok(await lib.claimReminder(item));
+    // Another run, which saw the job at a newer time, claimed and sent for that time.
+    const newer = iso(T + 15 * HOUR + 30 * 60_000);
+    await c`update requests set data = jsonb_set(data, '{jobReminderSent}', ${c.json({ [item.key]: newer })}) where id = ${item.requestId}`;
+    await lib.releaseReminder(item);
+    assert.equal((await marker("doubleRun"))?.[item.key], newer);
   });
   it("an offer withdrawn after the list was loaded can't be claimed", async () => {
     const item = await itemFor("dateAndTimeOnly");
