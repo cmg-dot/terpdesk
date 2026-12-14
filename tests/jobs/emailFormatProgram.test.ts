@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { organizationCode, sanitizeOrganization } from "@/lib/emailOrganization";
+import { billingOrganizationName, sanitizeOrganization } from "@/lib/emailOrganization";
 import { buildConfirmationEmail, buildInterpreterNoticeEmail, buildOfferEmail } from "@/lib/jobEmails";
 import { EMAIL_FORMAT_LABELS, resolveJobFormat } from "@/lib/jobFormat";
 import { buildJobReminderEmail } from "@/lib/jobReminderEmail";
@@ -103,18 +103,19 @@ describe("the staff edit form starts from the same rule (no In person written ba
 describe("the billing organization", () => {
   const billed = (billOrg: unknown, program = "WA ODHH") => summarizeJob(request({ intake: { program, odhhSrn: "202787460" }, requester: { org: "WA ODHH", billOrg } }));
   it("its code, as the state form writes it", () => {
-    assert.equal(organizationCode("- DVR - DVR Access for Employees"), "DVR");
-    assert.equal(organizationCode("  SCC "), "SCC");
-    assert.equal(organizationCode("University of Washington - DECOD"), "University of Washington - DECOD");
+    assert.equal(billingOrganizationName("- DVR - DVR Access for Employees"), "DVR");
+    assert.equal(billingOrganizationName("  SCC "), "SCC");
+    assert.equal(billingOrganizationName("University of Washington - DECOD"), "University of Washington - DECOD");
   });
   it("a state job names DVR, WASILC, SCC or WSH", () => {
     for (const code of ["DVR", "WASILC", "SCC", "WSH"]) assert.equal(billed(code).billingOrganization, code, code);
     assert.equal(billed("- DVR - DVR Access for Employees").billingOrganization, "DVR");
   });
-  it("review fix: only an exact code, so a name with a code in it, or a clinic's own name, never reaches Program", () => {
-    for (const unsafe of ["Renee Takeuchi - DVR", "Renee Takeuchi (DVR)", "Renee Takeuchi, WSH", "Pat Lee SCC", "Renee Takeuchi Health", "Seattle Children's Hospital"]) {
-      assert.equal(billed(unsafe).billingOrganization, null, unsafe);
+  it("a contact's name is stripped and never reaches Program; an organization's own name now does (Josie, 2026-12-14: tests/jobs/programBillingOrg.test.ts)", () => {
+    for (const [value, expected] of [["Renee Takeuchi - DVR", "DVR"], ["Renee Takeuchi (DVR)", "DVR"], ["Renee Takeuchi, WSH", "WSH"], ["Seattle Children's Hospital", "Seattle Children's Hospital"]]) {
+      assert.equal(billed(value).billingOrganization, expected, value);
     }
+    assert.equal(billed("Pat Lee SCC").billingOrganization, null);
   });
   it("review fix: SCC and WSH do not widen the offer's Organization filter", () => {
     for (const unsafe of ["Pat Lee SCC", "Renee Takeuchi, WSH"]) assert.equal(sanitizeOrganization(unsafe), null, unsafe);

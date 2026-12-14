@@ -15,8 +15,6 @@ import { looksLikeOrganization } from "@/lib/stateOrganization";
 /** Agencies written as acronyms (whole words, upper case) and health systems whose name has no organization word. */
 const ACRONYMS = "DVR|DSHS|DCYF|WASILC|DSB|ODHH|HCA|DOC|DOH|OSPI|ESD|DDA|ALTSA|BHA|WSU|UW|UWMC|LNI|L&I";
 const KNOWN_ACRONYMS = new RegExp(`\\b(?:${ACRONYMS})\\b`);
-/** The codes a state job's Program row may name: the known acronyms plus billing-only codes, matched as the WHOLE value only. */
-const BILLING_CODE = new RegExp(`^(?:${ACRONYMS}|SCC|WSH)$`);
 const KNOWN_SYSTEMS = /\b(?:kaiser|permanente|harborview|multicare|overlake|virginia mason)\b/i;
 const MAX_LENGTH = 100;
 
@@ -33,25 +31,47 @@ export function sanitizeOrganization(value: unknown): string | null {
   return named ? text : null;
 }
 
+/** A short code as the state writes it, as the whole piece: DVR, WASILC, L&I, or one with a regional branch (DOL-Lakewood, DOL-Port Angeles). */
+const CODE = /^[A-Z][A-Z&]{1,7}(?:-[A-Z][a-z]+(?: [A-Z][a-z]+)?)?$/;
+/** Agencies that may open a longer name ("DVR Access for Employees", "DSHS Region 3"): only as its FIRST word, so "Renee Takeuchi DVR" is not one. */
+const LEADING_AGENCY = new RegExp(`^(?:${ACRONYMS}|SCC|WSH|DOL)\\b`);
+/** Words that make a piece an organization's name (lib/stateOrganization.ts's list, without its agency acronyms, which only count first). */
+const ORGANIZATION_WORD =
+  /\b(?:hospital|clinic|center|centre|medical|health|healthcare|university|college|school|district|department|dept|services|court|courts|office|division|agency|county|foundation|academy|institute|library|children's|inc|llc)\b/i;
+const CONTACT_DETAIL = /@|https?:|www\.|\.(?:com|org|net|gov|edu)\b/i;
+
+/** One piece of the field that names an organization and carries no contact detail or ID-like number. */
+const isOrganizationPiece = (piece: string): boolean =>
+  isRealOrganization(piece) &&
+  !CONTACT_DETAIL.test(piece) &&
+  (piece.match(/\d/g)?.length ?? 0) < 4 &&
+  (CODE.test(piece) || LEADING_AGENCY.test(piece) || ORGANIZATION_WORD.test(piece) || KNOWN_SYSTEMS.test(piece));
+
 /**
- * The organization's code as the state form writes it: "- DVR - DVR Access for Employees" reads "DVR". Only a known acronym before the
- * first " - " is taken; any other name ("University of Washington - DECOD") is kept whole.
+ * The form's "Billing Organization Name" as an email may show it (Josie, 2026-12-14): the organization as written ("Seattle Children's",
+ * "Sound Mental Health", "DOL-Lakewood", "Olympic College"), with the state's "- CODE - Description" shape read as its code ("DVR"). The
+ * field is split at spaced dashes, commas and brackets, and only the pieces that name an organization are kept, so a contact's name, an
+ * email address or a phone number never goes out wherever it sits ("Renee Takeuchi - DVR" reads "DVR"). Null when nothing is left, when
+ * only a placeholder ("WA ODHH") is left, or when the name is longer than 100 characters. Pure.
  */
-export function organizationCode(value: unknown): string {
-  const text = cleaned(value).replace(/^[-–\s]+/, "");
-  const first = text.split(/\s+[-–]\s+/)[0];
-  return first !== text && BILLING_CODE.test(first) ? first : text;
+export function billingOrganizationName(value: unknown): string | null {
+  const text = cleaned(value).replace(/[‘’]/g, "'").replace(/[–—]/g, "-");
+  const pieces = text
+    .replace(/^[-\s]+/, "")
+    .split(/\s+-\s+|\s*[,()]\s*/)
+    .map((piece) => piece.trim())
+    .filter(isOrganizationPiece);
+  if (pieces.length === 0) return null;
+  const name = CODE.test(pieces[0]) ? pieces[0] : pieces.join(" - ");
+  return name.length <= MAX_LENGTH ? name : null;
 }
 
 /**
- * A STATE job's billing organization for the Program row of the offer and booking confirmation emails only (security.md): the form's
- * "Billing Organization Name" when its code is exactly a known one ("DVR", "WASILC", "SCC", "WSH"). Anything else, such as a contact's
- * name with a code in it ("Renee Takeuchi - DVR") or a clinic's own name, gives null and Program keeps its fixed label ("WA ODHH").
+ * A STATE job's billing organization for the Program row of the offer and booking confirmation emails only (security.md):
+ * billingOrganizationName of the form's "Billing Organization Name". Null (Program keeps its fixed label, "WA ODHH") otherwise.
  */
 export function billingOrganizationOf(requestData: unknown, program: string): string | null {
-  if (!isStateProgram(program)) return null;
-  const code = organizationCode(asLoose(asLoose(requestData).requester).billOrg);
-  return BILLING_CODE.test(code) ? code : null;
+  return isStateProgram(program) ? billingOrganizationName(asLoose(asLoose(requestData).requester).billOrg) : null;
 }
 
 type Loose = Record<string, unknown>;

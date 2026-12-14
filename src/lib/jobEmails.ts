@@ -6,7 +6,7 @@ import { CLIENT_REQUESTED_EMAIL_LINE } from "@/lib/clientRequested";
 import { writeAuditLog } from "@/lib/audit";
 import { getInterpreterDisplayName } from "@/lib/displayName";
 import { buildTerpDeskEmail, emailActionCard, emailButton, emailDetailsTable, emailHeroButton, emailSecondaryButton, escapeHtml } from "@/lib/emailTemplate";
-import { organizationCode, sanitizeOrganization } from "@/lib/emailOrganization";
+import { billingOrganizationName, sanitizeOrganization } from "@/lib/emailOrganization";
 import { createJobDetailsToken } from "@/lib/jobDetailsToken";
 import { ODHH_VERIFICATION_FORM_URL } from "@/lib/odhhPortal";
 import { summarizeJob } from "@/lib/jobSummary";
@@ -56,7 +56,7 @@ export function offerRows(s: JobSummary, organization?: string | null): { label:
   const rows = summaryRows(s, { billingProgram: true });
   const safe = sanitizeOrganization(organization);
   // Program already names the billing organization: the same organization is not repeated in its own row.
-  const repeatsProgram = safe !== null && s.billingOrganization !== null && organizationCode(safe) === s.billingOrganization;
+  const repeatsProgram = safe !== null && s.billingOrganization !== null && billingOrganizationName(safe)?.toLowerCase() === s.billingOrganization.toLowerCase();
   return safe && !repeatsProgram ? [rows[0], { label: "Organization", value: safe }, ...rows.slice(1)] : rows;
 }
 
