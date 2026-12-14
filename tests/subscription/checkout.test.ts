@@ -111,8 +111,9 @@ describe("startCheckout", () => {
     assert.equal((await checkout.startCheckout(ME, NOW, fake.api)).ok, true);
     assert.equal(fake.customers.length, 0);
     assert.equal(fake.sessions[0].customer, "cus_1");
-    const rolloutPlus30 = new Date(NOW.getTime() - 5 * 86_400_000).getTime() + 30 * 86_400_000;
-    assert.equal((fake.sessions[0].subscription_data as { trial_end?: number }).trial_end, Math.floor(rolloutPlus30 / 1000));
+    // Stripe's trial ends with the 14-day free trial (rollout 5 days ago, so 9 days left).
+    const rolloutPlus14 = new Date(NOW.getTime() - 5 * 86_400_000).getTime() + 14 * 86_400_000;
+    assert.equal((fake.sessions[0].subscription_data as { trial_end?: number }).trial_end, Math.floor(rolloutPlus14 / 1000));
   });
   it("fails quietly when Stripe gives no address or throws", async () => {
     turnOn();

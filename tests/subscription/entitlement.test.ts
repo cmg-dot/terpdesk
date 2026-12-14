@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { subscriptionConfig } from "@/lib/subscription/config";
+import { TRIAL_DAYS, subscriptionConfig } from "@/lib/subscription/config";
 import type { SubscriptionConfig } from "@/lib/subscription/config";
 import { OPEN_ENTITLEMENT, entitlementOf, proViewOf, trialEndsAtOf } from "@/lib/subscription/entitlement";
 import type { EntitlementFacts, SubscriptionFacts } from "@/lib/subscription/entitlement";
@@ -33,21 +33,24 @@ describe("subscriptionConfig", () => {
   });
 });
 
-describe("trialEndsAtOf", () => {
-  it("gives a login made before the rollout 30 days from the rollout", () => {
-    assert.equal(trialEndsAtOf(OLD, config).getTime(), ROLLOUT.getTime() + 30 * DAY);
+describe("trialEndsAtOf (a 14-day trial: Christy, 2026-12-14)", () => {
+  it("the trial is 14 days", () => {
+    assert.equal(TRIAL_DAYS, 14);
   });
-  it("gives a login made after the rollout 30 days from sign-up", () => {
+  it("gives a login made before the rollout 14 days from the rollout", () => {
+    assert.equal(trialEndsAtOf(OLD, config).getTime(), ROLLOUT.getTime() + 14 * DAY);
+  });
+  it("gives a login made after the rollout 14 days from sign-up", () => {
     const created = at("2026-12-15T09:00:00Z");
-    assert.equal(trialEndsAtOf(created, config).getTime(), created.getTime() + 30 * DAY);
+    assert.equal(trialEndsAtOf(created, config).getTime(), created.getTime() + 14 * DAY);
   });
   it("treats an unknown login date as the rollout", () => {
-    assert.equal(trialEndsAtOf(null, config).getTime(), ROLLOUT.getTime() + 30 * DAY);
+    assert.equal(trialEndsAtOf(null, config).getTime(), ROLLOUT.getTime() + 14 * DAY);
   });
 });
 
 describe("entitlementOf: the trial", () => {
-  const end = ROLLOUT.getTime() + 30 * DAY;
+  const end = ROLLOUT.getTime() + 14 * DAY;
   it("is trialing up to the last millisecond", () => {
     const e = entitlementOf(facts(OLD), new Date(end - 1), config);
     assert.equal(e.state, "trialing");
@@ -103,7 +106,8 @@ describe("proViewOf", () => {
     const e = entitlementOf(facts(OLD), now, config);
     const view = proViewOf(e, true, now);
     assert.equal(view.state, "trialing");
-    assert.equal(view.trialDaysLeft, Math.ceil((ROLLOUT.getTime() + 30 * DAY - now.getTime()) / DAY));
+    assert.equal(view.trialDaysLeft, Math.ceil((ROLLOUT.getTime() + 14 * DAY - now.getTime()) / DAY));
+    assert.equal(view.trialDaysLeft, 4, "Dec 10 + 14 days = Dec 24, 3.5 days after Dec 20 noon");
     assert.equal(view.enforced, true);
   });
   it("has no days left outside a trial and sends dates as text", () => {

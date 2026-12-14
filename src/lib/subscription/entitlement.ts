@@ -3,7 +3,7 @@ import type { SubscriptionConfig } from "@/lib/subscription/config";
 
 /**
  * Who has Interpreter Pro right now. Pure: the caller reads the two facts (the login's creation date, and the Stripe row if there is one)
- * and the clock. The 30-day trial is computed, not stored, so no interpreter needs a row until they start a Checkout.
+ * and the clock. The free trial (TRIAL_DAYS) is computed, not stored, so no interpreter needs a row until they start a Checkout.
  */
 
 const DAY_MS = 86_400_000;
@@ -34,7 +34,7 @@ export interface Entitlement {
 /** Everything allowed: Pro is not switched on, or the facts could not be read (a paying user is never locked out by a blip). */
 export const OPEN_ENTITLEMENT: Entitlement = { canUsePro: true, state: "off", trialEndsAt: null, periodEnd: null, graceEndsAt: null };
 
-/** The later of the rollout and the login's creation, plus 30 days. An unknown creation date counts as the rollout. */
+/** The later of the rollout and the login's creation, plus TRIAL_DAYS (14). An unknown creation date counts as the rollout. */
 export function trialEndsAtOf(loginCreatedAt: Date | null, config: SubscriptionConfig): Date {
   const start = loginCreatedAt && loginCreatedAt.getTime() > config.rolloutAt.getTime() ? loginCreatedAt : config.rolloutAt;
   return new Date(start.getTime() + TRIAL_DAYS * DAY_MS);

@@ -15,8 +15,9 @@ const everything = (doc: LegalDocument): string => doc.sections.map((s) => s.blo
 
 describe("Terms: Interpreter subscriptions", () => {
   const text = section(termsAndConditions, "Interpreter subscriptions");
-  it("describes a 30-day trial that needs no card and charges nothing when it ends", () => {
-    for (const part of ["30-day trial", "No credit card is needed", "nothing is charged unless you choose to upgrade"]) assert.ok(text.includes(part), part);
+  it("describes a 14-day (2-week) trial that needs no card and charges nothing when it ends", () => {
+    for (const part of ["free 14-day (2-week) trial", "No credit card is needed", "nothing is charged unless you choose to upgrade"]) assert.ok(text.includes(part), part);
+    assert.equal(/30-day trial|30 days? (?:of )?(?:free )?trial/i.test(text), false, "no 30-day trial left");
   });
   it("makes the $9 a month upgrade the interpreter's own choice, through Stripe", () => {
     for (const part of ["$9.00 per month", "through Stripe", "only if you choose to", "cancel at any time"]) assert.ok(text.includes(part), part);

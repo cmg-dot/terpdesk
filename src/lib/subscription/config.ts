@@ -1,5 +1,6 @@
 /** Interpreter Pro: the fixed numbers, and the switch. Pure. */
-export const TRIAL_DAYS = 30;
+/** The free trial: 14 days, 2 weeks (Christy, 2026-12-14). Checkout's `trial_end` and the Terms follow it. */
+export const TRIAL_DAYS = 14;
 export const PAST_DUE_GRACE_DAYS = 14;
 /** Stripe will not start a Checkout subscription's trial less than this far ahead. */
 export const MIN_TRIAL_END_HOURS = 48;
