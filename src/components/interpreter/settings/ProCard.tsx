@@ -39,8 +39,7 @@ export function ProCard({ pro }: { pro: ProView }) {
   return (
     <section
       aria-labelledby="pro-heading"
-      className="relative overflow-hidden rounded-2xl border border-[#E4CF97] p-5 sm:p-7"
-      style={{ backgroundImage: "linear-gradient(135deg, rgb(var(--mint-rgb)) 0%, #FFFCF4 58%, #FBF3DE 100%)" }}
+      className="pro-wash relative overflow-hidden rounded-2xl border border-[#E4CF97] p-5 sm:p-7"
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-10">
         <div className="min-w-0">

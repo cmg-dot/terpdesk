@@ -2,10 +2,11 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { contrast } from "@/lib/darkScheme/color";
 
 /**
- * Every interpreter accent keeps text readable: the contrast is computed from the CSS itself (globals.css for Forest Teal,
- * themes.css for the others), so a hex changed later is checked too. WCAG 2 ratios.
+ * Every interpreter accent keeps text readable in both schemes. The tokens are read from the CSS itself (globals.css, then
+ * interpreter-scheme.css in cascade order), so a colour changed later is checked too. WCAG 2 ratios.
  */
 
 const read = (...p: string[]): string => readFileSync(join(process.cwd(), ...p), "utf8").replace(/\r\n/g, "\n");
@@ -16,61 +17,66 @@ const block = (css: string, selector: string): Map<string, string> => {
   return new Map(Array.from(body.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm), (m) => [m[1], m[2].trim()] as [string, string]));
 };
 
-const channel = (c: number): number => {
-  const s = c / 255;
-  return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-};
-const rgbOf = (value: string): [number, number, number] => {
-  const hex = /^#([0-9a-f]{6})$/i.exec(value);
-  if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)) as [number, number, number];
-  const triplet = /^(\d+) (\d+) (\d+)$/.exec(value);
-  assert.ok(triplet, `colour: ${value}`);
-  return [Number(triplet[1]), Number(triplet[2]), Number(triplet[3])];
-};
-const luminance = (value: string): number => {
-  const [r, g, b] = rgbOf(value).map(channel);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrast = (a: string, b: string): number => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
-
 const root = block(read("src", "app", "globals.css"), ":root");
-const themes = read("src", "app", "themes.css");
-const ACCENTS: [string, Map<string, string>][] = [
-  ["default", root],
-  ["slate", block(themes, ':root[data-theme="slate"]')],
-  ["sage", block(themes, ':root[data-theme="sage"]')],
-  ["plum", block(themes, ':root[data-theme="plum"]')],
-];
-// An accent overrides brand tokens only; the page colour comes from :root.
-const token = (tokens: Map<string, string>, name: string): string => tokens.get(name) ?? root.get(name) ?? assert.fail(`${name} missing`);
+const scheme = read("src", "app", "interpreter-scheme.css");
+const ACCENTS = ["teal", "ocean", "sage", "plum"] as const;
+const lightBlock = (a: string): Map<string, string> => (a === "teal" ? new Map() : block(scheme, `:root[data-accent="${a}"]`));
+const darkBlock = (a: string): Map<string, string> => (a === "teal" ? new Map() : block(scheme, `:root[data-scheme="dark"][data-accent="${a}"]`));
+const darkBase = block(scheme, ':root[data-scheme="dark"]');
 
-describe("interpreter accent contrast", () => {
-  for (const [id, tokens] of ACCENTS) {
-    it(`${id}: white text on its buttons, pill and sidebar is at least 4.5:1`, () => {
-      for (const name of ["--forest", "--forest-hover", "--forest-bright", "--forest-bright-hover", "--pill", "--sidebar"]) {
-        const ratio = contrast("#FFFFFF", token(tokens, name));
-        assert.ok(ratio >= 4.5, `${id} ${name}: ${ratio.toFixed(2)}`);
-      }
-    });
-    it(`${id}: muted nav text, tinted chips and mint chips are at least 4.5:1`, () => {
-      const pairs: [string, string][] = [["--sidebar-muted", "--sidebar"], ["--tint-ink", "--tint"], ["--mint-pale-ink", "--mint-pale"], ["--mint-ink-rgb", "--mint-rgb"], ["--mint-ink-rgb", "--mint-strong-rgb"]];
-      for (const [fg, bg] of pairs) {
-        const ratio = contrast(token(tokens, fg), token(tokens, bg));
-        assert.ok(ratio >= 4.5, `${id} ${fg} on ${bg}: ${ratio.toFixed(2)}`);
-      }
-    });
-    it(`${id}: the brand colour stands out from the page for focus rings and the chosen swatch (at least 3:1)`, () => {
-      const ratio = contrast(token(tokens, "--forest"), token(tokens, "--canvas"));
-      assert.ok(ratio >= 3, `${id}: ${ratio.toFixed(2)}`);
-    });
-  }
+/** The tokens in force, later blocks winning, with var() references resolved. */
+const tokensFor = (accent: string, dark: boolean): ((name: string) => string) => {
+  const layers = dark ? [root, lightBlock(accent), darkBase, darkBlock(accent)] : [root, lightBlock(accent)];
+  const merged = new Map<string, string>();
+  for (const layer of layers) for (const [k, v] of Array.from(layer.entries())) merged.set(k, v);
+  const get = (name: string): string => {
+    const v = merged.get(name) ?? assert.fail(`${name} missing (${accent}, ${dark ? "dark" : "light"})`);
+    const ref = /^var\((--[\w-]+)\)$/.exec(v);
+    return ref ? get(ref[1]) : v;
+  };
+  return get;
+};
 
-  it("an accent never re-points the page, text or alert colours", () => {
-    for (const [id, tokens] of ACCENTS.slice(1)) {
-      for (const name of ["--canvas", "--ink", "--sage", "--badge", "--badge-ink", "--foreground", "--background"]) assert.ok(!tokens.has(name), `${id} overrides ${name}`);
+const CARD_DARK = "#1F2937";
+const RAISED_DARK = "#374151";
+
+const check = (label: string, fg: string, bg: string, min: number) => {
+  const ratio = contrast(fg, bg);
+  assert.ok(ratio >= min, `${label}: ${ratio.toFixed(2)} < ${min}`);
+};
+
+for (const dark of [false, true]) {
+  describe(`interpreter accents, ${dark ? "dark" : "light"} scheme`, () => {
+    for (const accent of ACCENTS) {
+      const t = tokensFor(accent, dark);
+      it(`${accent}: white text on buttons, pills, the sidebar and the stats band is at least 4.5:1`, () => {
+        for (const name of ["--forest", "--forest-hover", "--forest-bright", "--forest-bright-hover", "--pill", "--sidebar", "--stats"]) check(`${accent} white on ${name}`, "#FFFFFF", t(name), 4.5);
+      });
+      it(`${accent}: nav text, tinted chips and mint chips are at least 4.5:1`, () => {
+        const pairs: [string, string][] = [["--sidebar-muted", "--sidebar"], ["--stats-label", "--stats"], ["--tint-ink", "--tint"], ["--mint-pale-ink", "--mint-pale"], ["--mint-ink-rgb", "--mint-rgb"], ["--mint-ink-rgb", "--mint-strong-rgb"]];
+        for (const [fg, bg] of pairs) check(`${accent} ${fg} on ${bg}`, t(fg), t(bg), 4.5);
+      });
+      it(`${accent}: body, secondary and brand-coloured text on the page and its cards is at least 4.5:1`, () => {
+        const surfaces = dark ? [t("--canvas"), CARD_DARK, RAISED_DARK] : [t("--canvas"), "#FFFFFF"];
+        for (const bg of surfaces) for (const fg of ["--ink", "--sage", "--accent-text", "--placeholder"]) check(`${accent} ${fg} on ${bg}`, t(fg), bg, 4.5);
+      });
+      it(`${accent}: the brand colour stands out from the page and the cards for focus rings, borders and the chosen swatch (3:1)`, () => {
+        for (const bg of dark ? [t("--canvas"), CARD_DARK] : [t("--canvas"), "#FFFFFF"]) check(`${accent} --forest on ${bg}`, t("--forest"), bg, 3);
+      });
     }
+  });
+}
+
+describe("what an accent may change", () => {
+  it("a light accent re-points brand tokens only, never the page, text or alert colours", () => {
+    for (const accent of ACCENTS.slice(1)) {
+      for (const name of ["--canvas", "--ink", "--sage", "--badge", "--badge-ink", "--foreground", "--background"]) assert.ok(!lightBlock(accent).has(name), `${accent} overrides ${name}`);
+    }
+  });
+  it("the dark scheme keeps the alert badge as it is", () => assert.ok(!darkBase.has("--badge") && !darkBase.has("--badge-ink")));
+  it("nothing in interpreter-scheme.css can reach an agency login: every rule is keyed to an interpreter attribute or is the Pro card's own class", () => {
+    const selectors = Array.from(scheme.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{/g), (m) => m[1].trim()).filter((s) => !s.startsWith("@"));
+    assert.ok(selectors.length >= 10);
+    for (const s of selectors) assert.match(s, /^(:root\[data-(accent|scheme)="[a-z]+"\]|\.pro-wash$)/, s);
   });
 });

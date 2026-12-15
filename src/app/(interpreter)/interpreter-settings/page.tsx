@@ -1,12 +1,13 @@
 import { getServerSession } from "next-auth";
 import { getMyProView } from "@/app/actions/subscription";
 import { AutoBookSettingsCard } from "@/components/interpreter/AutoBookSettingsCard";
-import { AccentPicker } from "@/components/interpreter/settings/AccentPicker";
+import { AppearancePicker } from "@/components/interpreter/settings/AppearancePicker";
 import { AccountCard } from "@/components/interpreter/settings/AccountCard";
 import { EmailsList } from "@/components/interpreter/settings/EmailsList";
 import { ProCard } from "@/components/interpreter/settings/ProCard";
 import { SettingsSection } from "@/components/interpreter/settings/SettingsSection";
 import { authOptions } from "@/lib/auth/options";
+import { parseInterpreterAppearance } from "@/lib/interpreterAppearance";
 
 export const metadata = { title: "Settings | terpDESK" };
 
@@ -28,8 +29,9 @@ export default async function InterpreterSettingsPage() {
       </div>
 
       <div className="mt-10 space-y-10">
-        <SettingsSection id="appearance-heading" title="Appearance" description="Pick the color your workspace is drawn in.">
-          <AccentPicker />
+        <SettingsSection id="appearance-heading" title="Appearance" description="Light, dark or matched to your device, in the color you like.">
+          {/* Read here, as the root layout paints it: the browser's copy of the session can lag behind (see useInterpreterAppearance). */}
+          <AppearancePicker saved={parseInterpreterAppearance(session?.user?.theme)} />
         </SettingsSection>
         <SettingsSection id="booking-heading" title="Booking" description="Which agencies may book you without an offer.">
           <AutoBookSettingsCard />

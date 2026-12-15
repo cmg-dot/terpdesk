@@ -4,9 +4,13 @@ import { getServerSession } from "next-auth";
 import { GlobalProvider } from "@/context/GlobalContext";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { authOptions } from "@/lib/auth/options";
+import { htmlThemeAttributes } from "@/lib/interpreterAppearance";
+import { SCHEME_SCRIPT } from "@/lib/schemeScript";
 import { themeForRole } from "@/lib/theme";
 import "./globals.css";
 import "./themes.css";
+import "./interpreter-scheme.css";
+import "./interpreter-dark.generated.css";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -32,8 +36,13 @@ export default async function RootLayout({
   // A login (agency or interpreter) idle past the limit is signed out: nothing of it (name, theme) reaches the page.
   const session = stored?.user?.idleExpired ? null : stored;
 
+  // suppressHydrationWarning: the head script adds data-scheme to <html> before React hydrates (it is never rendered from here).
   return (
-    <html lang="en" data-theme={themeForRole(session?.user?.role, session?.user?.theme)}>
+    <html lang="en" {...htmlThemeAttributes(session?.user?.role, themeForRole(session?.user?.role, session?.user?.theme))} suppressHydrationWarning>
+      <head>
+        {/* Before the first paint: an interpreter's data-mode becomes data-scheme (lib/schemeScript.ts), so dark mode never flashes light. */}
+        <script dangerouslySetInnerHTML={{ __html: SCHEME_SCRIPT }} />
+      </head>
       <body className={inter.className}>
         <SessionProvider session={session}>
           <GlobalProvider>{children}</GlobalProvider>

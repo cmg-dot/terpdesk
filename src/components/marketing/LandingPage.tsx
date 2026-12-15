@@ -22,7 +22,7 @@ export function LandingPage({ workspaceHref }: { workspaceHref: string | null })
   const demo = demoHref(process.env.NEXT_PUBLIC_DEMO_URL);
   return (
     <MotionRoot>
-      <div className="terp-landing">
+      <div className="terp-landing keep-light">
         <SmoothScroll />
         <SkipLink />
         <SiteHeader workspaceHref={workspaceHref} demoHref={demo} />

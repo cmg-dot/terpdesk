@@ -29,7 +29,7 @@ export default function BookPage() {
   if (!IS_DEMO_MODE) notFound();
 
   return (
-    <div data-site="evergreen" className={`${serif.variable} min-h-screen bg-[var(--ev-cream)] text-[var(--ink)]`}>
+    <div data-site="evergreen" className={`keep-light ${serif.variable} min-h-screen bg-[var(--ev-cream)] text-[var(--ink)]`}>
       <BookingProvider>
         <BookHeader />
         <main>

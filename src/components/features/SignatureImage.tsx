@@ -30,7 +30,7 @@ export function SignatureImage({ src, alt }: { src: string; alt: string }) {
       src={src}
       alt={alt}
       onError={() => setNotAnImage(true)}
-      className="max-h-32 max-w-full w-auto rounded-lg border border-gray-200 bg-white object-contain"
+      className="keep-light max-h-32 max-w-full w-auto rounded-lg border border-gray-200 bg-white object-contain"
     />
   );
 }

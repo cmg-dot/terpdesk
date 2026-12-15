@@ -42,14 +42,14 @@ function InterpreterShell({ children }: { children: React.ReactNode }) {
           This layout wraps every interpreter page, My work included. */}
       <IdleTimeoutGuard />
       {/* Sidebar (stays in view while the page scrolls with the browser's own scrollbar) */}
-      <aside className="hidden md:flex sticky top-0 h-screen self-start w-64 flex-col bg-[var(--forest)] text-white shrink-0">
+      <aside className="hidden md:flex sticky top-0 h-screen self-start w-64 flex-col bg-[var(--sidebar)] text-white shrink-0">
         <div className="flex flex-col p-5 pb-2">
           <BrandLockup tone="onDark" markClassName="h-8 w-8" className="mb-1" />
           <span className="text-[13px] text-[var(--sidebar-muted)] whitespace-nowrap tracking-tight">Your interpreting business. One place.</span>
           <span className="mt-5 text-[14px] font-medium text-white">Interpreter workspace</span>
         </div>
 
-        <nav className="flex-1 overflow-y-auto space-y-0.5 px-4 py-1 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-[var(--forest)] [&::-webkit-scrollbar-thumb]:bg-[var(--forest-soft)] [&::-webkit-scrollbar-thumb]:rounded-full">
+        <nav className="flex-1 overflow-y-auto space-y-0.5 px-4 py-1 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-[var(--sidebar)] [&::-webkit-scrollbar-thumb]:bg-[var(--forest-soft)] [&::-webkit-scrollbar-thumb]:rounded-full">
           {nav.map((item) => (
             <Link key={item.href} href={item.href} className={`flex items-center gap-3 rounded-xl px-4 py-[9px] text-[14px] font-medium transition-colors ${isNavActive(pathname, item) ? 'bg-white/10 text-white' : 'text-[var(--sidebar-muted)] hover:bg-white/5 hover:text-white'}`}>
               <item.Icon strokeWidth={1.5} className="h-[18px] w-[18px] shrink-0" />

@@ -151,7 +151,7 @@ export const SignaturePad = ({ onChange, height = 180, disabled = false, label =
 
   return (
     <div className="w-full">
-      <div className="relative rounded-lg border-2 border-dashed border-gray-300 bg-white">
+      <div className="keep-light relative rounded-lg border-2 border-dashed border-gray-300 bg-white">
         <canvas
           ref={canvasRef}
           style={{ height, touchAction: "none" }}

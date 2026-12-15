@@ -1,0 +1,243 @@
+/*
+ * An interpreter's appearance (lib/interpreterAppearance.ts): a brand accent on <html data-accent>, and the scheme on
+ * <html data-scheme> (set by the head script from data-mode). Only an interpreter's page carries these attributes, so nothing here
+ * reaches agency staff, whose themes live in themes.css. Forest Teal is the :root palette.
+ *
+ * Order matters: light accents, then the dark scheme (neutrals + Forest Teal's dark brand), then each accent's dark brand. Every
+ * colour class the pages use is re-pointed for the dark scheme in interpreter-dark.generated.css. tests/settings/accentContrast.test.ts
+ * checks every token pair that carries text, in both schemes.
+ */
+
+/* Light accents: brand tokens only; the page, text and alert colours stay as :root has them. */
+:root[data-accent="ocean"] {
+  --surface: #E1E8F0;
+  --forest: #1F3A5F;
+  --forest-hover: #172C48;
+  --forest-soft: #2C4A73;
+  --forest-rgb: 31 58 95;
+  --sidebar: #1F3A5F;
+  --sidebar-muted: #A9B9CF;
+  --tint: #E4EBF3;
+  --tint-ink: #1F3A5F;
+  --accent: #7F9CC0;
+  --forest-bright: #2C4A73;
+  --forest-bright-hover: #1F3A5F;
+  --forest-deep: #172C48;
+  --pill: #1F3A5F;
+  --mint-pale: #E4EBF3;
+  --mint-pale-ink: #1F3A5F;
+  --mint-rgb: 238 243 249;
+  --mint-strong-rgb: 221 231 243;
+  --mint-edge-rgb: 186 204 227;
+  --mint-dot-rgb: 74 118 171;
+  --mint-line-rgb: 44 74 115;
+  --mint-ink-rgb: 31 58 95;
+}
+
+:root[data-accent="sage"] {
+  --surface: #E4EBE3;
+  --forest: #3D5A45;
+  --forest-hover: #2E4535;
+  --forest-soft: #4B6B54;
+  --forest-rgb: 61 90 69;
+  --sidebar: #3D5A45;
+  --sidebar-muted: #C6D6CA;
+  --tint: #E7EEE6;
+  --tint-ink: #2E4535;
+  --accent: #9DB5A2;
+  --forest-bright: #4B6B54;
+  --forest-bright-hover: #3D5A45;
+  --forest-deep: #2E4535;
+  --pill: #3D5A45;
+  --mint-pale: #E7EEE6;
+  --mint-pale-ink: #2E4535;
+  --mint-rgb: 240 245 239;
+  --mint-strong-rgb: 224 235 222;
+  --mint-edge-rgb: 193 214 190;
+  --mint-dot-rgb: 107 150 112;
+  --mint-line-rgb: 75 107 84;
+  --mint-ink-rgb: 46 69 53;
+}
+
+:root[data-accent="plum"] {
+  --surface: #EEE5EC;
+  --forest: #5B3256;
+  --forest-hover: #462641;
+  --forest-soft: #6E4268;
+  --forest-rgb: 91 50 86;
+  --sidebar: #5B3256;
+  --sidebar-muted: #D6C1D3;
+  --tint: #F1E8EF;
+  --tint-ink: #5B3256;
+  --accent: #B892B2;
+  --forest-bright: #6E4268;
+  --forest-bright-hover: #5B3256;
+  --forest-deep: #462641;
+  --pill: #5B3256;
+  --mint-pale: #F1E8EF;
+  --mint-pale-ink: #462641;
+  --mint-rgb: 246 239 245;
+  --mint-strong-rgb: 236 222 233;
+  --mint-edge-rgb: 216 191 211;
+  --mint-dot-rgb: 160 96 150;
+  --mint-line-rgb: 110 66 104;
+  --mint-ink-rgb: 91 50 86;
+}
+
+/*
+ * The dark scheme: dark neutrals, and Forest Teal's dark brand. The brand fill (--forest) sits where white button text stays 4.5:1
+ * and the fill still shows 3:1 against the cards; text in the brand colour uses --accent-text, its light tint.
+ */
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --canvas: #111827;
+  --surface: #1F2937;
+  --ink: #F3F4F6;
+  --sage: #A8B0BC;
+  --placeholder: #B4BBC6;
+  --row: #1F2937;
+  --row-hover: #2B3646;
+  --banner: #1F2937;
+  --banner-edge: #374151;
+  --date-ink: #E8A987;
+  --foreground: #E5E7EB;
+  --nav-bar: transparent;
+
+  --forest: #2F8070;
+  --forest-hover: #286D5F;
+  --forest-soft: #1F423B;
+  --forest-rgb: 47 128 112;
+  --forest-bright: #2F8070;
+  --forest-bright-hover: #286D5F;
+  --forest-deep: #286D5F;
+  --pill: #2F8070;
+  --sidebar: #162522;
+  --sidebar-muted: #97B4AE;
+  --stats: #162522;
+  --stats-label: #97B4AE;
+  --tint: #1A322D;
+  --tint-ink: #79DEC9;
+  --accent: #79DEC9;
+  --accent-text: #79DEC9;
+  --mint-pale: #1A322D;
+  --mint-pale-ink: #79DEC9;
+  --mint-rgb: 26 50 45;
+  --mint-strong-rgb: 31 66 59;
+  --mint-edge-rgb: 39 104 91;
+  --mint-dot-rgb: 37 180 152;
+  --mint-line-rgb: 47 128 112;
+  --mint-ink-rgb: 121 222 201;
+}
+
+:root[data-scheme="dark"][data-accent="ocean"] {
+  --surface: #1F2937;
+  --forest: #3F76B4;
+  --forest-hover: #366498;
+  --forest-soft: #273E58;
+  --forest-rgb: 63 118 180;
+  --forest-bright: #3F76B4;
+  --forest-bright-hover: #366498;
+  --forest-deep: #366498;
+  --pill: #3F76B4;
+  --sidebar: #1A232C;
+  --sidebar-muted: #A3AFBC;
+  --stats: #1A232C;
+  --stats-label: #A3AFBC;
+  --tint: #1F2E3F;
+  --tint-ink: #B5CFEC;
+  --accent: #B5CFEC;
+  --accent-text: #B5CFEC;
+  --mint-pale: #1F2E3F;
+  --mint-pale-ink: #B5CFEC;
+  --mint-rgb: 31 46 63;
+  --mint-strong-rgb: 39 62 88;
+  --mint-edge-rgb: 51 96 146;
+  --mint-dot-rgb: 108 164 227;
+  --mint-line-rgb: 63 118 180;
+  --mint-ink-rgb: 181 207 236;
+}
+
+:root[data-scheme="dark"][data-accent="sage"] {
+  --surface: #1F2937;
+  --forest: #507E5C;
+  --forest-hover: #446A4D;
+  --forest-soft: #2D4132;
+  --forest-rgb: 80 126 92;
+  --forest-bright: #507E5C;
+  --forest-bright-hover: #446A4D;
+  --forest-deep: #446A4D;
+  --pill: #507E5C;
+  --sidebar: #1C241E;
+  --sidebar-muted: #99B5A0;
+  --stats: #1C241E;
+  --stats-label: #99B5A0;
+  --tint: #233026;
+  --tint-ink: #A7D7B3;
+  --accent: #A7D7B3;
+  --accent-text: #A7D7B3;
+  --mint-pale: #233026;
+  --mint-pale-ink: #A7D7B3;
+  --mint-rgb: 35 48 38;
+  --mint-strong-rgb: 45 65 50;
+  --mint-edge-rgb: 65 102 74;
+  --mint-dot-rgb: 74 180 100;
+  --mint-line-rgb: 80 126 92;
+  --mint-ink-rgb: 167 215 179;
+}
+
+:root[data-scheme="dark"][data-accent="plum"] {
+  --surface: #1F2937;
+  --forest: #9F5C96;
+  --forest-hover: #874E80;
+  --forest-soft: #4F334B;
+  --forest-rgb: 159 92 150;
+  --forest-bright: #9F5C96;
+  --forest-bright-hover: #874E80;
+  --forest-deep: #874E80;
+  --pill: #9F5C96;
+  --sidebar: #2A1F28;
+  --sidebar-muted: #BFA7BC;
+  --stats: #2A1F28;
+  --stats-label: #BFA7BC;
+  --tint: #3A2737;
+  --tint-ink: #E6C1E1;
+  --accent: #E6C1E1;
+  --accent-text: #E6C1E1;
+  --mint-pale: #3A2737;
+  --mint-pale-ink: #E6C1E1;
+  --mint-rgb: 58 39 55;
+  --mint-strong-rgb: 79 51 75;
+  --mint-edge-rgb: 130 74 122;
+  --mint-dot-rgb: 211 134 201;
+  --mint-line-rgb: 159 92 150;
+  --mint-ink-rgb: 230 193 225;
+}
+
+/* Form fields with no colour class of their own, and their placeholders; paper islands keep the light ones. */
+:root[data-scheme="dark"] :is(input, select, textarea):not(.keep-light *) {
+  color: #F3F4F6;
+}
+:root[data-scheme="dark"] :is(input, textarea):not(.keep-light *)::placeholder {
+  color: var(--placeholder);
+}
+
+/* terpDESK's owl drawn bare on a light page gets the cream circle it has on the sidebar; the wordmark turns light. */
+:root[data-scheme="dark"] .brand-mark-bare:not(.keep-light *) {
+  border-radius: 9999px;
+  background-color: #FAF9F5;
+}
+:root[data-scheme="dark"] .brand-mark-bare:not(.keep-light *) > svg {
+  width: 82%;
+  height: 82%;
+}
+:root[data-scheme="dark"] .brand-wordmark-light:not(.keep-light *) {
+  color: #F3F4F6;
+}
+
+/* The Interpreter Pro card's wash (components/interpreter/settings/ProCard.tsx): mint into warm gold, and its dark counterpart. */
+.pro-wash {
+  background-image: linear-gradient(135deg, rgb(var(--mint-rgb)) 0%, #FFFCF4 58%, #FBF3DE 100%);
+}
+:root[data-scheme="dark"] .pro-wash {
+  background-image: linear-gradient(135deg, rgb(var(--mint-rgb)) 0%, #1F2937 58%, #2B2718 100%);
+}

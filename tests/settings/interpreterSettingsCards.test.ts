@@ -85,6 +85,29 @@ describe("EmailsList", () => {
   });
 });
 
+describe("AppearanceControls", () => {
+  const render = async (appearance: { accent: "teal" | "ocean" | "sage" | "plum"; mode: "light" | "dark" | "system" }) => {
+    const { AppearanceControls } = await import("@/components/interpreter/settings/AppearanceControls");
+    return renderToStaticMarkup(React.createElement(AppearanceControls, { appearance, disabled: false, onChoose: () => undefined }));
+  };
+  const checked = (html: string): string[] => Array.from(html.matchAll(/role="radio" aria-checked="true"[^>]*?(?:aria-label="([^"]+)")?[^>]*>([\s\S]*?)<\/button>/g), (m) => m[1] ?? text(m[2]).trim());
+
+  it("marks exactly the saved mode and the saved accent", async () => {
+    assert.deepEqual(checked(await render({ accent: "plum", mode: "dark" })), ["Dark", "Plum"]);
+    assert.deepEqual(checked(await render({ accent: "ocean", mode: "system" })), ["System", "Ocean Slate"]);
+  });
+
+  it("offers Light, Dark and System above the four accents, as two labelled radio groups", async () => {
+    const html = await render({ accent: "teal", mode: "light" });
+    const t = text(html);
+    assert.ok(t.indexOf("Mode") < t.indexOf("Accent"));
+    for (const label of ["Light", "Dark", "System", "Forest Teal", "Ocean Slate", "Warm Sage", "Plum"]) assert.ok(t.includes(label), label);
+    assert.equal(html.split('role="radiogroup"').length - 1, 2);
+    assert.ok(html.includes('aria-labelledby="mode-label"') && html.includes('aria-labelledby="accent-label"'));
+    assert.ok(!html.includes("—"));
+  });
+});
+
 describe("new copy", () => {
   it("has no em dashes", () => {
     const all = [pro(view({})), pro(view({ trialUsed: true })), pro(view({ state: "active", canUsePro: true, trialUsed: true })), renderToStaticMarkup(React.createElement(c.EmailsList)), renderToStaticMarkup(React.createElement(c.AccountCard, { name: "A B", email: "a@b.c" }))].join("");

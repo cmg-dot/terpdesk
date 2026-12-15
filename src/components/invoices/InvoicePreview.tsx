@@ -62,7 +62,7 @@ export function InvoicePreview({ invoice, settings, compact = false, live = fals
   const mileageRateTenths = f ? f.rate.mileageRateTenths : invoice.payer?.mileageRateTenths ?? 0;
 
   return (
-    <article data-invoice-preview="" className="space-y-5 rounded-2xl border border-[var(--banner-edge)] bg-white p-4 sm:p-6">
+    <article data-invoice-preview="" className="keep-light space-y-5 rounded-2xl border border-[var(--banner-edge)] bg-white p-4 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <Block title="From" name={from.name || "Your business name"} lines={[from.address, from.contact]} />
         <div className="space-y-0.5 text-[13px] text-[var(--sage)] sm:text-right">
