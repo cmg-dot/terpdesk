@@ -10,6 +10,13 @@ export const TRIAL_TERMS = "$0 today, then $9/month after 14 days. Cancel anytim
 export const SUBSCRIBE_CTA = "Subscribe to Interpreter Pro: $9/month";
 export const ctaLabel = (view: ProView): string => (view.trialUsed ? SUBSCRIBE_CTA : TRIAL_CTA);
 
+/** What Interpreter Pro adds, for the Settings card. Only features behind the Pro lock (sign-offs and the quarterly summary are free). */
+export const PRO_BENEFITS = [
+  "Invoice clients directly, with a rate card per payer",
+  "Personal jobs, expenses and CEU renewals in one place",
+  "Calendar feed and shareable open-times links",
+] as const;
+
 export type ProWhat = "personal jobs" | "expenses" | "glossary" | "renewals" | "calendar feed" | "open-times links" | "invoices";
 
 /** What an interpreter on the free tier reads above each Pro screen. Their records are kept, viewable and exportable; only adding and changing stop. */
@@ -51,7 +58,7 @@ const longDate = (iso: string | null): string | null => {
   return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : null;
 };
 
-const AGENCY_FREE = "Agency jobs, hours, mileage and your profile stay free.";
+export const AGENCY_FREE ="Agency jobs, hours, mileage and your profile stay free.";
 
 /**
  * What the /upgrade page says, per state. `status` is what Stripe's return address carried: after a Checkout the page only CONFIRMS until

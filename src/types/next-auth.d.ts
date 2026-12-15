@@ -1,6 +1,6 @@
 import type { DefaultSession } from "next-auth";
 import type { AppRole } from "@/lib/auth/routes";
-import type { ThemeId } from "@/lib/theme";
+import type { WorkspaceTheme } from "@/lib/theme";
 
 declare module "next-auth" {
   interface User {
@@ -17,8 +17,8 @@ declare module "next-auth" {
       interpreterId: string | null;
       /** The name to show: an interpreter's preferred name, else the account name. Refreshed by `update()`. */
       displayName: string;
-      /** The workspace theme: the saved choice for agency staff, always "default" for interpreters. Refreshed by `update()`. */
-      theme: ThemeId;
+      /** The workspace theme: an agency login's saved theme, or an interpreter's saved accent (themeForRole). Refreshed by `update()`. */
+      theme: WorkspaceTheme;
       /** True when this login (agency or interpreter) has been idle past the 30-minute limit (see lib/auth/idle.ts). */
       idleExpired: boolean;
     } & DefaultSession["user"];
@@ -32,8 +32,8 @@ declare module "next-auth/jwt" {
     interpreterId?: string | null;
     /** Cached display name; undefined means "look it up". */
     displayName?: string;
-    /** Cached saved theme (agency only); undefined means "look it up". */
-    theme?: ThemeId;
+    /** Cached saved theme as stored (agency and interpreter); undefined means "look it up". Narrowed by role in the session. */
+    theme?: string;
     /** ms since 1970 of the last activity the browser reported (sign-in, or an update({ touch: true }) ping). */
     lastActivityAt?: number;
     /** Random id of this session, stamped at sign-in (see lib/auth/sessionRevocation.ts). */

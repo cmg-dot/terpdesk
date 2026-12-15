@@ -1,12 +1,13 @@
 "use client";
 
+import { setTheme } from "@/app/actions/setTheme";
 import { ThemeCard } from "@/components/settings/ThemeCard";
 import { useThemeChoice } from "@/hooks/useThemeChoice";
 import { THEME_OPTIONS } from "@/lib/theme";
 
 /** Settings → Appearance: pick the workspace theme. The choice is saved to the login, so it follows the user across reloads and devices. */
 export const ThemePicker = () => {
-  const { selected, saving, error, choose } = useThemeChoice();
+  const { selected, saving, error, choose } = useThemeChoice(setTheme);
 
   return (
     <div>

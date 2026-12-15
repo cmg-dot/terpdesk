@@ -179,8 +179,8 @@ export const authOptions: NextAuthOptions = {
       if (token.lastActivityAt === undefined) token.lastActivityAt = Date.now();
       // Looked up once, then carried in the token, so the very first paint already has the right name.
       if (token.displayName === undefined) token.displayName = await resolveDisplayName(token);
-      // The saved workspace theme (agency staff only), carried the same way so the root layout needs no query of its own.
-      if (token.theme === undefined && token.role === "agency") token.theme = await readSavedTheme(token.id);
+      // The saved workspace theme (agency theme or interpreter accent), carried the same way so the root layout needs no query of its own.
+      if (token.theme === undefined && (token.role === "agency" || token.role === "interpreter")) token.theme = await readSavedTheme(token.id);
       return token;
     },
     async session({ session, token }) {

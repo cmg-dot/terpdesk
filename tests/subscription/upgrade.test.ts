@@ -108,8 +108,12 @@ describe("the Settings page", () => {
   });
   it("links to /upgrade only when Pro is switched on, and keeps the page's own sign-in check", async () => {
     const { readFileSync } = await import("node:fs");
+    // The card itself (components/interpreter/settings/ProCard.tsx) renders nothing while Pro is off; its render is tested in
+    // tests/settings/interpreterSettingsCards.test.ts.
     const source = readFileSync("src/app/(interpreter)/interpreter-settings/page.tsx", "utf8");
-    assert.ok(/pro\.enforced && \(/.test(source) && source.includes('href="/upgrade"'));
+    const card = readFileSync("src/components/interpreter/settings/ProCard.tsx", "utf8");
+    assert.ok(source.includes("<ProCard pro={pro} />"));
+    assert.ok(card.includes("if (!pro.enforced) return null;") && card.includes('href="/upgrade"'));
     assert.ok(source.includes("getServerSession(authOptions)"));
   });
 });

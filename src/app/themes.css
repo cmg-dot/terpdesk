@@ -1,6 +1,7 @@
 /*
  * Workspace themes (Settings → Appearance). Each block overrides the colour tokens declared in globals.css; <html data-theme>
- * is set by the root layout, and only for agency staff. "default" is the :root palette, so it needs no block.
+ * is set by the root layout: an agency theme for agency staff, an interpreter accent for interpreters (lib/theme.ts keeps the two
+ * apart). "default" is the :root palette, so it needs no block.
  */
 
 /* ASL Professionals: deep plum and warm gold on warm cream. */
@@ -59,6 +60,85 @@
   --mint-dot-rgb: 59 130 246;
   --mint-line-rgb: 43 75 168;
   --mint-ink-rgb: 30 58 138;
+}
+
+/*
+ * Interpreter accents (/interpreter-settings → Appearance; Forest Teal is the :root palette). Brand tokens only: the page, text and
+ * alert colours stay as :root has them. tests/settings/accentContrast.test.ts checks every pair that carries text.
+ */
+:root[data-theme="slate"] {
+  --surface: #E1E8F0;
+  --forest: #1F3A5F;
+  --forest-hover: #172C48;
+  --forest-soft: #2C4A73;
+  --forest-rgb: 31 58 95;
+  --sidebar: #1F3A5F;
+  --sidebar-muted: #A9B9CF;
+  --tint: #E4EBF3;
+  --tint-ink: #1F3A5F;
+  --accent: #7F9CC0;
+  --forest-bright: #2C4A73;
+  --forest-bright-hover: #1F3A5F;
+  --forest-deep: #172C48;
+  --pill: #1F3A5F;
+  --mint-pale: #E4EBF3;
+  --mint-pale-ink: #1F3A5F;
+  --mint-rgb: 238 243 249;
+  --mint-strong-rgb: 221 231 243;
+  --mint-edge-rgb: 186 204 227;
+  --mint-dot-rgb: 74 118 171;
+  --mint-line-rgb: 44 74 115;
+  --mint-ink-rgb: 31 58 95;
+}
+
+:root[data-theme="sage"] {
+  --surface: #E4EBE3;
+  --forest: #3D5A45;
+  --forest-hover: #2E4535;
+  --forest-soft: #4B6B54;
+  --forest-rgb: 61 90 69;
+  --sidebar: #3D5A45;
+  --sidebar-muted: #C6D6CA;
+  --tint: #E7EEE6;
+  --tint-ink: #2E4535;
+  --accent: #9DB5A2;
+  --forest-bright: #4B6B54;
+  --forest-bright-hover: #3D5A45;
+  --forest-deep: #2E4535;
+  --pill: #3D5A45;
+  --mint-pale: #E7EEE6;
+  --mint-pale-ink: #2E4535;
+  --mint-rgb: 240 245 239;
+  --mint-strong-rgb: 224 235 222;
+  --mint-edge-rgb: 193 214 190;
+  --mint-dot-rgb: 107 150 112;
+  --mint-line-rgb: 75 107 84;
+  --mint-ink-rgb: 46 69 53;
+}
+
+:root[data-theme="plum"] {
+  --surface: #EEE5EC;
+  --forest: #5B3256;
+  --forest-hover: #462641;
+  --forest-soft: #6E4268;
+  --forest-rgb: 91 50 86;
+  --sidebar: #5B3256;
+  --sidebar-muted: #D6C1D3;
+  --tint: #F1E8EF;
+  --tint-ink: #5B3256;
+  --accent: #B892B2;
+  --forest-bright: #6E4268;
+  --forest-bright-hover: #5B3256;
+  --forest-deep: #462641;
+  --pill: #5B3256;
+  --mint-pale: #F1E8EF;
+  --mint-pale-ink: #462641;
+  --mint-rgb: 246 239 245;
+  --mint-strong-rgb: 236 222 233;
+  --mint-edge-rgb: 216 191 211;
+  --mint-dot-rgb: 160 96 150;
+  --mint-line-rgb: 110 66 104;
+  --mint-ink-rgb: 91 50 86;
 }
 
 /*
