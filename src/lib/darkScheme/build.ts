@@ -2,9 +2,9 @@ import { darkValue, lightValue, parseColorClass } from "@/lib/darkScheme/remap";
 import type { ColorClass, Prop } from "@/lib/darkScheme/remap";
 
 /**
- * Builds src/app/interpreter-dark.generated.css: every colour class the source uses, re-pointed for an interpreter in the dark scheme
+ * Builds src/app/interpreter-dark.generated.css: every colour class the source uses, re-pointed for a login in the dark scheme
  * (remap.ts), plus the token reset that keeps "paper" islands (.keep-light: the invoice paper, the signature pad) light. Every rule
- * is keyed to :root[data-scheme="dark"], which only an interpreter's page ever gets, so agency themes are untouched.
+ * is keyed to :root[data-scheme="dark"], which only a signed-in page in dark mode gets (either role), so light pages are untouched.
  */
 
 export const ROOT = ':root[data-scheme="dark"]';

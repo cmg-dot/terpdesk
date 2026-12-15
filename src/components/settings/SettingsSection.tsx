@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * One labelled group on /interpreter-settings: on a wide screen the heading and its one-line purpose sit in a left column beside the
+ * One labelled group on both Settings pages: on a wide screen the heading and its one-line purpose sit in a left column beside the
  * controls; on a phone the heading sits above them. A hairline above each group separates it from the last.
  */
 export function SettingsSection({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {

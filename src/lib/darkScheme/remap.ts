@@ -4,7 +4,7 @@ import type { Rgba } from "@/lib/darkScheme/color";
 
 /**
  * One Tailwind colour class, read and given its dark-scheme value. The components are written for a light page (bg-white cards,
- * pale status chips, slate text), so for an interpreter in dark mode each class is re-pointed here instead of adding a dark:
+ * pale status chips, slate text), so for anyone in dark mode each class is re-pointed here instead of adding a dark:
  * variant to thousands of class lists. Pale surfaces become dark (a neutral ladder, or the hue as a soft tint); text too dark to
  * read on a dark card is lifted until it is at least 4.5:1; light borders become dark hairlines. Solid colours (white text on
  * emerald-600) are already fine and are left alone.

@@ -129,6 +129,35 @@
   --mint-ink-rgb: 91 50 86;
 }
 
+:root[data-scheme="dark"][data-accent="asl"] .keep-light {
+  --canvas: #F9F6F0;
+  --surface: #EDE4EE;
+  --forest: #4A2E4B;
+  --forest-hover: #35203A;
+  --forest-soft: #5E3F60;
+  --forest-rgb: 74 46 75;
+  --sidebar: #4A2E4B;
+  --sidebar-muted: #CDB9CE;
+  --tint: #EFE6EF;
+  --tint-ink: #4A2E4B;
+  --accent: #D4AF37;
+  --nav-bar: #D4AF37;
+  --badge: #D4AF37;
+  --badge-ink: #2B1A2C;
+  --forest-bright: #5A3A5C;
+  --forest-bright-hover: #4A2E4B;
+  --forest-deep: #35203A;
+  --pill: #4A2E4B;
+  --mint-pale: #EFE6EF;
+  --mint-pale-ink: #4A2E4B;
+  --mint-rgb: 243 234 243;
+  --mint-strong-rgb: 230 213 231;
+  --mint-edge-rgb: 212 187 214;
+  --mint-dot-rgb: 212 175 55;
+  --mint-line-rgb: 94 63 96;
+  --mint-ink-rgb: 74 46 75;
+}
+
 :root[data-scheme="dark"] .bg-\[\#DCEAE3\]:not(.keep-light, .keep-light *) {
   background-color: #374151;
 }

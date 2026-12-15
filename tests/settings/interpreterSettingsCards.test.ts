@@ -8,7 +8,7 @@ import type { ProView } from "@/lib/subscription/entitlement";
 
 /** The redesigned /interpreter-settings cards: the Account header, the Interpreter Pro card per state, and the read-only email list. */
 
-type Cards = typeof import("@/components/interpreter/settings/AccountCard") &
+type Cards = typeof import("@/components/settings/AccountCard") &
   typeof import("@/components/interpreter/settings/ProCard") &
   typeof import("@/components/interpreter/settings/EmailsList");
 let c: Cards;
@@ -16,7 +16,7 @@ let copy: typeof import("@/lib/subscription/copy");
 
 before(async () => {
   c = {
-    ...(await import("@/components/interpreter/settings/AccountCard")),
+    ...(await import("@/components/settings/AccountCard")),
     ...(await import("@/components/interpreter/settings/ProCard")),
     ...(await import("@/components/interpreter/settings/EmailsList")),
   };
@@ -29,7 +29,7 @@ const pro = (v: ProView): string => renderToStaticMarkup(React.createElement(c.P
 
 describe("AccountCard", () => {
   it("shows initials, the name, the sign-in email, the Interpreter pill and both actions", () => {
-    const html = renderToStaticMarkup(React.createElement(c.AccountCard, { name: "Rosa María Silva", email: "rosa@example.org" }));
+    const html = renderToStaticMarkup(React.createElement(c.AccountCard, { name: "Rosa María Silva", email: "rosa@example.org", role: "Interpreter" }));
     const t = text(html);
     assert.match(t, /\bRS\b/);
     assert.ok(t.includes("Rosa María Silva") && t.includes("rosa@example.org"));
@@ -86,9 +86,11 @@ describe("EmailsList", () => {
 });
 
 describe("AppearanceControls", () => {
-  const render = async (appearance: { accent: "teal" | "ocean" | "sage" | "plum"; mode: "light" | "dark" | "system" }) => {
-    const { AppearanceControls } = await import("@/components/interpreter/settings/AppearanceControls");
-    return renderToStaticMarkup(React.createElement(AppearanceControls, { appearance, disabled: false, onChoose: () => undefined }));
+  const render = async (appearance: { accent: string; mode: "light" | "dark" | "system" }, who: "interpreter" | "agency" = "interpreter") => {
+    const { AppearanceControls } = await import("@/components/settings/AppearanceControls");
+    const { AGENCY_ACCENT_OPTIONS, INTERPRETER_ACCENT_OPTIONS } = await import("@/lib/appearance");
+    const accents = who === "agency" ? AGENCY_ACCENT_OPTIONS : INTERPRETER_ACCENT_OPTIONS;
+    return renderToStaticMarkup(React.createElement(AppearanceControls, { accents, appearance, disabled: false, onChoose: () => undefined }));
   };
   const checked = (html: string): string[] => Array.from(html.matchAll(/role="radio" aria-checked="true"[^>]*?(?:aria-label="([^"]+)")?[^>]*>([\s\S]*?)<\/button>/g), (m) => m[1] ?? text(m[2]).trim());
 
@@ -106,11 +108,25 @@ describe("AppearanceControls", () => {
     assert.ok(html.includes('aria-labelledby="mode-label"') && html.includes('aria-labelledby="accent-label"'));
     assert.ok(!html.includes("—"));
   });
+
+  it("agency staff get ASL Professionals with Forest Teal, Ocean Slate and Warm Sage, and the same three modes", async () => {
+    const html = await render({ accent: "asl", mode: "dark" }, "agency");
+    assert.deepEqual(checked(html), ["Dark", "ASL Professionals"]);
+    const t = text(html);
+    for (const label of ["ASL Professionals", "Forest Teal", "Ocean Slate", "Warm Sage", "Light", "Dark", "System"]) assert.ok(t.includes(label), label);
+    assert.ok(!t.includes("Plum"));
+  });
+
+  it("the selected pill and the swatch ring are shared-layout springs (one element each, moved between choices)", async () => {
+    const html = await render({ accent: "sage", mode: "system" });
+    assert.equal(html.split("data-mode-pill").length - 1, 1);
+    assert.equal(html.split("data-accent-ring").length - 1, 1);
+  });
 });
 
 describe("new copy", () => {
   it("has no em dashes", () => {
-    const all = [pro(view({})), pro(view({ trialUsed: true })), pro(view({ state: "active", canUsePro: true, trialUsed: true })), renderToStaticMarkup(React.createElement(c.EmailsList)), renderToStaticMarkup(React.createElement(c.AccountCard, { name: "A B", email: "a@b.c" }))].join("");
+    const all = [pro(view({})), pro(view({ trialUsed: true })), pro(view({ state: "active", canUsePro: true, trialUsed: true })), renderToStaticMarkup(React.createElement(c.EmailsList)), renderToStaticMarkup(React.createElement(c.AccountCard, { name: "A B", email: "a@b.c", role: "Interpreter" }))].join("");
     assert.ok(!all.includes("—") && !all.includes("&#8212;"));
   });
 });

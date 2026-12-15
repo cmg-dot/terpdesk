@@ -9,6 +9,7 @@ import { EnrollmentDialog } from "@/components/settings/mfa/EnrollmentDialog";
 import type { StartedEnrollment } from "@/components/settings/mfa/EnrollmentDialog";
 import { RecoveryCodesPanel } from "@/components/settings/mfa/RecoveryCodesPanel";
 import { RenameDeviceDialog } from "@/components/settings/mfa/RenameDeviceDialog";
+import { Reveal } from "@/components/settings/SettingsMotion";
 import { StepUpDialog } from "@/components/settings/mfa/StepUpDialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMfaStatus } from "@/hooks/useMfaStatus";
@@ -51,35 +52,42 @@ export const SecurityCard = () => {
   const askRemove = (device: MfaDeviceInfo) => (status && status.devices.length <= 1 ? setModal("removeLast") : setRemoving(device));
 
   return (
-    <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-6" data-mfa-card>
+    <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-mfa-card>
       <h2 className="mb-1 text-lg font-semibold text-[var(--ink)]">Two-step verification</h2>
       <p className="mb-5 text-[14px] text-[var(--sage)]">
         Add a second check when you sign in: a 6-digit code from an authenticator app on your phone, as well as your password.
       </p>
 
-      {failed && <p className="text-[13px] text-red-600">Two-step verification could not be loaded. Refresh the page to try again.</p>}
-      {!status && !failed && <p className="text-[13px] text-[var(--sage)]">Loading…</p>}
-      {status && !status.configured && (
+      {/* Each state opens and closes smoothly (height and opacity), so the card grows from Loading to its answer instead of snapping. */}
+      <Reveal show={failed}>
+        <p className="text-[13px] text-red-600">Two-step verification could not be loaded. Refresh the page to try again.</p>
+      </Reveal>
+      <Reveal show={!status && !failed}>
+        <p className="text-[13px] text-[var(--sage)]">Loading…</p>
+      </Reveal>
+      <Reveal show={Boolean(status && !status.configured)}>
         <p className="text-[13px] text-[var(--sage)]">Two-step verification is not set up on this server yet. Ask your terpDESK administrator to finish setting it up.</p>
-      )}
-      {status && status.configured && !status.enrolled && (
+      </Reveal>
+      <Reveal show={Boolean(status && status.configured && !status.enrolled)}>
         <div data-mfa-off>
           <p className="mb-4 text-[13px] text-[var(--sage)]">Off. You sign in with your password only.</p>
           <button type="button" onClick={() => setModal("enroll")} className={PRIMARY}>
             Turn on two-step verification
           </button>
         </div>
-      )}
-      {status && status.configured && status.enrolled && (
-        <DevicesPanel
-          status={status}
-          onAdd={() => setModal("addStepUp")}
-          onRename={setRenaming}
-          onRemove={askRemove}
-          onRegenerate={() => setModal("regenerate")}
-          onDisable={() => setModal("disable")}
-        />
-      )}
+      </Reveal>
+      <Reveal show={Boolean(status && status.configured && status.enrolled)}>
+        {status && (
+          <DevicesPanel
+            status={status}
+            onAdd={() => setModal("addStepUp")}
+            onRename={setRenaming}
+            onRemove={askRemove}
+            onRegenerate={() => setModal("regenerate")}
+            onDisable={() => setModal("disable")}
+          />
+        )}
+      </Reveal>
 
       {/* The first device: no code exists yet to check, so the setup starts by itself. */}
       <EnrollmentDialog open={modal === "enroll"} started={null} defaultLabel={defaultDeviceLabel(0)} onClose={closeAll} onEnrolled={doneAndRefresh} />

@@ -16,6 +16,8 @@ export function generateInterpreterDarkCss(repoRoot: string): { css: string; ski
   const classes = collectColorClasses(sourceFiles(src).map(read));
   const rootTokens = tokensOf(read(join(src, "app", "globals.css")), ":root");
   const scheme = read(join(src, "app", "interpreter-scheme.css"));
-  const lightAccents = new Map(LIGHT_ACCENTS.map((a) => [a, tokensOf(scheme, `:root[data-accent="${a}"]`)] as const));
+  const lightAccents = new Map<string, Map<string, string>>(LIGHT_ACCENTS.map((a) => [a, tokensOf(scheme, `:root[data-accent="${a}"]`)] as const));
+  // ASL Professionals' light palette lives in themes.css (agency staff only), so its paper islands are reset from there.
+  lightAccents.set("asl", tokensOf(read(join(src, "app", "themes.css")), ':root[data-theme="asl_professionals"]'));
   return buildInterpreterDarkCss({ classes, rootTokens, lightAccents });
 }

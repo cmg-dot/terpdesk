@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { GlobalProvider } from "@/context/GlobalContext";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { authOptions } from "@/lib/auth/options";
-import { htmlThemeAttributes } from "@/lib/interpreterAppearance";
+import { htmlThemeAttributes } from "@/lib/appearance";
 import { SCHEME_SCRIPT } from "@/lib/schemeScript";
 import { themeForRole } from "@/lib/theme";
 import "./globals.css";

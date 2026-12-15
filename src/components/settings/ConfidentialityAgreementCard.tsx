@@ -88,7 +88,7 @@ export function ConfidentialityAgreementCard() {
   }, [load]);
 
   return (
-    <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-6" data-confidentiality-card="">
+    <div className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6" data-confidentiality-card="">
       <h2 className="mb-1 text-lg font-semibold text-[var(--ink)]">Confidentiality agreement</h2>
       <p className="mb-5 text-[14px] text-[var(--sage)]">Interpreters on your roster read and sign it in terpDESK every January 1 and July 1. It never blocks offers or bookings.</p>
       {!admin ? (

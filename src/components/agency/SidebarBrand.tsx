@@ -13,7 +13,7 @@ type Tone = "dark" | "light";
 
 /** The official artwork is plum on transparent, so it always sits on a light surface. Height is capped, width follows the ratio. */
 const AgencyLogoImage = () => (
-  <Image src={AGENCY_LOGO_SRC} alt={DEFAULT_AGENCY_NAME} width={907} height={314} className="h-9 max-h-9 w-auto object-contain" priority />
+  <Image src={AGENCY_LOGO_SRC} alt={DEFAULT_AGENCY_NAME} width={907} height={314} className="agency-logo h-9 max-h-9 w-auto object-contain" priority />
 );
 
 /** On the cream mobile header. */
@@ -26,10 +26,10 @@ const PoweredBy = () => <span className="mt-1 block text-[9px] font-semibold upp
  */
 export const BrandCard = () => (
   <div className="brand-asl px-4 pt-5">
-    <div className="flex justify-center rounded-lg bg-[#F9F6F0] px-3 py-2">
+    <div className="keep-light flex justify-center rounded-lg bg-[#F9F6F0] px-3 py-2">
       <AgencyLogoImage />
     </div>
-    <span className="block pb-1 pt-2 text-center text-[9px] font-medium uppercase tracking-wider text-white/50">Powered by terpDESK</span>
+    <span className="block pb-1 pt-2 text-center text-[9px] font-medium uppercase tracking-wider text-[var(--sidebar-muted)]">Powered by terpDESK</span>
   </div>
 );
 

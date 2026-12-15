@@ -1,7 +1,7 @@
 /*
- * An interpreter's appearance (lib/interpreterAppearance.ts): a brand accent on <html data-accent>, and the scheme on
- * <html data-scheme> (set by the head script from data-mode). Only an interpreter's page carries these attributes, so nothing here
- * reaches agency staff, whose themes live in themes.css. Forest Teal is the :root palette.
+ * A login's appearance (lib/appearance.ts), for interpreters and agency staff alike: a brand accent on <html data-accent>, and the
+ * scheme on <html data-scheme> (set by the head script from data-mode). Signed-out pages carry neither, so nothing here reaches them.
+ * Forest Teal is the :root palette; ASL Professionals' light palette is themes.css (data-theme), its dark brand is below.
  *
  * Order matters: light accents, then the dark scheme (neutrals + Forest Teal's dark brand), then each accent's dark brand. Every
  * colour class the pages use is re-pointed for the dark scheme in interpreter-dark.generated.css. tests/settings/accentContrast.test.ts
@@ -211,6 +211,43 @@
   --mint-dot-rgb: 211 134 201;
   --mint-line-rgb: 159 92 150;
   --mint-ink-rgb: 230 193 225;
+}
+
+/* ASL Professionals (agency staff only): its plum as a dark brand, with the gold badge and active-item marker it has in light. */
+:root[data-scheme="dark"][data-accent="asl"] {
+  --surface: #1F2937;
+  --forest: #A158A3;
+  --forest-hover: #884B8B;
+  --forest-soft: #503251;
+  --forest-rgb: 161 88 163;
+  --forest-bright: #A158A3;
+  --forest-bright-hover: #884B8B;
+  --forest-deep: #884B8B;
+  --pill: #A158A3;
+  --sidebar: #2A1F2B;
+  --sidebar-muted: #BEA7BF;
+  --stats: #2A1F2B;
+  --stats-label: #BEA7BF;
+  --tint: #3A263B;
+  --tint-ink: #E6C0E7;
+  --accent: #D4AF37;
+  --nav-bar: #D4AF37;
+  --accent-text: #E6C0E7;
+  --mint-pale: #3A263B;
+  --mint-pale-ink: #E6C0E7;
+  --mint-rgb: 58 38 59;
+  --mint-strong-rgb: 80 50 81;
+  --mint-edge-rgb: 131 71 133;
+  --mint-dot-rgb: 212 175 55;
+  --mint-line-rgb: 161 88 163;
+  --mint-ink-rgb: 230 192 231;
+}
+
+/* The ASL Professionals artwork is plum on transparent: on a dark page it gets the ivory backing it has on the sidebar card. */
+:root[data-scheme="dark"] .agency-logo:not(.keep-light *) {
+  border-radius: 6px;
+  background-color: #F9F6F0;
+  padding: 2px 6px;
 }
 
 /* Form fields with no colour class of their own, and their placeholders; paper islands keep the light ones. */

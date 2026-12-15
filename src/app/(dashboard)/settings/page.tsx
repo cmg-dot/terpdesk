@@ -1,123 +1,72 @@
-"use client";
-
-import { motion } from "framer-motion";
-import { DEFAULT_AGENCY_NAME } from "@/lib/agency";
-import React from "react";
-import { useSession } from "next-auth/react";
-import { ChangePasswordDialog } from "@/components/features/ChangePasswordDialog";
-import { ThemePicker } from "@/components/settings/ThemePicker";
-import { SecurityCard } from "@/components/settings/SecurityCard";
+import { getServerSession } from "next-auth";
+import { AccountCard } from "@/components/settings/AccountCard";
+import { AppearancePicker } from "@/components/settings/AppearancePicker";
 import { ConfidentialityAgreementCard } from "@/components/settings/ConfidentialityAgreementCard";
+import { JoinCodeStatusCard } from "@/components/settings/JoinCodeStatusCard";
+import { NotificationsCard } from "@/components/settings/NotificationsCard";
+import { SecurityCard } from "@/components/settings/SecurityCard";
+import { SettingsSection } from "@/components/settings/SettingsSection";
+import { SettingsItem, SettingsMotion } from "@/components/settings/SettingsMotion";
+import { DEFAULT_AGENCY_NAME } from "@/lib/agency";
+import { parseAgencyAppearance } from "@/lib/appearance";
+import { authOptions } from "@/lib/auth/options";
+import { mfaFeatureEnabled } from "@/lib/mfa/config";
 
-export default function SettingsPage() {
- const { data: session } = useSession();
+export const metadata = { title: "Settings | terpDESK" };
 
- const notifications = [
- { title: "Offer responses", subtitle: "An interpreter accepts or declines one of your offers." },
- { title: "Give-backs needing replacement", subtitle: "An interpreter releases a booked position." },
- { title: "Access changes on booked positions", subtitle: "Job access is removed or restored on a booked position." },
- { title: "Join requests", subtitle: "Someone asks to connect with your agency." },
- { title: "Service record submissions", subtitle: "An interpreter submits actual hours for review." },
- { title: "Signature exceptions", subtitle: "An interpreter asks for a signature exception." }
- ];
+/** Agency staff's Settings, in the same layout as /interpreter-settings: who is signed in, then labelled groups. */
+export default async function SettingsPage() {
+  // The middleware already requires an agency session; this only reads who it is.
+  const session = await getServerSession(authOptions);
+  const name = session?.user?.displayName || session?.user?.name || "";
 
- return (
- <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="max-w-[1200px] mx-auto p-6 space-y-6 pb-24 antialiased">
- {/* Top Banner */}
- {/* Header Section */}
- <div className="space-y-2 mb-6">
- <h1 className="text-[28px] font-semibold tracking-tight text-[var(--ink)]">Settings</h1>
- <p className="text-[15px] text-[var(--sage)]">
- Your account and how terpDESK tells you about activity.
- </p>
- </div>
+  return (
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-24 pt-2 antialiased md:px-8">
+      <header className="mb-6">
+        <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-[var(--ink)]">Settings</h1>
+        <p className="mt-1 text-[15px] text-[var(--sage)]">Your account, how terpDESK looks to you, and how it tells you about activity.</p>
+      </header>
 
- {/* Card 1: Account */}
- <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6 border border-gray-200">
- <h2 className="text-lg font-semibold text-[var(--ink)] mb-4">Account</h2>
-
- <div className="flex justify-between items-center py-3 border-b border-gray-200">
- <span className="text-[14px] text-[var(--sage)]">Name</span>
- <span className="text-[14px] text-[var(--ink)] font-medium">{session?.user?.name ?? ""}</span>
- </div>
-
- <div className="flex justify-between items-center py-3 border-b border-gray-200">
- <span className="text-[14px] text-[var(--sage)]">Sign-in email</span>
- <span className="text-[14px] text-[var(--ink)] font-medium">{session?.user?.email ?? ""}</span>
- </div>
-
- <div className="flex justify-between items-center py-3 border-b border-gray-200 mb-4">
- <span className="text-[14px] text-[var(--sage)]">Agency</span>
- <span className="text-[14px] text-[var(--ink)] font-medium">{DEFAULT_AGENCY_NAME}</span>
- </div>
-
- {/* Agency Join Code Box */}
- <div className="bg-[#F9F9F8] rounded-xl p-4 my-6 flex flex-col md:flex-row justify-between md:items-center gap-4">
- <div>
- <h3 className="font-medium text-[var(--ink)] text-[14px]">Agency join code</h3>
- <p className="text-[var(--sage)] text-[13px] mt-0.5">Interpreters enter this under Connections to ask to join your agency.</p>
- </div>
- <div className="flex items-center gap-3">
- <span className="font-mono text-[var(--ink)] text-[14px]">NORTH-2026</span>
- <button className="bg-white border border-gray-200 rounded-full px-4 py-1.5 text-[13px] font-medium text-gray-700 hover:bg-gray-50 transition-colors">
- Copy
- </button>
- </div>
- </div>
-
- <p className="text-[13px] text-[var(--sage)] mb-4">
- Notifications are sent to your sign-in email above, not to a contact address on your profile.
- </p>
-
- <ChangePasswordDialog triggerClassName="bg-white border border-gray-200 text-gray-700 px-5 py-2.5 rounded-full text-sm font-medium hover:bg-gray-50 transition-colors" />
- </div>
-
- {/* Two-step verification (opt-in; hidden when the server has MFA_ENABLED=false) */}
- <SecurityCard />
-
- {/* Card 2: Notifications */}
- <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-6 border border-gray-200">
- <h2 className="text-lg font-semibold text-[var(--ink)]">Notifications</h2>
- <p className="text-[14px] text-gray-600 mb-6 mt-1">
- How terpDESK tells you about activity. In-app notices appear in your workspace. Booking and timesheet events (offers accepted, declined or given back, and hours submitted) are always emailed to agency staff as well. terpDESK does not send text messages or phone alerts.
- </p>
-
- <div className="space-y-0">
- {notifications.map((item, index) => (
- <div key={index} className="flex flex-col md:flex-row md:items-center justify-between py-4 border-b border-gray-200 last:border-0 gap-4">
- <div>
- <h3 className="text-[14px] font-medium text-[var(--ink)]">{item.title}</h3>
- <p className="text-[13px] text-[var(--sage)]">{item.subtitle}</p>
- </div>
- <div className="flex items-center gap-6 shrink-0">
- <label className="flex items-center gap-2 cursor-pointer">
- <input type="checkbox" defaultChecked className="w-4 h-4 rounded border-gray-300 text-[var(--forest)] focus:ring-[var(--forest)] accent-[var(--forest)] cursor-pointer" />
- <span className="text-[13px] text-gray-700 font-medium">In-app</span>
- </label>
- <label className="flex items-center gap-2 cursor-pointer">
- <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-[var(--forest)] focus:ring-[var(--forest)] accent-[var(--forest)] cursor-pointer" />
- <span className="text-[13px] text-gray-700 font-medium">Email</span>
- </label>
- </div>
- </div>
- ))}
- </div>
-
- <p className="text-[12px] text-gray-400 mt-6 leading-relaxed">
- Emails carry only the booking reference, date, time, format and generic setting; the SRN, location and notes stay in terpDESK, so sign in for those. Account invitations, password recovery and security emails are always sent. terpDESK reports an email as sent once it is handed to the mail service; that is not a guarantee it reached your inbox.
- </p>
- </div>
-
- {/* The six-monthly confidentiality agreement (Phase 41, Batch 3). */}
- <ConfidentialityAgreementCard />
-
- {/* Card 3: Appearance */}
- <div className="bg-white rounded-2xl border border-gray-200 p-6 border border-gray-200">
- <h2 className="text-lg font-semibold text-[var(--ink)] mb-1">Appearance</h2>
- <p className="text-[14px] text-[var(--sage)] mb-6">Customize your workspace theme and colors.</p>
-
- <ThemePicker />
- </div>
- </motion.div>
- );
+      <SettingsMotion className="space-y-10">
+        <SettingsItem>
+          <AccountCard
+            name={name}
+            email={session?.user?.email ?? ""}
+            role="Agency"
+            detail={DEFAULT_AGENCY_NAME}
+            note="Notifications are sent to your sign-in email above, not to a contact address on your profile."
+          />
+        </SettingsItem>
+        <SettingsItem>
+          <SettingsSection id="agency-heading" title="Agency" description="How interpreters find and join your agency.">
+            <JoinCodeStatusCard />
+          </SettingsSection>
+        </SettingsItem>
+        <SettingsItem>
+          <SettingsSection id="appearance-heading" title="Appearance" description="Light, dark or matched to your device, with your agency's colors.">
+            {/* Read here, as the root layout paints it: the browser's copy of the session can lag behind (see useAppearance). */}
+            <AppearancePicker role="agency" saved={parseAgencyAppearance(session?.user?.theme)} />
+          </SettingsSection>
+        </SettingsItem>
+        {mfaFeatureEnabled() && (
+          <SettingsItem>
+            <SettingsSection id="security-heading" title="Security" description="A second check when you sign in.">
+              <SecurityCard />
+            </SettingsSection>
+          </SettingsItem>
+        )}
+        <SettingsItem>
+          <SettingsSection id="confidentiality-heading" title="Confidentiality" description="The agreement your interpreters sign twice a year.">
+            {/* The six-monthly confidentiality agreement (Phase 41, Batch 3). */}
+            <ConfidentialityAgreementCard />
+          </SettingsSection>
+        </SettingsItem>
+        <SettingsItem>
+          <SettingsSection id="notifications-heading" title="Notifications" description="How terpDESK tells you about activity.">
+            <NotificationsCard />
+          </SettingsSection>
+        </SettingsItem>
+      </SettingsMotion>
+    </div>
+  );
 }

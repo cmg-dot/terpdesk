@@ -106,7 +106,7 @@ export const users = pgTable('users', {
 // reads `users` is untouched and a deploy that runs before the SQL is applied cannot break sign-in.
 export const userPreferences = pgTable('user_preferences', {
   userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
-  // One of THEME_IDS (src/lib/theme.ts); validated on write, and anything unknown reads as the default.
+  // One of "accent.mode" (src/lib/appearance.ts); validated on write, and anything unknown reads as the default.
   theme: varchar('theme', { length: 32 }).notNull().default('default'),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
