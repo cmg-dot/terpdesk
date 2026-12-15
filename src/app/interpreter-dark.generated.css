@@ -394,10 +394,6 @@
   background-color: #263241;
 }
 
-:root[data-scheme="dark"] .bg-gray-50\/50:not(.keep-light, .keep-light *) {
-  background-color: rgb(38 50 65 / 0.5);
-}
-
 :root[data-scheme="dark"] .bg-gray-50\/70:not(.keep-light, .keep-light *) {
   background-color: rgb(38 50 65 / 0.7);
 }

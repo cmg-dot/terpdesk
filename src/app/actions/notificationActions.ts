@@ -13,6 +13,8 @@ export interface MyNotification {
   title: string;
   message: string;
   type: NotificationType;
+  /** The banner kind ("offer_accepted"), or null for a bell-only notice; the bell reads its category from it. */
+  kind: string | null;
   href: string | null;
   isRead: boolean;
   createdAt: string;
@@ -40,6 +42,7 @@ export async function getMyNotifications(): Promise<MyNotification[]> {
     title: r.title,
     message: r.message,
     type: r.type,
+    kind: r.kind,
     href: r.href,
     isRead: r.isRead,
     createdAt: r.createdAt.toISOString(),
