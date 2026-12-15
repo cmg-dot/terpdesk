@@ -1,7 +1,7 @@
 import { type Program } from "@/db/schema";
 import { labelValue } from "@/lib/odhhLabelValue";
 import { joinAddressLines, platformFrom, resolveLocation, splitLink } from "@/lib/odhhLocationParse";
-import { cleanValue, EMPTY_VALUE } from "@/lib/odhhText";
+import { cleanValue, EMPTY_VALUE, MAX_LINK_LINE_LENGTH } from "@/lib/odhhText";
 import { SRN_PATTERNS, TIME_FRAGMENT, labelPattern, normalizeEmailText, sanitizeSrn, to24HourTime, toIsoDate } from "@/lib/odhhEmailText";
 import { extractClientInfoBlock, extractNote, extractRequestor, extractStateComment } from "@/lib/odhhEmailSections";
 
@@ -171,11 +171,12 @@ export function parseIntakeEmail(rawContent: string, subject: string): ParsedInt
   // Location / Address / Virtual Meeting lines, sorted into a place name, a room code, a physical address and a meeting link.
   // A forward often breaks the line after the label: the link under "Virtual Meeting/Platform:", or a link-only "Address:"
   // with the city on the line below it. Both are read here; the location parser then sorts link, platform and place.
-  const meetingLine = labelValue(text, MEETING_LABELS, holdsMeeting);
+  // These three lines may hold a meeting link, read with the longer cap so a long Teams link is kept whole (odhhText.ts).
+  const meetingLine = labelValue(text, MEETING_LABELS, holdsMeeting, MAX_LINK_LINE_LENGTH);
   // "Virtual Meeting/Platform: TEAMS, Join:" with the link on the next line is the same thing as a link on the label's line.
   const linkBelow = meetingLine.value !== null && !holdsLink(meetingLine.value) && meetingLine.continuation !== null && holdsLink(meetingLine.continuation);
   const meeting = { value: linkBelow ? `${meetingLine.value} ${meetingLine.continuation}` : meetingLine.value };
-  const addressLine = labelValue(text, ADDRESS_LABELS, holdsLink);
+  const addressLine = labelValue(text, ADDRESS_LABELS, holdsLink, MAX_LINK_LINE_LENGTH);
   const addressSplit = addressLine.value === null ? null : splitLink(addressLine.value);
   // The line below belongs to the address when the label's line holds only a link (the city follows) or only the invitation's
   // words ("Microsoft Teams meeting Join:") with the link on the next line.
@@ -190,7 +191,7 @@ export function parseIntakeEmail(rawContent: string, subject: string): ParsedInt
   // form's own (first) Location line counts, never one in a quoted older form further down.
   const locationBelow = linkBelowFirstLocation(text);
   const where = resolveLocation({
-    location: cleanValue(text.match(VENUE_PATTERN)?.[1]) ?? (locationBelow && holdsLink(locationBelow) ? locationBelow : null),
+    location: cleanValue(text.match(VENUE_PATTERN)?.[1], MAX_LINK_LINE_LENGTH) ??(locationBelow && holdsLink(locationBelow) ? locationBelow : null),
     address: physicalJoin ?? (addressContinues ? `${addressLine.value} ${addressLine.continuation}` : addressLine.value),
     meetingValue: meeting.value,
   });

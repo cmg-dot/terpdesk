@@ -1,4 +1,4 @@
-import { cleanValue } from "@/lib/odhhText";
+import { MAX_FIELD_LENGTH, cleanValue } from "@/lib/odhhText";
 
 /**
  * A "Label: value" line whose value may sit on the NEXT line (pure). A forwarded or HTML email often breaks the line after the
@@ -33,29 +33,30 @@ const nonBlankAfter = (lines: string[], index: number): { line: string; at: numb
 
 /**
  * `labels` are regex fragments (as for labelPattern). The first matching line with a real value wins; a matching line with no
- * value falls back to its next line when `acceptNext` approves it.
+ * value falls back to its next line when `acceptNext` approves it. `max` caps each line read (a line that may hold a meeting link passes
+ * MAX_LINK_LINE_LENGTH).
  */
-export function labelValue(text: string, labels: readonly string[], acceptNext: (line: string) => boolean): LabelValue {
+export function labelValue(text: string, labels: readonly string[], acceptNext: (line: string) => boolean, max: number = MAX_FIELD_LENGTH): LabelValue {
   const lines = text.split("\n");
   const pattern = new RegExp(String.raw`^[ \t]*(?:${labels.join("|")})[ \t]*:[ \t]*(.*?)[ \t]*$`, "i");
   for (let i = 0; i < lines.length; i += 1) {
     const found = pattern.exec(lines[i]);
     if (!found) continue;
     // A line with text after its label is that label's value, as it was before (callers treat "N/A" and the like as empty).
-    let value = cleanValue(found[1]);
+    let value = cleanValue(found[1], max);
     let at = i;
     if (!value) {
       const next = nonBlankAfter(lines, i);
       if (next && !isStructureLine(next.line) && acceptNext(next.line)) {
-        value = cleanValue(next.line);
+        value = cleanValue(next.line, max);
         at = next.at;
       }
     }
     if (!value) continue;
     const after = nonBlankAfter(lines, at);
-    const continuation = after && after.at === at + 1 && !isStructureLine(after.line) ? cleanValue(after.line) : null;
+    const continuation = after && after.at === at + 1 && !isStructureLine(after.line) ? cleanValue(after.line, max) : null;
     const afterContinuation = continuation !== null && after ? nonBlankAfter(lines, after.at) : null;
-    const secondContinuation = afterContinuation && afterContinuation.at === (after?.at ?? -1) + 1 && !isStructureLine(afterContinuation.line) ? cleanValue(afterContinuation.line) : null;
+    const secondContinuation = afterContinuation && afterContinuation.at === (after?.at ?? -1) + 1 && !isStructureLine(afterContinuation.line) ? cleanValue(afterContinuation.line, max) : null;
     return { value, continuation, secondContinuation };
   }
   return { value: null, continuation: null, secondContinuation: null };

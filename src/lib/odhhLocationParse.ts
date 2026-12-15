@@ -32,11 +32,14 @@ export function parseMeeting(value: string | null): { platform: string | null; m
   return { platform: platform ?? (url ? "Virtual" : null), meetingLink: url };
 }
 
-/** A line that holds a link plus the city: the link, and what is left once it is taken out ("Vancouver, Washington 98682"). */
+/**
+ * A line that holds a link plus the city: the link (whole), and what is left once it is taken out ("Vancouver, Washington 98682"), which
+ * is short text again: capped at the short-field length, as the line may have been read with the longer cap for a link.
+ */
 export function splitLink(value: string | null): { rest: string | null; link: string | null } {
   if (!value) return { rest: null, link: null };
   const found = value.match(URL_PATTERN)?.[0];
-  if (!found) return { rest: value, link: null };
+  if (!found) return { rest: cleanValue(value), link: null };
   const rest = cleanValue(value.replace(found, " "))?.replace(/^[\s,;:\-–—]+|[\s,;:\-–—]+$/g, "") ?? "";
   return { rest: rest && !EMPTY_VALUE.test(rest) ? rest : null, link: found.replace(TRAILING_PUNCTUATION, "") };
 }
