@@ -11,6 +11,18 @@ export async function saveCustomer(interpreterId: string, customerId: string): P
   await db.insert(interpreterSubscriptions).values({ interpreterId, stripeCustomerId: customerId }).onConflictDoNothing();
 }
 
+/**
+ * Labels an applied event with its type for the platform panel's System health tab. Best effort and outside the webhook's transaction:
+ * a database without the 0025 column, or any other failure, changes nothing about the event itself.
+ */
+export async function noteEventType(eventId: string, type: string): Promise<void> {
+  try {
+    await db.update(stripeEvents).set({ eventType: type }).where(eq(stripeEvents.eventId, eventId));
+  } catch {
+    // The column is not there yet (0025 not applied), or the database blinked: the label is only for display.
+  }
+}
+
 /** True when this event id is new (and is now recorded); false when it was already applied. */
 export async function claimEvent(exec: Exec, eventId: string): Promise<boolean> {
   const rows = await exec.insert(stripeEvents).values({ eventId }).onConflictDoNothing().returning({ eventId: stripeEvents.eventId });

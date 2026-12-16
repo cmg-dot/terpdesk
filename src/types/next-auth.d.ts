@@ -40,5 +40,7 @@ declare module "next-auth/jwt" {
     sid?: string;
     /** ms since 1970 the password was entered for this session; never moved by later re-issues. */
     authAt?: number;
+    /** ms since 1970 this session last wrote user_presence (lib/auth/presence.ts throttle). */
+    presenceAt?: number;
   }
 }

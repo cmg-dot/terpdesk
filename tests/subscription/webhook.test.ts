@@ -64,7 +64,24 @@ const subEvent = (id: string, type: string, created: number, over: Record<string
   }) as unknown as Stripe.Event;
 const completed = (over: Record<string, unknown> = {}): Stripe.Event =>
   ({ id: "evt_done", type: "checkout.session.completed", created: T0, data: { object: { id: "cs_1", object: "checkout.session", customer: "cus_1", subscription: "sub_1", client_reference_id: ME, ...over } } }) as unknown as Stripe.Event;
-const lastSet = (): Record<string, unknown> => state.updated[state.updated.length - 1].set as Record<string, unknown>;
+/** The last subscription write (the event-type label on stripe_events, written after the transaction, is not one). */
+const lastSet = (): Record<string, unknown> => state.updated.filter((u) => u.table !== EVENTS).at(-1)?.set as Record<string, unknown>;
+
+describe("the event type label (0025, for the platform panel)", () => {
+  it("an applied event is labelled with its type after it is applied; a repeat is not labelled again", async () => {
+    found();
+    state.returning[EVENTS] = [{ eventId: "evt_label" }];
+    assert.equal(await apply(subEvent("evt_label", "customer.subscription.updated", T0)), "applied");
+    const labels = state.updated.filter((u) => u.table === EVENTS);
+    assert.deepEqual(labels.map((u) => u.set), [{ eventType: "customer.subscription.updated" }]);
+    assert.ok(state.ops.lastIndexOf(`update:${EVENTS}`) > state.ops.lastIndexOf(`update:${SUBS}`), "after the subscription write");
+    reset();
+    found();
+    state.returning[EVENTS] = [];
+    assert.equal(await apply(subEvent("evt_label", "customer.subscription.updated", T0)), "duplicate");
+    assert.equal(state.updated.filter((u) => u.table === EVENTS).length, 0);
+  });
+});
 
 describe("processStripeEvent", () => {
   it("applies a subscription event once: status, period end, cancel flag, subscription id and event time", async () => {

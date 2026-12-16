@@ -13,6 +13,7 @@ import { LOCKED_MESSAGE, WRONG_PORTAL_MESSAGES } from "@/lib/auth/messages";
 import { isAppRole } from "@/lib/auth/routes";
 import { writeAuditLog } from "@/lib/audit";
 import { isIdleExpired, isTouchUpdate } from "@/lib/auth/idle";
+import { notePresence } from "@/lib/auth/presence";
 import { isSessionRevoked, newSessionId, SESSION_REVOKED } from "@/lib/auth/sessionRevocation";
 import { enforceSecondFactor } from "@/lib/mfa/loginGate";
 import { themeForRole } from "@/lib/theme";
@@ -139,10 +140,14 @@ export const authOptions: NextAuthOptions = {
   ],
   callbacks: {
     async jwt({ token, user, trigger, session }) {
-      // The browser's "still here" ping (update({ touch: true })): only moves the activity clock, no database work. A token
-      // that has already been idle past the limit is NOT revived by a late ping; it stays expired.
+      // The browser's "still here" ping (update({ touch: true })): moves the activity clock, and notes presence for the platform panel
+      // at most once every 5 minutes (lib/auth/presence.ts). A token that has already been idle past the limit is NOT revived by a late
+      // ping; it stays expired and is not shown as present.
       if (trigger === "update" && isTouchUpdate(session)) {
-        if (!isIdleExpired(token)) token.lastActivityAt = Date.now();
+        if (!isIdleExpired(token)) {
+          token.lastActivityAt = Date.now();
+          await notePresence(token);
+        }
         return token;
       }
       // `user` is only present at sign-in; copy the fields the middleware and UI need into the token.
@@ -154,6 +159,7 @@ export const authOptions: NextAuthOptions = {
         token.lastActivityAt = Date.now();
         token.sid = newSessionId();
         token.authAt = Date.now();
+        await notePresence(token);
       } else {
         // Ended by a password reset or change made after this sign-in (one primary-key lookup per request). Throwing makes
         // NextAuth treat the request as signed out and clear the cookie.

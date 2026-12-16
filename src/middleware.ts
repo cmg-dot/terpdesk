@@ -5,6 +5,7 @@ import { getAuthSecret } from "@/lib/auth/secret";
 import { idleLoginPath, isIdleExpired, isIdleRole } from "@/lib/auth/idle";
 import { isLandingPreview } from "@/lib/marketing/preview";
 import { homePathForRole, isAppRole, loginPathForRole, requiredRoleForPath } from "@/lib/auth/routes";
+import { isPlatformAdminEmail, isPlatformPath } from "@/lib/platform/allowlist";
 
 /** Public entry pages a signed-in user has no reason to see (the portal chooser and both sign-in portals). */
 const ENTRY_PATHS = ["/", "/login", "/login/agency", "/login/interpreter", "/signup/interpreter"];
@@ -13,6 +14,13 @@ export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   // The old sign-up address: a real redirect, so it works for browsers and for anything that does not run scripts. 308 keeps the method.
   if (pathname === "/register") return NextResponse.redirect(new URL(`/signup/interpreter${search}`, req.url), 308);
+  // The platform panel: never a sign-in redirect (that would reveal it). Anyone without a listed email in an active session is rewritten
+  // to a page that does not exist, for the app's own 404 with a 404 status. The page re-checks the email in the database.
+  if (isPlatformPath(pathname)) {
+    const token = await getToken({ req, secret: getAuthSecret() });
+    if (token && !isIdleExpired(token) && isPlatformAdminEmail(token.email)) return NextResponse.next();
+    return NextResponse.rewrite(new URL("/_not-found-platform", req.url));
+  }
   const isEntryPage = ENTRY_PATHS.includes(pathname);
   const requiredRole = requiredRoleForPath(pathname);
   if (!requiredRole && !isEntryPage) return NextResponse.next();
@@ -85,5 +93,7 @@ export const config = {
     "/my-work/:path*",
     "/upgrade/:path*",
     "/confidentiality/:path*",
+    "/platform",
+    "/platform/:path*",
   ],
 };

@@ -112,7 +112,7 @@ describe("the middleware signs an idle interpreter out like an idle agency login
 
 describe("the session and the 'still here' ping follow the same rule", () => {
   const callbacks = async () => (await import("@/lib/auth/options")).authOptions.callbacks;
-  const token = (role: "agency" | "interpreter", idleMs: number): JWT => ({ id: "u1", role, interpreterId: role === "interpreter" ? "i1" : null, lastActivityAt: Date.now() - idleMs, displayName: "X", theme: "default" });
+  const token = (role: "agency" | "interpreter", idleMs: number): JWT => ({ id: "u1", role, interpreterId: role === "interpreter" ? "i1" : null, lastActivityAt: Date.now() - idleMs, displayName: "X", theme: "default", presenceAt: Date.now() });
 
   it("marks an idle interpreter's session expired, and an active one not", async () => {
     const { session } = (await callbacks()) ?? {};

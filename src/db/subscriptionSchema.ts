@@ -25,4 +25,7 @@ export type SelectInterpreterSubscription = typeof interpreterSubscriptions.$inf
 export const stripeEvents = pgTable("stripe_events", {
   eventId: text("event_id").primaryKey(),
   receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
+  // 0025_platform_admin.sql. Written only by a best-effort UPDATE after the event is applied (lib/subscription/webhook.ts noteEventType),
+  // never by the claiming INSERT, so a database without the column still takes webhooks.
+  eventType: text("event_type"),
 });

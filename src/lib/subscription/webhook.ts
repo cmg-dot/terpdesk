@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 import { z } from "zod";
 import { db } from "@/db";
 import { getStripe } from "@/lib/subscription/stripeClient";
-import { applySubscriptionChange, claimEvent, findByCustomer, saveSubscriptionId } from "@/lib/subscription/subscriptionStore";
+import { applySubscriptionChange, claimEvent, findByCustomer, noteEventType, saveSubscriptionId } from "@/lib/subscription/subscriptionStore";
 import type { Exec } from "@/lib/subscription/subscriptionStore";
 
 export type EventOutcome = "applied" | "ignored" | "duplicate";
@@ -99,5 +99,7 @@ async function withLiveSubscription(event: Stripe.Event, deps: WebhookDeps): Pro
 export async function processStripeEvent(event: Stripe.Event, deps: WebhookDeps = liveSubscriptions): Promise<EventOutcome> {
   const resolved = await withLiveSubscription(event, deps);
   if (!resolved) return "ignored";
-  return db.transaction(async (tx) => ((await claimEvent(tx, resolved.id)) ? applyEvent(tx, resolved) : "duplicate"));
+  const outcome = await db.transaction(async (tx) => ((await claimEvent(tx, resolved.id)) ? applyEvent(tx, resolved) : "duplicate"));
+  if (outcome === "applied") await noteEventType(resolved.id, resolved.type);
+  return outcome;
 }
