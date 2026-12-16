@@ -6,6 +6,10 @@ import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { ActivityLog } from "@/components/requests/ActivityLog";
 import { QuestionConversation } from "@/components/jobDetails/QuestionConversation";
 import { GiveBackButton } from "@/components/jobDetails/GiveBackButton";
+import { CopyJobDetailsButton } from "@/components/interpreter/CopyJobDetailsButton";
+import { jobCopyText } from "@/lib/jobCopyText";
+import type { CopyTeam } from "@/lib/jobCopyText";
+import { copyTeamFor } from "@/lib/teamContacts";
 import { PortalButton } from "@/components/public/PortalButton";
 import { writeAuditLog } from "@/lib/audit";
 import { resolveJobDetailsLink } from "@/lib/jobDetailsAccess";
@@ -61,6 +65,7 @@ export default async function JobDetailsPage({ searchParams }: { searchParams: {
   let activity: ActivityItem[] = [];
   let messages: AgencyMessage[] = [];
   let questions: OwnQuestion[] = [];
+  let team: CopyTeam | null = null;
   let canGiveBack = false;
   let portalHref: string | null = null;
   if (access.ok) {
@@ -74,6 +79,11 @@ export default async function JobDetailsPage({ searchParams }: { searchParams: {
     questions = await listOwnQuestions(access.requestId, access.interpreterId).catch((err: unknown) => {
       logError("JobDetailsPage.questions", err);
       return [];
+    });
+    // Positions and the other booked interpreters' names, for the Team line of "Copy job details" (read only).
+    team = await copyTeamFor(access.requestId, access.interpreterId).catch((err: unknown) => {
+      logError("JobDetailsPage.team", err);
+      return null;
     });
     canGiveBack = Boolean(access.startsAt && new Date(access.startsAt).getTime() > Date.now());
     await writeAuditLog({ action: "job_details_viewed", details: `requestId=${access.requestId}; interpreterId=${access.interpreterId}` });
@@ -101,6 +111,17 @@ export default async function JobDetailsPage({ searchParams }: { searchParams: {
               <p className="text-[14px] text-[var(--sage)]">
                 {access.details.stateReference ? `${access.details.stateReference} · ` : ""}Please don&apos;t share this page.
               </p>
+            </div>
+
+            {/* The same text as the app's button (lib/jobCopyText.ts): never the client's name, notes or passcode. */}
+            <div className="flex justify-center">
+              <CopyJobDetailsButton text={jobCopyText({
+                srn: access.details.srn, billingOrganization: access.details.billingOrganization, organization: access.details.organization,
+                startsAt: access.startsAt, endsAt: access.endsAt, timeZone: access.details.timeZone, isVirtual: access.details.isVirtual,
+                format: access.details.format, setting: access.details.setting, platform: access.details.virtual?.platform,
+                meetingLink: access.details.virtual?.meetingLink, meetingId: access.details.virtual?.meetingId,
+                location: "", onsite: access.details.location ?? undefined, team,
+              })} />
             </div>
 
             <PortalButton href={portalHref} />

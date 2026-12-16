@@ -19,6 +19,8 @@ export type JobDetailsAccess =
       files: { id: string; fileName: string; sizeBytes: number }[];
       /** Scheduled start (ISO), or null if unknown. Give back is only offered before it. */
       startsAt: string | null;
+      /** Scheduled end (ISO), or null if unknown (for "Copy job details"). */
+      endsAt: string | null;
     }
   | { ok: false; reason: "invalid" | "not_booked" };
 
@@ -59,9 +61,15 @@ export async function resolveJobDetailsLink(token: string): Promise<JobDetailsAc
     .orderBy(desc(files.createdAt));
 
   let startsAt: string | null = null;
+  let endsAt: string | null = null;
   try {
-    const start = new Date(resolveRequestTimes(request).startsAt);
-    startsAt = Number.isNaN(start.getTime()) ? null : start.toISOString();
+    const times = resolveRequestTimes(request);
+    const iso = (value: string): string | null => {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? null : date.toISOString();
+    };
+    startsAt = iso(times.startsAt);
+    endsAt = iso(times.endsAt);
   } catch {
     startsAt = null;
   }
@@ -69,6 +77,7 @@ export async function resolveJobDetailsLink(token: string): Promise<JobDetailsAc
   return {
     ok: true,
     startsAt,
+    endsAt,
     requestId: request.id,
     interpreterId: payload.interpreterId,
     offerId: offer?.id ?? null,

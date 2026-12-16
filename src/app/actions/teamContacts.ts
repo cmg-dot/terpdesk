@@ -1,20 +1,16 @@
 "use server";
 
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { interpreters, offers, requests } from "@/db/schema";
+import { offers, requests } from "@/db/schema";
 import { requireInterpreter, NOT_ALLOWED_MESSAGE } from "@/lib/auth/guards";
-import { getInterpreterDisplayName } from "@/lib/displayName";
 import { logError } from "@/lib/logError";
-import { isActivePosition, positionCount, positionOfOffer, positionOrdinal } from "@/lib/positions";
+import { positionCount } from "@/lib/positions";
+import { teammatesOn } from "@/lib/teamContacts";
+import type { TeamContact } from "@/lib/teamContacts";
 
-export interface TeamContact {
-  name: string;
-  email: string;
-  /** Their "Position N" on the job. */
-  positionOrdinal: number;
-}
+export type { TeamContact };
 
 export type TeamContactsResult = { success: true; team: TeamContact[] } | { success: false; error: string };
 
@@ -43,23 +39,7 @@ export async function getMyTeamContacts(offerId: string): Promise<TeamContactsRe
       .where(and(eq(offers.id, parsed.data), eq(offers.interpreterId, interpreterId), eq(offers.status, "accepted")))
       .limit(1);
     if (!own || isCancelled(own.status, own.canceledAt) || positionCount(own.data) < 2) return { success: true, team: [] };
-
-    const offerPositions = (own.data as { offerPositions?: unknown }).offerPositions;
-    const others = await db
-      .select({ offerId: offers.id, interpreterId: offers.interpreterId, email: interpreters.email })
-      .from(offers)
-      .innerJoin(interpreters, eq(interpreters.id, offers.interpreterId))
-      .where(and(eq(offers.requestId, own.requestId), eq(offers.status, "accepted"), ne(offers.interpreterId, interpreterId)));
-
-    const team: TeamContact[] = [];
-    for (const other of others) {
-      const position = positionOfOffer(offerPositions, other.offerId);
-      if (!isActivePosition(own.data, position)) continue;
-      const name = (await getInterpreterDisplayName(other.interpreterId)) ?? "Team interpreter";
-      team.push({ name, email: other.email, positionOrdinal: positionOrdinal(own.data, position) });
-    }
-    team.sort((a, b) => a.positionOrdinal - b.positionOrdinal);
-    return { success: true, team };
+    return { success: true, team: await teammatesOn(own.requestId, interpreterId, own.data) };
   } catch (err) {
     logError("getMyTeamContacts", err);
     return { success: false, error: "We could not load your team for this job." };

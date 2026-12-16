@@ -155,6 +155,7 @@ export async function fetchInterpreterOffers(_interpreterEmail?: string) {
       onsiteSignatureRequired: isOnsiteSignatureRequired(row.request),
       timeZone: textOf(details.timeZone) || "America/Los_Angeles",
       organization: job.organization,
+      billingOrganization: job.billingOrganization,
       hoursSubmission: hoursSub,
       // Request-level columns are a single-position legacy field; never shown on a team job (each position's own
       // values are in hoursSubmission).

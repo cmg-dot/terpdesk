@@ -57,6 +57,10 @@ export interface Job {
   virtualInstructions?: string | null;
   /** The client's name: only present once the interpreter is booked on the job. */
   clientName?: string | null;
+  /** The requester's organization as written (Copy job details shows it only when sanitizeOrganization passes it). */
+  organization?: string | null;
+  /** A state job's billing organization, already cleaned ("WASILC", "DVR"). */
+  billingOrganization?: string | null;
   /** An offer for a virtual job whose link and passcode are withheld until it is accepted. */
   credentialsLocked?: boolean;
   /** The agency's preparation notes, once the interpreter is booked. */
@@ -138,6 +142,8 @@ export function InterpreterJobsProvider({ children }: { children: ReactNode }) {
           platform: o.platform || null,
           virtualInstructions: o.virtualInstructions || null,
           clientName: o.clientName || null,
+          organization: o.organization ?? null,
+          billingOrganization: o.billingOrganization ?? null,
           credentialsLocked: o.credentialsLocked,
           prepNotes: o.prepNotes,
           offerNotes: o.offerNotes,

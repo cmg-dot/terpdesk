@@ -1,7 +1,7 @@
 import { positionRole } from "@/lib/positions";
 import { formatInTimeZone } from "date-fns-tz";
 import { formatHoursMinutes } from "@/lib/durationFormat";
-import { billingOrganizationOf } from "@/lib/emailOrganization";
+import { billingOrganizationOf, sanitizeOrganization } from "@/lib/emailOrganization";
 import { genericSetting } from "@/lib/genericSetting";
 import { resolveJobFormat } from "@/lib/jobFormat";
 import { hasPhysicalPlace } from "@/lib/jobPlace";
@@ -65,6 +65,10 @@ export interface JobSummary {
 export interface JobDetails extends JobSummary {
   /** "SRN #202786433" on a state job, else null (see interpreterReference). SECURE PAGE / in-app only, never an email. */
   stateReference: string | null;
+  /** The SRN as stored, for "Copy job details" (lib/jobCopyText.ts). SECURE PAGE ONLY, never an email. */
+  srn: string | null;
+  /** The requester's organization when it is clearly one (sanitizeOrganization), for "Copy job details". SECURE PAGE ONLY. */
+  organization: string | null;
   prepNotes: string;
   /** The agency's pinned booking notes for the team (lib/interpreterNotes.ts). SECURE PAGE ONLY, never an email. */
   interpreterNotes: InterpreterNotes | null;
@@ -78,6 +82,10 @@ export interface JobDetails extends JobSummary {
 }
 
 const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+
+/** The program as a fixed label, so a free-text program value can never leak client detail into an email. */
+export const fixedProgram = (rawProgram: string): string =>
+  /odhh/i.test(rawProgram) ? "WA ODHH" : /apple/i.test(rawProgram) ? "WA Apple Health" : "Agency (general)";
 
 /** The title odhhDraft.ts generates for a state job: "ODHH SRN #<srn>", optionally followed by " — <venue>". */
 const GENERATED_STATE_TITLE = /^ODHH\s+SRN\s*#/i;
@@ -112,8 +120,7 @@ export function summarizeJob(request: JobRequestRow, positionNumber?: number): J
   const rawSetting = text(details.setting) || text(data.setting);
   const intake = (data.intake ?? {}) as LooseData;
   const rawProgram = text(intake.program) || text(data.program);
-  // Mapped to a fixed label so a free-text program value can never leak client detail into an email.
-  const program = /odhh/i.test(rawProgram) ? "WA ODHH" : /apple/i.test(rawProgram) ? "WA Apple Health" : "Agency (general)";
+  const program = fixedProgram(rawProgram);
   const title = text(request.title) || text(details.title) || "Interpreting assignment";
   return {
     reference: formatReference(request.id),
@@ -149,6 +156,8 @@ export function jobDetailsFor(request: JobRequestRow, positionNumber?: number): 
   return {
     ...summary,
     stateReference: interpreterReference(srnOf(data)),
+    srn: srnOf(data),
+    organization: sanitizeOrganization((data.requester as LooseData | undefined)?.org),
     prepNotes: text(data.prepNotes),
     interpreterNotes: readInterpreterNotes(data),
     clientName: text(details.deafParticipant),

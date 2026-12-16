@@ -1,4 +1,6 @@
 import { settingLabel } from "@/lib/settingLabel";
+import { billingOrganizationOf } from "@/lib/emailOrganization";
+import { fixedProgram } from "@/lib/jobSummary";
 import { resolveJobFormat } from "@/lib/jobFormat";
 import { readInterpreterNotes } from "@/lib/interpreterNotes";
 import type { InterpreterNotes } from "@/lib/interpreterNotes";
@@ -73,6 +75,11 @@ export interface InterpreterJobView {
    * requester's or billing contact's name, email or phone. Null when none is on file (a program placeholder such as "WA ODHH" is none).
    */
   organization: string | null;
+  /**
+   * A state job's billing organization, cleaned of any contact's name ("WASILC", "DVR"): the same value the offer and booking emails
+   * show as Program (lib/emailOrganization.ts billingOrganizationOf). Null on any other job.
+   */
+  billingOrganization: string | null;
   /** The client's name (details.deafParticipant). Shared ONLY with an interpreter who is booked on the job: null on an offer. */
   clientName: string | null;
   /** An offer for a job that has meeting credentials, which stay on the server until the offer is accepted. */
@@ -162,6 +169,7 @@ export function interpreterJobView(requestData: unknown, access: JobAccess): Int
       isMixedGroup: typeof intake.isMixedGroup === "boolean" ? intake.isMixedGroup : null,
     },
     organization: realOrganization(text(asObject(data.requester).org)),
+    billingOrganization: billingOrganizationOf(data, fixedProgram(text(intake.program) || text(data.program))),
     credentialsLocked: !booked && isVirtual && Boolean(link || meetingId || passcode),
     details: { ...schedule, setting, format, timeZone, platform: isVirtual ? platform : orNull(details.platform), ...virtualFields },
     onsite: onsiteView,
