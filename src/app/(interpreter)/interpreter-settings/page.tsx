@@ -5,6 +5,7 @@ import { EmailsList } from "@/components/interpreter/settings/EmailsList";
 import { ProCard } from "@/components/interpreter/settings/ProCard";
 import { AccountCard } from "@/components/settings/AccountCard";
 import { AppearancePicker } from "@/components/settings/AppearancePicker";
+import { PlatformSettingsSection } from "@/components/settings/PlatformSettingsSection";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { SettingsItem, SettingsMotion } from "@/components/settings/SettingsMotion";
 import { parseInterpreterAppearance } from "@/lib/appearance";
@@ -35,6 +36,8 @@ export default async function InterpreterSettingsPage() {
             </SettingsItem>
           )}
         </div>
+        {/* Platform owners only (checked on the server by the login's current database email); for everyone else this is nothing. */}
+        {await PlatformSettingsSection({ userId: session?.user?.id })}
         <SettingsItem>
           <SettingsSection id="appearance-heading" title="Appearance" description="Light, dark or matched to your device, in the color you like.">
             {/* Read here, as the root layout paints it: the browser's copy of the session can lag behind (see useAppearance). */}

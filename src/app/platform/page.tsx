@@ -1,10 +1,12 @@
+import { AccountControls } from "@/components/platform/AccountControls";
 import { AccountsView } from "@/components/platform/AccountsView";
 import { HealthView } from "@/components/platform/HealthView";
 import { KpiStrip } from "@/components/platform/KpiStrip";
-import { AccountFilters, PlatformTabs } from "@/components/platform/PlatformNav";
+import { AccountFilters, AccountPager, PlatformTabs } from "@/components/platform/PlatformNav";
 import { SubscriptionsView } from "@/components/platform/SubscriptionsView";
 import { logPlatformView, requirePlatformAdmin } from "@/lib/platform/access";
-import { accountCounts, buildAccounts, filterAccounts, overview, parseFilter, parseTab } from "@/lib/platform/accounts";
+import { parseAccountQuery, queryAccounts, showingLabel } from "@/lib/platform/accountQuery";
+import { accountCounts, buildAccounts, overview, parseTab } from "@/lib/platform/accounts";
 import { loadHealth, loadLastInboundAt, loadSources, loadSubscriptions } from "@/lib/platform/queries";
 
 export const dynamic = "force-dynamic";
@@ -13,12 +15,17 @@ export const dynamic = "force-dynamic";
 export default async function PlatformPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const admin = await requirePlatformAdmin();
   const tab = parseTab(searchParams.tab);
-  const filter = parseFilter(searchParams.show);
-  await logPlatformView(admin, tab === "accounts" ? `tab=${tab}; show=${filter}` : `tab=${tab}`);
+  const query = parseAccountQuery(searchParams);
+  // Only known words reach the audit log; what was typed into the search is recorded as yes or no, never the text.
+  await logPlatformView(
+    admin,
+    tab === "accounts" ? `tab=${tab}; show=${query.show}; plan=${query.plan}; activity=${query.activity}; sort=${query.sort}; search=${query.q ? "yes" : "no"}; page=${query.page}` : `tab=${tab}`,
+  );
 
   const now = new Date();
   const [sources, lastInboundAt] = await Promise.all([loadSources(), loadLastInboundAt()]);
   const accounts = buildAccounts(sources);
+  const result = queryAccounts(accounts, query, now);
 
   return (
     <div className="space-y-6">
@@ -30,8 +37,11 @@ export default async function PlatformPage({ searchParams }: { searchParams: Rec
       <PlatformTabs tab={tab} />
       {tab === "accounts" && (
         <div className="space-y-4">
-          <AccountFilters filter={filter} counts={accountCounts(accounts)} />
-          <AccountsView accounts={filterAccounts(accounts, filter)} now={now} />
+          <AccountFilters query={query} counts={accountCounts(accounts)} />
+          <AccountControls query={query} />
+          <p aria-live="polite" className="text-[13px] text-gray-600">{showingLabel(result)}</p>
+          <AccountsView accounts={result.rows} now={now} />
+          {result.pageCount > 1 && <AccountPager query={query} result={result} />}
         </div>
       )}
       {tab === "subscriptions" && <SubscriptionsView rows={await loadSubscriptions()} now={now} />}

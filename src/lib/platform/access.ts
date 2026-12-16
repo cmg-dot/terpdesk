@@ -33,6 +33,12 @@ async function currentEmail(userId: string): Promise<string | null> {
   }
 }
 
+/** Whether this login is a platform owner, by its current database email. Never throws; any doubt is false. For the Settings entry. */
+export async function isPlatformAdmin(userId: string | null | undefined): Promise<boolean> {
+  if (!userId) return false;
+  return isPlatformAdminEmail(await currentEmail(userId));
+}
+
 /** The signed-in platform owner, or notFound(). Call at the top of every /platform layout, page and action. */
 export async function requirePlatformAdmin(): Promise<PlatformAdmin> {
   const session = await getServerSession(authOptions);

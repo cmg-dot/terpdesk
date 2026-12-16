@@ -1666,6 +1666,10 @@
   --tw-ring-color: var(--forest);
 }
 
+:root[data-scheme="dark"] .focus-visible\:ring-\[var\(--forest\)\]\/20:focus-visible:not(.keep-light, .keep-light *) {
+  --tw-ring-color: var(--forest);
+}
+
 :root[data-scheme="dark"] .focus-visible\:ring-\[var\(--forest\)\]\/40:focus-visible:not(.keep-light, .keep-light *) {
   --tw-ring-color: var(--forest);
 }

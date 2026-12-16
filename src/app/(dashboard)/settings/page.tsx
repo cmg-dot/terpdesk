@@ -4,6 +4,7 @@ import { AppearancePicker } from "@/components/settings/AppearancePicker";
 import { ConfidentialityAgreementCard } from "@/components/settings/ConfidentialityAgreementCard";
 import { JoinCodeStatusCard } from "@/components/settings/JoinCodeStatusCard";
 import { NotificationsCard } from "@/components/settings/NotificationsCard";
+import { PlatformSettingsSection } from "@/components/settings/PlatformSettingsSection";
 import { SecurityCard } from "@/components/settings/SecurityCard";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { SettingsItem, SettingsMotion } from "@/components/settings/SettingsMotion";
@@ -37,6 +38,8 @@ export default async function SettingsPage() {
             note="Notifications are sent to your sign-in email above, not to a contact address on your profile."
           />
         </SettingsItem>
+        {/* Platform owners only (checked on the server by the login's current database email); for everyone else this is nothing. */}
+        {await PlatformSettingsSection({ userId: session?.user?.id })}
         <SettingsItem>
           <SettingsSection id="agency-heading" title="Agency" description="How interpreters find and join your agency.">
             <JoinCodeStatusCard />
