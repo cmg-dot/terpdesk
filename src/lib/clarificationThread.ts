@@ -30,6 +30,20 @@ export const isAnswered = (c: Clarification): boolean => typeof c.answer === "st
 export const readClarifications = (value: unknown): Clarification[] =>
   (Array.isArray(value) ? value.filter(isClarification) : []).sort((a, b) => Date.parse(b.askedAt) - Date.parse(a.askedAt));
 
+/** How an answer starts in the interpreter's "Messages from the agency" (lib/clarificationReply.ts writes it). */
+export const ANSWER_PREFIX = "Answer to your question: ";
+
+/** A question as its own interpreter sees it again: the id, the text and when, never the answer fields or anyone else's question. */
+export interface OwnQuestion {
+  id: string;
+  question: string;
+  askedAt: string;
+}
+
+/** This interpreter's own questions on a request, newest first. */
+export const ownQuestions = (value: unknown, interpreterId: string): OwnQuestion[] =>
+  interpreterId ? readClarifications(value).filter((c) => c.interpreterId === interpreterId).map(({ id, question, askedAt }) => ({ id, question, askedAt })) : [];
+
 /** Where a staff notice about one question opens: the request page, on that question. */
 export const questionHref = (requestId: string, questionId: string): string => `/requests/${requestId}?question=${encodeURIComponent(questionId)}#questions`;
 

@@ -1,88 +1,90 @@
 "use client";
 
-import { useState } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { MotionConfig, useReducedMotion } from "framer-motion";
 import { MessageCircleQuestion } from "lucide-react";
-import { AnswerQuestionDialog } from "@/components/requests/AnswerQuestionDialog";
-import { isAnswered, readClarifications } from "@/lib/clarificationThread";
+import { answerQuestion } from "@/app/actions/clarificationReply";
+import { QuestionThreadCard } from "@/components/requests/QuestionThreadCard";
+import { invalidateKey } from "@/lib/clientCache";
+import { buildThreads, countLabel, deepLinkTarget, startsExpanded } from "@/lib/questionThread";
+import type { SentAnswers } from "@/lib/questionThread";
 
-const WHEN: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+const FLASH_MS = 1800;
 
 /**
- * Agency request page: questions interpreters sent ("Request clarification" once booked, "Ask a question" on a pending offer),
- * newest first, each with "Answer question" until it has an answer (then the answer shows under it). Shown only here (never emailed),
- * because a question may mention the client. Hidden when there are none. A highlighted callout at the top of the page.
+ * Agency request page: questions interpreters sent ("Request clarification" once booked, "Ask a question" on a pending offer), one
+ * conversation per interpreter. Shown only here (never emailed), because a question may mention the client. Hidden when there are
+ * none. Conversations with an open question (or the one `?question=` names) start open; answered ones start collapsed.
  */
 export function ClarificationsCard({ clarifications }: { clarifications: unknown }) {
   const params = useParams<{ id?: string }>();
   const requestId = typeof params?.id === "string" ? params.id : "";
+  const search = useSearchParams();
+  const reduced = useReducedMotion();
   // Answers sent from this card show at once, before the page's data is reloaded.
-  const [sent, setSent] = useState<Record<string, { answer: string; at: string }>>({});
-  const [answering, setAnswering] = useState<string | null>(null);
+  const [sent, setSent] = useState<SentAnswers>({});
+  // Only conversations someone opened or closed are kept here; the rest follow startsExpanded.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const [flashId, setFlashId] = useState<string | null>(null);
+  const landed = useRef<string | null>(null);
 
-  const items = readClarifications(clarifications).slice(0, 20);
-  if (items.length === 0) return null;
-  const open = items.filter((c) => !isAnswered(c) && !sent[c.id]).length;
+  const threads = buildThreads(clarifications, sent);
+  const link = deepLinkTarget(search?.get("question"), threads);
+  const linkId = link?.questionId ?? null;
+
+  useEffect(() => {
+    if (!linkId || landed.current === linkId) return;
+    landed.current = linkId;
+    const frame = requestAnimationFrame(() => {
+      document.querySelector(`[data-question="${linkId}"]`)?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      setFlashId(linkId);
+    });
+    const timer = window.setTimeout(() => setFlashId(null), FLASH_MS);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [linkId, reduced]);
+
+  if (threads.length === 0) return null;
+
+  const answer = async (key: string, questionId: string, text: string): Promise<string | null> => {
+    const result = await answerQuestion({ requestId, questionId, answer: text });
+    if (!result.success) return result.error;
+    // Cached counts of open questions (the dashboard's) are now out of date.
+    invalidateKey("dashboard-summary");
+    setToggled((prev) => ({ ...prev, [key]: true }));
+    setSent((prev) => ({ ...prev, [questionId]: { answer: text, at: new Date().toISOString() } }));
+    return null;
+  };
 
   return (
-    <section
-      id="questions"
-      aria-labelledby="interpreter-questions-heading"
-      className="mb-6 scroll-mt-24 rounded-2xl border-2 border-amber-300 bg-amber-50 p-6 shadow-sm sm:p-8 space-y-3"
-    >
-      <h2 id="interpreter-questions-heading" className="flex items-center gap-2 text-[18px] font-semibold text-amber-950">
-        <MessageCircleQuestion className="h-5 w-5 text-amber-700" aria-hidden="true" />
-        Questions from interpreters
-        <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-xs font-semibold text-white">{open > 0 ? `${open} open` : items.length}</span>
-      </h2>
-      <ul className="divide-y divide-amber-200 rounded-xl border border-amber-200 bg-white px-4">
-        {items.map((c) => {
-          const reply = sent[c.id] ?? (isAnswered(c) ? { answer: c.answer ?? "", at: c.answeredAt ?? "" } : null);
-          return (
-            <li key={c.id} className="py-3" data-question={c.id}>
-              <p className="whitespace-pre-line text-[15px] text-gray-800">{c.question}</p>
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--sage)]">
-                <span>
-                  {c.interpreterName || "Interpreter"} · {new Date(c.askedAt).toLocaleString(undefined, WHEN)}
-                </span>
-                {c.beforeAccepting === true && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900" data-before-accepting="">Asked before accepting</span>
-                )}
-              </p>
-              {reply ? (
-                <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2" data-question-answer="">
-                  <p className="whitespace-pre-line text-sm text-emerald-950">{reply.answer}</p>
-                  <p className="mt-0.5 text-xs text-emerald-800">
-                    Answered{c.answeredBy && !sent[c.id] ? ` by ${c.answeredBy}` : ""}
-                    {reply.at ? ` · ${new Date(reply.at).toLocaleString(undefined, WHEN)}` : ""}
-                  </p>
-                </div>
-              ) : (
-                requestId && (
-                  <button
-                    type="button"
-                    onClick={() => setAnswering(c.id)}
-                    data-answer-question-button=""
-                    className="mt-2 rounded-full bg-amber-700 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-amber-800"
-                  >
-                    Answer question
-                  </button>
-                )
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <p className="text-xs text-amber-900">Your answer reaches only the interpreter who asked. If you change the job, they're emailed what changed automatically.</p>
-      {answering && requestId && (
-        <AnswerQuestionDialog
-          open
-          onOpenChange={(next) => !next && setAnswering(null)}
-          requestId={requestId}
-          questionId={answering}
-          onAnswered={(id, answer) => setSent((prev) => ({ ...prev, [id]: { answer, at: new Date().toISOString() } }))}
-        />
-      )}
-    </section>
+    <MotionConfig reducedMotion="user">
+      <section id="questions" aria-labelledby="interpreter-questions-heading" className="mb-6 scroll-mt-24 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="interpreter-questions-heading" className="flex items-center gap-2 text-[17px] font-semibold text-gray-900">
+            <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--tint)] text-[var(--tint-ink)]">
+              <MessageCircleQuestion className="h-[18px] w-[18px]" />
+            </span>
+            Questions from interpreters
+          </h2>
+          <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700" data-questions-count="">{countLabel(threads)}</span>
+        </div>
+        <ul className="space-y-3">
+          {threads.map((t) => (
+            <QuestionThreadCard
+              key={t.key}
+              thread={t}
+              expanded={toggled[t.key] ?? startsExpanded(t, linkId)}
+              onToggle={() => setToggled((prev) => ({ ...prev, [t.key]: !(prev[t.key] ?? startsExpanded(t, linkId)) }))}
+              flashId={flashId}
+              onAnswer={requestId ? (questionId, text) => answer(t.key, questionId, text) : null}
+            />
+          ))}
+        </ul>
+        <p className="mt-4 text-xs text-gray-600">If you change the job, the interpreter is emailed what changed automatically.</p>
+      </section>
+    </MotionConfig>
   );
 }

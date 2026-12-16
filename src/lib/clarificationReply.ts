@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { interpreters, notifications, offers, requestActivity, requests, users } from "@/db/schema";
 import { writeAuditLog } from "@/lib/audit";
 import { getBaseUrl } from "@/lib/baseUrl";
-import { questionHref, withAnswer } from "@/lib/clarificationThread";
+import { ANSWER_PREFIX, questionHref, withAnswer } from "@/lib/clarificationThread";
 import type { Clarification } from "@/lib/clarificationThread";
 import { buildTerpDeskEmail, emailActionCard, emailButton } from "@/lib/emailTemplate";
 import { logError } from "@/lib/logError";
@@ -52,7 +52,7 @@ export async function saveAnswer(tx: AnswerTx, params: { requestId: string; ques
     .where(eq(requests.id, requestId));
   const interpreterId = outcome.answered.interpreterId ?? null;
   if (interpreterId) {
-    await tx.insert(requestActivity).values({ requestId, kind: AGENCY_MESSAGE_KIND, audience: "shared", interpreterId, message: `Answer to your question: ${answer}`, actorLabel: staffName });
+    await tx.insert(requestActivity).values({ requestId, kind: AGENCY_MESSAGE_KIND, audience: "shared", interpreterId, message: `${ANSWER_PREFIX}${answer}`, actorLabel: staffName });
   }
   await tx.insert(requestActivity).values({
     requestId,

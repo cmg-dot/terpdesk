@@ -3,9 +3,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
-import { ClarificationButton } from "@/components/jobDetails/ClarificationButton";
 import { ActivityLog } from "@/components/requests/ActivityLog";
-import { AgencyMessageList } from "@/components/jobDetails/AgencyMessageList";
+import { QuestionConversation } from "@/components/jobDetails/QuestionConversation";
 import { GiveBackButton } from "@/components/jobDetails/GiveBackButton";
 import { PortalButton } from "@/components/public/PortalButton";
 import { writeAuditLog } from "@/lib/audit";
@@ -13,6 +12,8 @@ import { resolveJobDetailsLink } from "@/lib/jobDetailsAccess";
 import { normalizeUrl } from "@/lib/linkify";
 import { portalHrefFor } from "@/lib/portalLink";
 import { logError } from "@/lib/logError";
+import { listOwnQuestions } from "@/lib/ownQuestions";
+import type { OwnQuestion } from "@/lib/clarificationThread";
 import { listActivityForInterpreter, listAgencyMessages } from "@/lib/requestActivity";
 import type { ActivityItem, AgencyMessage } from "@/lib/requestActivity";
 import { formatFileSize } from "@/lib/validation/file";
@@ -59,6 +60,7 @@ export default async function JobDetailsPage({ searchParams }: { searchParams: {
 
   let activity: ActivityItem[] = [];
   let messages: AgencyMessage[] = [];
+  let questions: OwnQuestion[] = [];
   let canGiveBack = false;
   let portalHref: string | null = null;
   if (access.ok) {
@@ -66,6 +68,11 @@ export default async function JobDetailsPage({ searchParams }: { searchParams: {
     // Only messages addressed to THIS interpreter (on a team job, never the other interpreter's).
     messages = await listAgencyMessages(access.requestId, access.interpreterId).catch((err: unknown) => {
       logError("JobDetailsPage.messages", err);
+      return [];
+    });
+    // This interpreter's own questions on this job (read only), shown beside the agency's answers.
+    questions = await listOwnQuestions(access.requestId, access.interpreterId).catch((err: unknown) => {
+      logError("JobDetailsPage.questions", err);
       return [];
     });
     canGiveBack = Boolean(access.startsAt && new Date(access.startsAt).getTime() > Date.now());
@@ -98,11 +105,7 @@ export default async function JobDetailsPage({ searchParams }: { searchParams: {
 
             <PortalButton href={portalHref} />
 
-            {messages.length > 0 && (
-              <Card title="Messages from the agency">
-                <AgencyMessageList messages={messages} timeZone={access.details.timeZone} />
-              </Card>
-            )}
+            <QuestionConversation questions={questions} messages={messages} timeZone={access.details.timeZone} target={{ kind: "link", token }} />
 
             <Card title="Booking">
               <dl>
@@ -205,12 +208,6 @@ export default async function JobDetailsPage({ searchParams }: { searchParams: {
               <p className="mb-4 text-[13px] text-[var(--sage)]">Every change the agency makes to this booking, newest first.</p>
               <ActivityLog items={activity} timeZone={access.details.timeZone} emptyText="No changes have been recorded for this booking." />
             </Card>
-
-            <section className="rounded-2xl border border-gray-200 bg-white p-6 text-center">
-              <h2 className="mb-1 text-lg font-semibold text-[var(--ink)]">Something unclear?</h2>
-              <p className="mb-4 text-[13px] text-[var(--sage)]">Ask the agency a short question about this booking.</p>
-              <ClarificationButton target={{ kind: "link", token }} />
-            </section>
 
             {canGiveBack && (
               <section className="rounded-2xl border border-gray-200 bg-white p-6 text-center">

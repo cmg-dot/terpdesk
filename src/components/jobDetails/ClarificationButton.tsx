@@ -3,16 +3,22 @@
 import { useState } from "react";
 import { MessageCircleQuestion } from "lucide-react";
 import { requestJobClarification, requestJobClarificationInApp } from "@/app/actions/jobClarification";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import type { ClarificationResult } from "@/app/actions/jobClarification";
+import { Composer } from "@/components/questions/Composer";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-const MAX = 500;
+export const MAX_QUESTION_LENGTH = 500;
+export const ASK_HINT = "Only agency staff see your question, in terpDESK. Their reply shows on this job.";
 
 /**
- * "Request clarification": a short question for the agency (e.g. "Suite number?"). Used on the secure job-details page
- * (the signed link authorizes it) and on the app's job page (the session does). Either way the question is only shown
- * to agency staff inside terpDESK, and their reply comes back to this interpreter only.
+ * "Ask a question": a short question for the agency (e.g. "Suite number?"). From the secure job-details page (the signed link
+ * authorizes it) or the app (the session does). Either way the question is only shown to agency staff inside terpDESK, and their
+ * reply comes back to this interpreter only.
  */
 export type ClarificationTarget = { kind: "link"; token: string } | { kind: "app"; offerId: string };
+
+export const askAgency = (target: ClarificationTarget, question: string): Promise<ClarificationResult> =>
+  target.kind === "link" ? requestJobClarification({ token: target.token, question }) : requestJobClarificationInApp({ offerId: target.offerId, question });
 
 interface Props {
   target: ClarificationTarget;
@@ -22,36 +28,10 @@ interface Props {
   compact?: boolean;
 }
 
-export function ClarificationButton({ target, label = "Request clarification", compact = false }: Props) {
+/** Home's offer card: the question box in a dialog (the job pages have it inline, see QuestionConversation). */
+export function ClarificationButton({ target, label = "Ask a question", compact = false }: Props) {
   const [open, setOpen] = useState(false);
-  const [question, setQuestion] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-
-  const submit = async () => {
-    if (busy) return;
-    if (question.trim().length < 3) return setError("Please write your question.");
-    setBusy(true);
-    setError(null);
-    try {
-      const result =
-        target.kind === "link"
-          ? await requestJobClarification({ token: target.token, question })
-          : await requestJobClarificationInApp({ offerId: target.offerId, question });
-      if (result.success) {
-        setSent(true);
-        setQuestion("");
-        setOpen(false);
-      } else {
-        setError(result.error);
-      }
-    } catch {
-      setError("We could not send your question. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     // Compact (Home's offer card): the button is one item of the card's button row (display: contents), and the "sent" note below
@@ -61,7 +41,6 @@ export function ClarificationButton({ target, label = "Request clarification", c
         type="button"
         onClick={() => {
           setSent(false);
-          setError(null);
           setOpen(true);
         }}
         className={
@@ -75,35 +54,33 @@ export function ClarificationButton({ target, label = "Request clarification", c
       </button>
       {sent && (
         <p role="status" className={`${compact ? "order-last w-full basis-full text-xs" : "text-sm"} font-medium text-emerald-700`}>
-          Your question was sent to the agency. They&apos;ll get back to you.
+          Sent. The agency&apos;s reply will show on this job.
         </p>
       )}
 
-      <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Ask the agency a question</DialogTitle>
-            <DialogDescription>For example: &quot;What is the suite number?&quot; The agency will reply directly.</DialogDescription>
+            <DialogTitle>Ask the agency</DialogTitle>
+            <DialogDescription>A short question about this offer. It stays open while you wait.</DialogDescription>
           </DialogHeader>
-          <label htmlFor={`clarification-question-${target.kind === "app" ? target.offerId : "link"}`} className="sr-only">Your question</label>
-          <textarea
-            id={`clarification-question-${target.kind === "app" ? target.offerId : "link"}`}
-            rows={4}
-            maxLength={MAX}
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            className="w-full rounded-xl border border-stone-200 bg-stone-100 px-4 py-2.5 text-sm text-gray-900 outline-none focus:border-[var(--forest)] focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.4)]"
+          <Composer
+            id={`dialog-${target.kind === "app" ? target.offerId : "link"}`}
+            label="Your question"
+            placeholder="For example: What is the suite number?"
+            max={MAX_QUESTION_LENGTH}
+            minLength={3}
+            hint={ASK_HINT}
+            sendLabel="Send question"
+            emptyError="Please write your question."
+            onSend={async (text) => {
+              const result = await askAgency(target, text);
+              if (!result.success) return result.error;
+              setSent(true);
+              setOpen(false);
+              return null;
+            }}
           />
-          <p className="mt-1 text-right text-xs text-gray-500">{question.length}/{MAX}</p>
-          {error && <p role="alert" className="mt-2 text-sm font-medium text-red-700">{error}</p>}
-          <DialogFooter>
-            <button type="button" onClick={() => setOpen(false)} disabled={busy} className="rounded-full border border-gray-200 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
-              Cancel
-            </button>
-            <button type="button" onClick={submit} disabled={busy} className="rounded-full bg-[var(--forest)] px-5 py-2.5 text-sm font-medium text-white hover:bg-[var(--forest-hover)] disabled:opacity-60">
-              {busy ? "Sending…" : "Send question"}
-            </button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
