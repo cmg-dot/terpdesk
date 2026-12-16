@@ -42,8 +42,9 @@ export function AccountPager({ query, result }: { query: AccountQuery; result: A
 /** The three tabs, as links (the panel works without JavaScript and every view has its own address). */
 export function PlatformTabs({ tab }: { tab: PlatformTab }) {
   return (
-    <nav aria-label="Platform sections" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <div className="inline-flex gap-1 rounded-full border border-gray-200 bg-white p-1">
+    <nav aria-label="Platform sections">
+      {/* Phones: a 2 x 2 grid, so all four tabs show without scrolling sideways. */}
+      <div className="grid grid-cols-2 gap-1 rounded-3xl border border-gray-200 bg-white p-1 sm:inline-flex sm:rounded-full">
         {TABS.map((t) => {
           const on = t.id === tab;
           return (
@@ -51,7 +52,7 @@ export function PlatformTabs({ tab }: { tab: PlatformTab }) {
               key={t.id}
               href={`/platform?tab=${t.id}`}
               aria-current={on ? "page" : undefined}
-              className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] ${on ? "bg-[var(--forest)] text-white" : "text-[var(--sage)] hover:text-[var(--ink)]"}`}
+              className={`inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-full px-4 text-[14px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--forest)] ${on ? "bg-[var(--forest)] text-white" : "text-[var(--sage)] hover:text-[var(--ink)]"}`}
             >
               {t.label}
             </Link>

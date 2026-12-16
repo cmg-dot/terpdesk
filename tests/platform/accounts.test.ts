@@ -122,8 +122,20 @@ describe("zero PHI in the platform panel", () => {
   it("has files to check", () => assert.ok(all.length >= 5));
 
   it("never touches job content, client records, inbox text or state request numbers", () => {
-    const banned = [/\brequests\b/, /\bclients\b/, /\brequestActivity\b/, /\btimesheets\b/, /\bbodyText\b/, /\bbodyHtml\b/, /\bbody_(text|html)\b/, /\bsubject\b/, /\bsrn\b/i, /\bmessageId\b/, /\bnotes?\b/i, /\.data\b/];
+    const banned = [/\bclients\b/, /\brequestActivity\b/, /\bbodyText\b/, /\bbodyHtml\b/, /\bbody_(text|html)\b/, /\bsubject\b/, /\bsrn\b/i, /\bmessageId\b/, /\bnotes?\b/i, /\.data\b/, /travelLegs|signatureDataUrl|serviceNote|mileageNote/];
     for (const f of all) for (const re of banned) assert.doesNotMatch(code(f), re, `${f}: ${re}`);
+  });
+
+  it("reads jobs and timesheets only by id, status and dates (to count them), and never selects whole rows", () => {
+    const allowed: Record<string, string[]> = { requests: ["id", "status", "createdAt"], timesheets: ["id", "status", "interpreterId"] };
+    for (const f of all) {
+      const src = code(f);
+      for (const [table, cols] of Object.entries(allowed)) {
+        for (const m of Array.from(src.matchAll(new RegExp(`\\b${table}\\.(\\w+)`, "g")))) assert.ok(cols.includes(m[1]), `${f}: ${table}.${m[1]}`);
+      }
+      assert.doesNotMatch(src, /\.select\(\s*\)/, `${f}: a select of every column`);
+      assert.doesNotMatch(src, /\.selectDistinct\(\s*\)/, `${f}: a select of every column`);
+    }
   });
 
   it("reads a sender only as its domain", () => {

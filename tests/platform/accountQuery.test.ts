@@ -104,7 +104,7 @@ describe("pagination", () => {
 
 describe("the URL", () => {
   it("reads every control, and anything unknown falls back to the default", () => {
-    assert.deepEqual(parseAccountQuery({ show: "registered", plan: "trial", activity: "online", sort: "booked", q: " ann ", page: "3" }), { show: "registered", plan: "trial", activity: "online", sort: "booked", q: "ann", page: 3 });
+    assert.deepEqual(parseAccountQuery({ show: "registered", plan: "trial", activity: "online", sort: "booked", q: " ann ", page: "3" }), { show: "registered", plan: "trial", activity: "online", sort: "booked", q: "ann", page: 3, account: "" });
     assert.deepEqual(parseAccountQuery({ show: "x", plan: "gold", activity: ["online"], sort: "zzz", page: "-2" }), DEFAULT_QUERY);
     assert.equal(parseAccountQuery({ page: "2.5" }).page, 1);
     assert.equal(parseAccountQuery({ q: "x".repeat(500) }).q.length, 100);
@@ -115,6 +115,19 @@ describe("the URL", () => {
     assert.equal(accountsHref(current, { page: 4 }), "/platform?tab=accounts&show=registered&plan=pro&q=ann+lee&page=4");
     assert.equal(accountsHref(current, { q: "" }), "/platform?tab=accounts&show=registered&plan=pro");
     assert.equal(accountsHref(DEFAULT_QUERY), "/platform?tab=accounts");
+  });
+  it("opening an account keeps the page and every control; anything else, or Close, drops it", () => {
+    const id = "6f0c3f7e-4a43-4b8e-9d5c-1b6a0d2f9a11";
+    const current = q({ plan: "pro", page: 2 });
+    assert.equal(accountsHref(current, { account: id }), `/platform?tab=accounts&plan=pro&page=2&account=${id}`);
+    const open = { ...current, account: id };
+    assert.equal(accountsHref(open, { account: "" }), "/platform?tab=accounts&plan=pro&page=2");
+    assert.equal(accountsHref(open, { sort: "name" }), "/platform?tab=accounts&plan=pro&sort=name");
+    assert.equal(accountsHref(open, { page: 3 }), "/platform?tab=accounts&plan=pro&page=3");
+  });
+  it("reads an account id only when it is one", () => {
+    assert.equal(parseAccountQuery({ account: "6F0C3F7E-4a43-4b8e-9d5c-1b6a0d2f9a11" }).account, "6F0C3F7E-4a43-4b8e-9d5c-1b6a0d2f9a11");
+    for (const bad of ["x", "' or 1=1", ["6f0c3f7e-4a43-4b8e-9d5c-1b6a0d2f9a11"]]) assert.equal(parseAccountQuery({ account: bad as string }).account, "", String(bad));
   });
 });
 

@@ -1210,6 +1210,10 @@
   background-color: #1F2937;
 }
 
+:root[data-scheme="dark"] .focus-within\:bg-gray-50:focus-within:not(.keep-light, .keep-light *) {
+  background-color: #263241;
+}
+
 :root[data-scheme="dark"] .focus\:bg-\[var\(--forest\)\]:focus:not(.keep-light, .keep-light *) {
   background-color: var(--forest);
 }
@@ -1652,6 +1656,10 @@
 
 :root[data-scheme="dark"] .focus-visible\:outline-white:focus-visible:not(.keep-light, .keep-light *) {
   outline-color: #374151;
+}
+
+:root[data-scheme="dark"] .focus-visible\:after\:ring-\[var\(--forest\)\]:focus-visible:not(.keep-light, .keep-light *)::after {
+  --tw-ring-color: var(--forest);
 }
 
 :root[data-scheme="dark"] .focus-visible\:ring-\[rgb\(var\(--forest-rgb\)\/0\.4\)\]:focus-visible:not(.keep-light, .keep-light *) {

@@ -17,6 +17,8 @@ export interface AccountQuery {
   sort: AccountSort;
   q: string;
   page: number;
+  /** The account open in the detail drawer (a login's or an email-only profile's id), or "". */
+  account: string;
 }
 
 export const PAGE_SIZE = 25;
@@ -42,7 +44,8 @@ export const SORTS: { id: AccountSort; label: string }[] = [
   { id: "booked", label: "Most jobs booked" },
 ];
 
-export const DEFAULT_QUERY: AccountQuery = { show: "all", plan: "all", activity: "any", sort: "recent", q: "", page: 1 };
+export const DEFAULT_QUERY: AccountQuery = { show: "all", plan: "all", activity: "any", sort: "recent", q: "", page: 1, account: "" };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Pro counts a subscription that is cancelling (still paid up); Free counts one that has ended. Logins without a plan match only "all". */
 const PLAN_LABELS: Record<Exclude<PlanFilter, "all">, ProLabel[]> = { pro: ["Pro", "Cancelling"], trial: ["Trial"], past_due: ["Past due"], free: ["Free", "Ended"] };
@@ -60,6 +63,7 @@ export function parseAccountQuery(params: Record<string, string | string[] | und
     sort: pick(SORTS, params.sort, "recent"),
     q: text(params.q),
     page,
+    account: typeof params.account === "string" && UUID.test(params.account) ? params.account : "",
   };
 }
 
@@ -105,16 +109,19 @@ export function queryAccounts(accounts: readonly Account[], query: AccountQuery,
 export const showingLabel = (p: AccountPage): string => (p.total === 0 ? "No accounts match" : `Showing ${p.from}–${p.to} of ${p.total}`);
 
 /**
- * A link to the Accounts tab with `patch` applied. Defaults are left out of the URL. Changing anything but the page goes back to page 1,
- * so a new search or filter never lands on an empty page.
+ * A link to the Accounts tab with `patch` applied. Defaults are left out of the URL. Changing anything but the page (or the open
+ * account) goes back to page 1, so a new search or filter never lands on an empty page. The drawer stays open only when the patch
+ * names an account: any other link closes it.
  */
 export function accountsHref(current: AccountQuery, patch: Partial<AccountQuery> = {}): string {
-  const next: AccountQuery = { ...current, ...patch, page: patch.page ?? (Object.keys(patch).length ? 1 : current.page) };
+  const resets = Object.keys(patch).some((k) => k !== "page" && k !== "account");
+  const next: AccountQuery = { ...current, ...patch, page: patch.page ?? (resets ? 1 : current.page), account: patch.account ?? "" };
   const params = new URLSearchParams({ tab: "accounts" });
   for (const key of ["show", "plan", "activity", "sort", "q"] as const) {
     const value = String(next[key]).trim();
     if (value && value !== String(DEFAULT_QUERY[key])) params.set(key, value);
   }
   if (next.page > 1) params.set("page", String(next.page));
+  if (next.account) params.set("account", next.account);
   return `/platform?${params.toString()}`;
 }

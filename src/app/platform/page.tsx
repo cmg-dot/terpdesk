@@ -1,29 +1,38 @@
+import { AccessLog } from "@/components/platform/AccessLog";
 import { AccountControls } from "@/components/platform/AccountControls";
+import { AccountDetailBody } from "@/components/platform/AccountDetailBody";
+import { AccountDrawer } from "@/components/platform/AccountDrawer";
 import { AccountsView } from "@/components/platform/AccountsView";
+import { AgenciesView } from "@/components/platform/AgenciesView";
 import { HealthView } from "@/components/platform/HealthView";
 import { KpiStrip } from "@/components/platform/KpiStrip";
 import { AccountFilters, AccountPager, PlatformTabs } from "@/components/platform/PlatformNav";
 import { SubscriptionsView } from "@/components/platform/SubscriptionsView";
 import { logPlatformView, requirePlatformAdmin } from "@/lib/platform/access";
-import { parseAccountQuery, queryAccounts, showingLabel } from "@/lib/platform/accountQuery";
+import { accountsHref, parseAccountQuery, queryAccounts, showingLabel } from "@/lib/platform/accountQuery";
+import type { AccountQuery } from "@/lib/platform/accountQuery";
 import { accountCounts, buildAccounts, overview, parseTab } from "@/lib/platform/accounts";
+import type { PlatformTab } from "@/lib/platform/accounts";
+import { loadAccessLog, loadAccountDetail, loadAgencies } from "@/lib/platform/detailQueries";
 import { loadHealth, loadLastInboundAt, loadSources, loadSubscriptions } from "@/lib/platform/queries";
 
 export const dynamic = "force-dynamic";
 
-/** /platform: the KPI strip, then Accounts, Subscriptions or System health. Read-only, and every view is audited. */
+/** Known words only, for the audit line: what was typed into the search is recorded as yes or no, never the text. */
+const auditDetails = (tab: PlatformTab, q: AccountQuery): string =>
+  tab === "accounts"
+    ? [`tab=${tab}`, `show=${q.show}`, `plan=${q.plan}`, `activity=${q.activity}`, `sort=${q.sort}`, `search=${q.q ? "yes" : "no"}`, `page=${q.page}`, ...(q.account ? [`account=${q.account}`] : [])].join("; ")
+    : `tab=${tab}`;
+
+/** /platform: the KPI strip, then Accounts, Subscriptions, Agencies or System health. Read-only, and every view is audited. */
 export default async function PlatformPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const admin = await requirePlatformAdmin();
   const tab = parseTab(searchParams.tab);
   const query = parseAccountQuery(searchParams);
-  // Only known words reach the audit log; what was typed into the search is recorded as yes or no, never the text.
-  await logPlatformView(
-    admin,
-    tab === "accounts" ? `tab=${tab}; show=${query.show}; plan=${query.plan}; activity=${query.activity}; sort=${query.sort}; search=${query.q ? "yes" : "no"}; page=${query.page}` : `tab=${tab}`,
-  );
+  await logPlatformView(admin, auditDetails(tab, query));
 
   const now = new Date();
-  const [sources, lastInboundAt] = await Promise.all([loadSources(), loadLastInboundAt()]);
+  const [sources, lastInboundAt, detail] = await Promise.all([loadSources(), loadLastInboundAt(), tab === "accounts" && query.account ? loadAccountDetail(query.account) : null]);
   const accounts = buildAccounts(sources);
   const result = queryAccounts(accounts, query, now);
 
@@ -40,12 +49,23 @@ export default async function PlatformPage({ searchParams }: { searchParams: Rec
           <AccountFilters query={query} counts={accountCounts(accounts)} />
           <AccountControls query={query} />
           <p aria-live="polite" className="text-[13px] text-gray-600">{showingLabel(result)}</p>
-          <AccountsView accounts={result.rows} now={now} />
+          <AccountsView accounts={result.rows} now={now} query={query} />
           {result.pageCount > 1 && <AccountPager query={query} result={result} />}
+          {detail && (
+            <AccountDrawer title={detail.name} description={detail.email} closeHref={accountsHref(query, { account: "" })}>
+              <AccountDetailBody detail={detail} now={now} />
+            </AccountDrawer>
+          )}
         </div>
       )}
       {tab === "subscriptions" && <SubscriptionsView rows={await loadSubscriptions()} now={now} />}
-      {tab === "health" && <HealthView health={await loadHealth()} now={now} />}
+      {tab === "agencies" && <AgenciesView agencies={await loadAgencies()} now={now} />}
+      {tab === "health" && (
+        <div className="space-y-4">
+          <HealthView health={await loadHealth()} now={now} />
+          <AccessLog rows={await loadAccessLog()} now={now} />
+        </div>
+      )}
     </div>
   );
 }

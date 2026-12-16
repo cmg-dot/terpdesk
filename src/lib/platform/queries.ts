@@ -12,7 +12,7 @@ import type { ProfileRow, Sources, SubscriptionRow, UserRow } from "@/lib/platfo
  * only as its domain. A table a database does not have yet (user_presence before 0025) reads as empty instead of failing the page.
  */
 
-async function safely<T>(tag: string, run: () => Promise<T>, fallback: T): Promise<T> {
+export async function safely<T>(tag: string, run: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await run();
   } catch (err) {

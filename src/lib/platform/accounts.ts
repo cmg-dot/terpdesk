@@ -7,7 +7,7 @@ import { relativeTime } from "@/lib/notificationView";
 
 export type AccountKind = "agency" | "registered" | "email_only";
 export type AccountFilter = "all" | AccountKind;
-export type PlatformTab = "accounts" | "subscriptions" | "health";
+export type PlatformTab = "accounts" | "subscriptions" | "agencies" | "health";
 export type ProLabel = "Free" | "Trial" | "Pro" | "Cancelling" | "Past due" | "Ended";
 
 export interface UserRow { id: string; name: string; email: string; role: "agency" | "interpreter"; createdAt: Date }
@@ -52,6 +52,7 @@ const DAY_MS = 24 * 60 * 60_000;
 export const TABS: { id: PlatformTab; label: string }[] = [
   { id: "accounts", label: "Accounts" },
   { id: "subscriptions", label: "Subscriptions" },
+  { id: "agencies", label: "Agencies" },
   { id: "health", label: "System health" },
 ];
 export const FILTERS: { id: AccountFilter; label: string }[] = [
