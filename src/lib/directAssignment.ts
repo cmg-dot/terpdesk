@@ -5,6 +5,9 @@ import { interpreterHoldsOtherPosition, lockRequestForPosition, OTHER_POSITION_M
 import type { DbTx } from "@/lib/positionClaim";
 import { isActivePosition, positionLabel, readPositions } from "@/lib/positions";
 import { withClientRequested } from "@/lib/clientRequested";
+import { staffTravelColumns } from "@/lib/acceptAnswers";
+import type { StaffTravelInput } from "@/lib/acceptAnswers";
+import { isTravelTimeEligible } from "@/lib/travelEligibility";
 import { assignmentFields, rebuildSlots, staffingFacts, statusAfterBooking } from "@/lib/staffing";
 import type { SlotRecord } from "@/lib/staffing";
 import type { JobPosition } from "@/lib/validation/directAssign";
@@ -29,6 +32,8 @@ export interface DirectAssignParams {
   now?: Date;
   /** Staff's "Client requested" tick; undefined (auto-book) leaves the stored flag alone. */
   clientRequested?: boolean;
+  /** Staff's answer to the travel time question; recorded only on a job that asks it (lib/travelEligibility.ts). */
+  travel?: StaffTravelInput;
 }
 
 export type DirectAssignOutcome =
@@ -55,6 +60,10 @@ export async function bookInterpreterDirectly(tx: DbTx, params: DirectAssignPara
 
   const data = locked.data;
   if (!isActivePosition(data, positionIndex)) return { ok: false, error: "This job has no such position." };
+
+  // The same travel question an interpreter answers when accepting, checked before anything is written.
+  const travel = staffTravelColumns(params.travel, isTravelTimeEligible({ data }));
+  if (!travel.ok) return { ok: false, error: travel.error };
 
   const { startsAt, endsAt } = resolveRequestTimes({ createdAt: locked.createdAt, data });
   const start = new Date(startsAt);
@@ -93,7 +102,7 @@ export async function bookInterpreterDirectly(tx: DbTx, params: DirectAssignPara
   const [booked] = await tx
     .insert(offers)
     // Booked by staff: nothing for the agency's "accepted" banner to announce.
-    .values({ requestId, interpreterId, status: "accepted", agencyAcknowledgedAt: now, expiresAt: Number.isNaN(end.getTime()) ? new Date(now.getTime() + THIRTY_DAYS_MS) : end })
+    .values({ requestId, interpreterId, status: "accepted", agencyAcknowledgedAt: now, expiresAt: Number.isNaN(end.getTime()) ? new Date(now.getTime() + THIRTY_DAYS_MS) : end, ...travel.columns })
     .returning({ id: offers.id });
 
   const slotReplacements: Record<string, boolean> = { ...(isRecord(data.slotReplacements) ? (data.slotReplacements as Record<string, boolean>) : {}), [positionIndex]: false };

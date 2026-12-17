@@ -5,6 +5,8 @@ import { Zap } from "lucide-react";
 import { autoBookInterpreter } from "@/app/actions/autoBookInterpreter";
 import type { DirectAssignSuccess } from "@/components/requests/DirectAssignPanel";
 import type { JobPosition } from "@/lib/validation/directAssign";
+import { EMPTY_STAFF_TRAVEL, StaffTravelField, staffTravelInput } from "@/components/requests/staffing/StaffTravelField";
+import type { StaffTravelValue } from "@/components/requests/staffing/StaffTravelField";
 
 interface Props {
   jobId: string;
@@ -16,21 +18,24 @@ interface Props {
   onBooked: (result: DirectAssignSuccess) => void | Promise<void>;
   /** The offer form's "Client requested" tick, carried to the booking (lib/clientRequested.ts). */
   clientRequested?: boolean;
+  /** The job asks about travel time (ODHH hybrid): staff may record the interpreter's answer. */
+  travelEligible?: boolean;
 }
 
 /**
  * Under "Select one recipient", when the picked interpreter allows this agency to auto-book them: one click books them now through
  * the same core as Directly assign. The server re-checks the permission, that the job is virtual, and that it fits their availability.
  */
-export function AutoBookAction({ jobId, positionIndex, interpreterId, interpreterName, available, onBooked, clientRequested }: Props) {
+export function AutoBookAction({ jobId, positionIndex, interpreterId, interpreterName, available, onBooked, clientRequested, travelEligible = false }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [travel, setTravel] = useState<StaffTravelValue>(EMPTY_STAFF_TRAVEL);
 
   const book = async () => {
     setBusy(true);
     setError("");
     try {
-      const result = await autoBookInterpreter({ jobId, interpreterId, positionIndex, clientRequested });
+      const result = await autoBookInterpreter({ jobId, interpreterId, positionIndex, clientRequested, travel: travelEligible ? staffTravelInput(travel) : undefined });
       if (result.success) await onBooked(result);
       else setError(result.error);
     } catch {
@@ -57,6 +62,7 @@ export function AutoBookAction({ jobId, positionIndex, interpreterId, interprete
           {busy ? "Booking…" : `Auto-book ${interpreterName}`}
         </button>
       </div>
+      {travelEligible && <StaffTravelField value={travel} onChange={setTravel} />}
       {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
     </div>
   );

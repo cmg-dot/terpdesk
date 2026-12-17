@@ -86,6 +86,8 @@ export interface StaffingContext {
   isStateJob: boolean;
   /** Staff marked this state job's booking as confirmed on the ODHH portal (intake.odhhConfirmed). */
   odhhConfirmed: boolean;
+  /** The job asks about travel time (ODHH in person or hybrid: lib/travelEligibility.ts), so Directly assign and Auto-book can record it. */
+  travelEligible?: boolean;
   /** The job's start (and end) as the page resolves them, for the timesheet button. */
   startsAtIso: string;
   endsAtIso: string;

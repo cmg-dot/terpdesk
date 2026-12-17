@@ -64,6 +64,27 @@ export function parseAcceptAnswers(input: unknown, options: { askTravel?: boolea
   return { ok: true, answers: { travelRequested: true, travelMinutes: total, availabilityNote: note } };
 }
 
+/** Staff's answer for the interpreter when they Directly assign or Auto-book (Josie, 2026-12-17): the same question, optional. */
+export interface StaffTravelInput {
+  travel?: string;
+  travelHours?: string;
+  travelMinutes?: string;
+}
+
+/**
+ * The travel columns for a booking staff make. Nothing is recorded when the job never asks about travel (`eligible`, from
+ * isTravelTimeEligible on the server) or staff left it blank; otherwise the interpreter's own rules and messages apply.
+ */
+export function staffTravelColumns(
+  input: StaffTravelInput | undefined,
+  eligible: boolean,
+): { ok: true; columns: { travelRequested?: boolean; travelMinutes?: number | null } } | { ok: false; error: string } {
+  if (!eligible || !input?.travel) return { ok: true, columns: {} };
+  const parsed = parseAcceptAnswers({ travel: input.travel, travelHours: input.travelHours ?? "", travelMinutes: input.travelMinutes ?? "" }, { askTravel: true });
+  if (!parsed.ok) return parsed;
+  return { ok: true, columns: { travelRequested: parsed.answers.travelRequested === true, travelMinutes: parsed.answers.travelRequested ? parsed.answers.travelMinutes : null } };
+}
+
 /** The offer columns the answers are saved in (0012_phase23.sql). */
 export const offerAnswerColumns = (a: AcceptAnswers) => ({
   travelRequested: a.travelRequested,

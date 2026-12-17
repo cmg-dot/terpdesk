@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { interpreters, offers, requests, timesheets } from "@/db/schema";
+import { agencyInbox, interpreters, offers, requests, timesheets } from "@/db/schema";
+import { stateHoursReported } from "@/lib/odhhHoursReceived";
+import { srnOf } from "@/utils/statusEngine";
 import { isCronAuthorized } from "@/lib/cronAuth";
 import { getInterpreterDisplayName } from "@/lib/displayName";
 import { sendOdhhPostJobReminder } from "@/lib/jobEmails";
@@ -26,8 +28,9 @@ const isOdhhProgram = (data: unknown): boolean => {
  * ODHH post-job reminder (Vercel Cron, see vercel.json). For every ODHH job whose scheduled end has passed, emails each
  * booked interpreter once: "Post-Job Action Required" with the ODHH Assignment Report link.
  *
- * Skipped: cancelled jobs, other programs (Apple Health / agency), jobs whose hours are already logged in terpDESK,
- * and interpreters already reminded for that job. Each send is claimed in the database first, so overlapping runs
+ * Skipped: cancelled jobs, other programs (Apple Health / agency), jobs whose hours are already logged in terpDESK, jobs whose
+ * hours the state already has (staff marked them received, or its reports are in: lib/odhhHoursReceived.ts), and interpreters
+ * already reminded for that job. Each send is claimed in the database first, so overlapping runs
  * cannot double-send; a failed send releases the claim and is retried on the next run.
  */
 export async function GET(request: Request) {
@@ -47,6 +50,12 @@ export async function GET(request: Request) {
 
     const due: { requestId: string; interpreterId: string; row: (typeof booked)[number] }[] = [];
     const seen = new Set<string>();
+    // How many interpreters are booked on each job: a team job needs a state report for each of them.
+    const bookedOn = new Map<string, number>();
+    for (const key of Array.from(new Set(booked.map((row) => `${row.requestId}:${row.interpreterId}`)))) {
+      const requestId = key.slice(0, key.indexOf(":"));
+      bookedOn.set(requestId, (bookedOn.get(requestId) ?? 0) + 1);
+    }
     for (const row of booked) {
       const key = `${row.requestId}:${row.interpreterId}`;
       if (seen.has(key) || !isOdhhProgram(row.data)) continue;
@@ -75,6 +84,18 @@ export async function GET(request: Request) {
         .where(and(eq(timesheets.requestId, job.requestId), eq(timesheets.interpreterId, job.interpreterId)))
         .limit(1);
       if (logged) {
+        skipped++;
+        continue;
+      }
+
+      // The state already has the hours: staff marked them received, or its reports (waiting on the job, or in the Inbox with this
+      // job's SRN) cover everyone booked (lib/odhhHoursReceived.ts).
+      const srn = srnOf(job.row.data);
+      const [inbox] = await db
+        .select({ total: sql<number>`count(distinct ${agencyInbox.messageId})::int` })
+        .from(agencyInbox)
+        .where(and(eq(agencyInbox.outcome, "hours_report"), srn ? or(eq(agencyInbox.requestId, job.requestId), eq(agencyInbox.srn, srn)) : eq(agencyInbox.requestId, job.requestId)));
+      if (stateHoursReported({ data: job.row.data, bookedCount: bookedOn.get(job.requestId) ?? 1, inboxReports: Number(inbox?.total ?? 0) })) {
         skipped++;
         continue;
       }

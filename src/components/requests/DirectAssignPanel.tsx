@@ -10,6 +10,8 @@ import { DoNotBookWarning } from "@/components/requests/staffing/DoNotBookNotice
 import { clientRequestedStart, doNotBookNameFor } from "@/lib/clientRequested";
 import type { EmailOutcome } from "@/lib/timesheetEmail";
 import type { JobPosition } from "@/lib/validation/directAssign";
+import { EMPTY_STAFF_TRAVEL, StaffTravelField, staffTravelInput } from "@/components/requests/staffing/StaffTravelField";
+import type { StaffTravelValue } from "@/components/requests/staffing/StaffTravelField";
 
 export interface DirectAssignRosterEntry {
   id: string;
@@ -54,6 +56,8 @@ interface DirectAssignPanelProps {
   requestData?: unknown;
   /** Who the request asks NOT to book: picking them shows a warning, and assigning still works (lib/clientRequested.ts). */
   doNotBook?: string[];
+  /** The job asks about travel time (ODHH in person or hybrid): staff may record the interpreter's answer. */
+  travelEligible?: boolean;
 }
 
 /** Only the fits worth a warning; "not provided" / "not shared" just mean the agency can't tell. */
@@ -70,8 +74,9 @@ const pendingFor = (offers: ReadonlyArray<DirectAssignOfferRef>, position: JobPo
  * acceptance and their auto-book permission. Asks for one confirmation because it withdraws the pending offers
  * and emails the interpreter.
  */
-export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null, requestData, doNotBook = [] }: DirectAssignPanelProps) => {
+export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null, requestData, doNotBook = [], travelEligible = false }: DirectAssignPanelProps) => {
   const [selectedId, setSelectedId] = useState("");
+  const [travel, setTravel] = useState<StaffTravelValue>(EMPTY_STAFF_TRAVEL);
   // Staff's own tick or untick; null = the picked person's default. Reset whenever the person changes.
   const [clientRequestedChoice, setClientRequestedChoice] = useState<boolean | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -89,6 +94,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
   const choose = (id: string) => {
     setSelectedId(id);
     setClientRequestedChoice(null);
+    setTravel(EMPTY_STAFF_TRAVEL);
     setConfirming(false);
     setError("");
     onEngagedChange?.(Boolean(id));
@@ -110,7 +116,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
     setAssigning(true);
     setError("");
     try {
-      const result = await assignInterpreterDirectly({ jobId, interpreterId: person.id, positionIndex, clientRequested });
+      const result = await assignInterpreterDirectly({ jobId, interpreterId: person.id, positionIndex, clientRequested, travel: travelEligible ? staffTravelInput(travel) : undefined });
       if (!result.success) {
         setError(result.error);
         setConfirming(false);
@@ -118,6 +124,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
       }
       setSelectedId("");
       setClientRequestedChoice(null);
+      setTravel(EMPTY_STAFF_TRAVEL);
       setConfirming(false);
       onEngagedChange?.(false);
       await onAssigned(result);
@@ -152,6 +159,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
         options={roster.map((r) => ({ id: r.id, label: r.name, description: r.email, trailing: <InterpreterFitBadge fit={fits[r.id]} showIcon={false} /> }))}
       />
       {person && <ClientRequestedCheckbox checked={clientRequested} onChange={setClientRequestedChoice} />}
+      {person && travelEligible && <StaffTravelField value={travel} onChange={setTravel} />}
       {doNotBookName && <DoNotBookWarning name={doNotBookName} />}
       {person && fitWarning && (
         <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-900" role="status">

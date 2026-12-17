@@ -10,6 +10,10 @@ export const assignInterpreterDirectlySchema = z.object({
   positionIndex: positionIdSchema.default(1),
   /** Staff's "Client requested" tick (lib/clientRequested.ts); absent (auto-book) leaves the stored flag as it is. */
   clientRequested: z.boolean().optional(),
+  /** Staff's optional answer to "Does the interpreter need travel time?" (lib/acceptAnswers.ts staffTravelColumns checks it on the server). */
+  travel: z
+    .object({ travel: z.enum(["yes", "no"]).optional(), travelHours: z.string().max(4).optional(), travelMinutes: z.string().max(4).optional() })
+    .optional(),
 });
 
 export type AssignInterpreterDirectlyInput = z.input<typeof assignInterpreterDirectlySchema>;

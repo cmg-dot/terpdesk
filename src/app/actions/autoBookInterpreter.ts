@@ -30,7 +30,7 @@ export async function autoBookInterpreter(input: AssignInterpreterDirectlyInput)
   }
   const parsed = assignInterpreterDirectlySchema.safeParse(input);
   if (!parsed.success) return { success: false, error: "Choose an interpreter to auto-book." };
-  const { jobId, interpreterId, positionIndex, clientRequested } = parsed.data;
+  const { jobId, interpreterId, positionIndex, clientRequested, travel } = parsed.data;
 
   try {
     const permission = await readPermission(DEFAULT_AGENCY_ID, interpreterId);
@@ -48,5 +48,5 @@ export async function autoBookInterpreter(input: AssignInterpreterDirectlyInput)
     return { success: false, error: "We could not check this booking. Please try again." };
   }
   // The offer form's "Client requested" tick (lib/clientRequested.ts); not sent = the stored flag is left alone.
-  return bookWithAnnouncements({ session, jobId, interpreterId, positionIndex, mode: "auto", clientRequested });
+  return bookWithAnnouncements({ session, jobId, interpreterId, positionIndex, mode: "auto", clientRequested, travel });
 }

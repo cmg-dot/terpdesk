@@ -80,6 +80,7 @@ export function OpenPosition({ view, ctx, actions }: Props) {
           requestedName={ctx.requestedName}
           requestData={ctx.requestData}
           doNotBook={ctx.doNotBook}
+          travelEligible={ctx.travelEligible === true}
           lockedReason={view.recipient && !activeOffer ? 'Direct assignment is paused while a recipient is selected for an offer above. Clear that selection to assign directly instead.' : undefined}
         />
       )}

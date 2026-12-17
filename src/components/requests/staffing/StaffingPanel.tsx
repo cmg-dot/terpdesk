@@ -13,6 +13,8 @@ import { PositionStaffing } from "@/components/requests/staffing/PositionStaffin
 import { RequestedInterpreterBadge } from "@/components/requests/staffing/RequestedInterpreterBadge";
 import { DoNotBookBadge } from "@/components/requests/staffing/DoNotBookNotice";
 import { InterpreterNotesField } from "@/components/requests/staffing/InterpreterNotesField";
+import { OdhhHoursReceivedToggle } from "@/components/requests/staffing/OdhhHoursReceivedToggle";
+import { MessageBookedBox } from "@/components/requests/MessageBookedBox";
 import type { Position, PositionView, StaffingActions, StaffingContext } from "@/components/requests/staffing/staffingTypes";
 import { matchRequestedInterpreter } from "@/lib/clientRequested";
 import type { BillingModifier } from "@/lib/validation/billingFields";
@@ -47,6 +49,8 @@ interface Props {
   interpreterNotes?: { value: string; onSaved: (text: string) => void };
   /** A state job: what to do once its ODHH portal confirmation is saved (ctx.odhhConfirmed holds the current answer). */
   onOdhhConfirmedSaved?: (confirmed: boolean) => void;
+  /** A state job: whether staff marked the state's hours received, and the save hook; omitted = the switch is not shown. */
+  hoursReceived?: { value: boolean; onSaved: (received: boolean) => void };
 }
 
 /**
@@ -54,7 +58,7 @@ interface Props {
  * one (send an offer, or book directly). When the state asked for a particular interpreter, that request sits above the controls
  * with a one-click way to choose them.
  */
-export function StaffingPanel({ positions, ctx, actions, requestedInterpreter, fullRoster, clientName, onClientSaved, priorAuth, onPriorAuthSaved, clientDob, onClientDobSaved, billingModifier, onBillingModifierSaved, providerOne, providerOneSuggested, onProviderOneSaved, odhh, interpreterNotes, onOdhhConfirmedSaved }: Props) {
+export function StaffingPanel({ positions, ctx, actions, requestedInterpreter, fullRoster, clientName, onClientSaved, priorAuth, onPriorAuthSaved, clientDob, onClientDobSaved, billingModifier, onBillingModifierSaved, providerOne, providerOneSuggested, onProviderOneSaved, odhh, interpreterNotes, onOdhhConfirmedSaved, hoursReceived }: Props) {
   const requested = requestedInterpreter?.trim() || null;
   // An exact full-name match, or a possible one from a first name alone (lib/clientRequested.ts).
   const match = useMemo(() => matchRequestedInterpreter(fullRoster, requested), [requested, fullRoster]);
@@ -87,7 +91,16 @@ export function StaffingPanel({ positions, ctx, actions, requestedInterpreter, f
         <OdhhConfirmControl requestId={ctx.requestId} srn={odhh.srn} confirmed={ctx.odhhConfirmed} onSaved={onOdhhConfirmedSaved} />
       )}
 
+      {/* The state already has the hours: stop the interpreter's post-job "submit your hours" email. */}
+      {odhh && hoursReceived && positions.some((p) => p.accepted) && (
+        <OdhhHoursReceivedToggle requestId={ctx.requestId} received={hoursReceived.value} onSaved={hoursReceived.onSaved} />
+      )}
+
       {interpreterNotes && <InterpreterNotesField requestId={ctx.requestId} value={interpreterNotes.value} onSaved={interpreterNotes.onSaved} />}
+
+      {/* One message to everyone booked, in their Questions and messages (nothing when nobody is booked). */}
+      <MessageBookedBox requestId={ctx.requestId} bookedCount={positions.filter((p) => p.accepted).length} />
+
 
       <DoNotBookBadge names={ctx.doNotBook} />
 

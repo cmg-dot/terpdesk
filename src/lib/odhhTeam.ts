@@ -8,7 +8,8 @@
  */
 
 export const TEAM_UNCLEAR_WARNING = "Team requested: check the number of interpreters";
-export const TEAM_CONFLICT_WARNING = "The form names more than one number of interpreters: check the team size";
+export const CDI_TEAM_WARNING = "ASL and CDI requested: check the team";
+export const TEAM_CONFLICT_WARNING ="The form names more than one number of interpreters: check the team size";
 
 const MAX_TEAM = 4;
 const NUMBER_WORDS: Record<string, number> = { two: 2, three: 3, four: 4, "2": 2, "3": 3, "4": 4 };
@@ -22,6 +23,12 @@ const STATED: readonly RegExp[] = [
   new RegExp(String.raw`\b(?:number[ \t]+of[ \t]+interpreters|interpreters[ \t]+(?:needed|requested|required))[ \t]*[:\-–][ \t]*${COUNT}\b`, "gi"),
 ];
 const TEAM_WORDS = /\binterpreter[ \t]+team\b|\bteam[ \t]+interpret(?:er|ers|ing)\b|\bteam(?:ed)?[ \t]+(?:of[ \t]+)?interpreters\b/i;
+/**
+ * A Certified Deaf Interpreter asked for (Josie, 2026-12-17): "ASL and CDI", "ASL/CDI", "ASL + CDI", "CDI requested", "Deaf interpreter".
+ * A CDI works with a hearing ASL interpreter, so that is two positions. "No CDI", "CDI not required" and the form's own "Deaf" / "Interpreter
+ * Gender" lines (on separate lines) ask for none.
+ */
+const CDI_WORDS = /(?<!\b(?:no|not|without)[ \t]+)\b(?:cdi|deaf[ \t]+interpreter)\b(?![ \t]+(?:is[ \t]+)?(?:not|isn't)\b)/i;
 
 export interface TeamRequest {
   /** The positions to open (2 to MAX_TEAM), or null when the text asks for no team or is unclear about its size. */
@@ -37,5 +44,6 @@ export function teamRequest(...texts: (string | null | undefined)[]): TeamReques
   counts.delete(0);
   if (counts.size === 1) return { count: Array.from(counts)[0], warning: null };
   if (counts.size > 1) return { count: null, warning: TEAM_CONFLICT_WARNING };
+  if (CDI_WORDS.test(text)) return { count: 2, warning: CDI_TEAM_WARNING };
   return TEAM_WORDS.test(text) ? { count: 2, warning: TEAM_UNCLEAR_WARNING } : { count: null, warning: null };
 }

@@ -158,6 +158,18 @@ export async function listActivityForInterpreter(requestId: string, interpreterI
   return rows.map(toItem);
 }
 
+/**
+ * One agency message to each of these interpreters, shown in their Questions and messages (listAgencyMessages). Unlike logActivity it
+ * throws when the write fails, so the sender is never told a message went out when it didn't.
+ */
+export async function insertAgencyMessages(requestId: string, interpreterIds: readonly string[], message: string, actorLabel: string): Promise<void> {
+  if (interpreterIds.length === 0) return;
+  await ensureActivityTable();
+  await db.insert(requestActivity).values(
+    interpreterIds.map((interpreterId) => ({ requestId, kind: AGENCY_MESSAGE_KIND, message: message.slice(0, 2000), audience: "shared" as const, interpreterId, actorLabel: actorLabel.slice(0, 120) })),
+  );
+}
+
 export interface AgencyMessage {
   id: string;
   text: string;

@@ -253,7 +253,7 @@ export function parseWarnings(parsed: ParsedIntakeEmail): string[] {
   if (parsed.endTime && !parsed.end24) warnings.push("End time malformed");
   if (!parsed.venue && !parsed.address && !parsed.locationCode) warnings.push("Location not found");
   if (!parsed.format) warnings.push("Format not found");
-  else if (parsed.formatInferred) warnings.push("Format inferred as in_person from address");
+  else if (parsed.formatInferred) warnings.push(parsed.format === "virtual" ? "Format inferred as virtual" : "Format inferred as in_person from address");
   if (!parsed.clientName) warnings.push("Client name not found");
   if (!parsed.purpose) warnings.push("Purpose not found");
   if (!parsed.requestorName) warnings.push("Requestor name not found");
