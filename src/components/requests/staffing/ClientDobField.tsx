@@ -34,6 +34,17 @@ export function ClientDobField({ requestId, value, onSaved }: Props) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const inputId = useId();
+  // The page can set a new date ("Fill name and DOB"): show it at once. The box's own save comes back as the date it already holds, so
+  // that changes nothing and its "saved" message stays.
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if (value !== saved) {
+      setSaved(value);
+      setDraft(formatDob(value));
+      setMessage(null);
+    }
+  }
 
   const save = async (typed: string) => {
     const next = parseDob(typed);

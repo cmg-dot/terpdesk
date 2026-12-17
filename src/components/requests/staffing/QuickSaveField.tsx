@@ -42,6 +42,17 @@ export function QuickSaveField({ label, note, placeholder, maxLength, value, sav
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const inputId = useId();
+  // The page can set a new value ("Fill name and DOB"): show it at once. The box's own save comes back as the value it already holds,
+  // so that changes nothing and its "saved" message stays.
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if (value !== saved) {
+      setSaved(value);
+      setDraft(value || suggested);
+      setMessage(null);
+    }
+  }
   const dirty = draft.trim() !== saved.trim();
 
   const submit = async () => {
