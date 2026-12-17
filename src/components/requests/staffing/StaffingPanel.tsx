@@ -15,6 +15,9 @@ import { DoNotBookBadge } from "@/components/requests/staffing/DoNotBookNotice";
 import { InterpreterNotesField } from "@/components/requests/staffing/InterpreterNotesField";
 import { OdhhHoursReceivedToggle } from "@/components/requests/staffing/OdhhHoursReceivedToggle";
 import { MessageBookedBox } from "@/components/requests/MessageBookedBox";
+import { ClientLookup } from "@/components/requests/staffing/ClientLookupPrompt";
+import { ClientConflictsField } from "@/components/requests/staffing/ClientConflictsField";
+import type { ClientBlock } from "@/lib/clientBlocks";
 import type { Position, PositionView, StaffingActions, StaffingContext } from "@/components/requests/staffing/staffingTypes";
 import { matchRequestedInterpreter } from "@/lib/clientRequested";
 import type { BillingModifier } from "@/lib/validation/billingFields";
@@ -51,6 +54,8 @@ interface Props {
   onOdhhConfirmedSaved?: (confirmed: boolean) => void;
   /** A state job: whether staff marked the state's hours received, and the save hook; omitted = the switch is not shown. */
   hoursReceived?: { value: boolean; onSaved: (received: boolean) => void };
+  /** This client's do-not-assign list (by the job's WA #) and how to reload it; omitted = not shown. */
+  clientConflictList?: { hasWaNumber: boolean; blocks: ClientBlock[]; onChanged: () => void };
 }
 
 /**
@@ -58,7 +63,7 @@ interface Props {
  * one (send an offer, or book directly). When the state asked for a particular interpreter, that request sits above the controls
  * with a one-click way to choose them.
  */
-export function StaffingPanel({ positions, ctx, actions, requestedInterpreter, fullRoster, clientName, onClientSaved, priorAuth, onPriorAuthSaved, clientDob, onClientDobSaved, billingModifier, onBillingModifierSaved, providerOne, providerOneSuggested, onProviderOneSaved, odhh, interpreterNotes, onOdhhConfirmedSaved, hoursReceived }: Props) {
+export function StaffingPanel({ positions, ctx, actions, requestedInterpreter, fullRoster, clientName, onClientSaved, priorAuth, onPriorAuthSaved, clientDob, onClientDobSaved, billingModifier, onBillingModifierSaved, providerOne, providerOneSuggested, onProviderOneSaved, odhh, interpreterNotes, onOdhhConfirmedSaved, hoursReceived, clientConflictList }: Props) {
   const requested = requestedInterpreter?.trim() || null;
   // An exact full-name match, or a possible one from a first name alone (lib/clientRequested.ts).
   const match = useMemo(() => matchRequestedInterpreter(fullRoster, requested), [requested, fullRoster]);
@@ -83,6 +88,21 @@ export function StaffingPanel({ positions, ctx, actions, requestedInterpreter, f
         <PriorAuthField requestId={ctx.requestId} value={priorAuth} onSaved={onPriorAuthSaved} />
         <BillingModifierField requestId={ctx.requestId} value={billingModifier} onSaved={onBillingModifierSaved} />
       </div>
+
+      {/* Same WA # as an earlier job: offer that job's name and date of birth (never overwrites without a click). */}
+      <ClientLookup
+        requestId={ctx.requestId}
+        providerOne={providerOne}
+        clientName={clientName}
+        clientDob={clientDob}
+        onFilled={(name, dob) => {
+          onClientSaved(name);
+          onClientDobSaved(dob);
+        }}
+      />
+      {clientConflictList && (
+        <ClientConflictsField requestId={ctx.requestId} hasWaNumber={clientConflictList.hasWaNumber} blocks={clientConflictList.blocks} roster={fullRoster} onChanged={clientConflictList.onChanged} />
+      )}
 
       {odhh && <OdhhPortalLinksRow ids={odhh} />}
 

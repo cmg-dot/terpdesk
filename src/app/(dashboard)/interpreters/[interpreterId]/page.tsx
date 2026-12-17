@@ -20,6 +20,8 @@ import { loadAgencyInterpreterView } from "@/lib/agencyInterpreterView";
 import { requireRole } from "@/lib/auth/guards";
 import { PROFILE_TIME_ZONES } from "@/lib/validation/interpreterProfile";
 
+import { InterpreterClientConflicts } from "@/components/interpreters/detail/InterpreterClientConflicts";
+import { blocksForInterpreter } from "@/lib/clientBlocks";
 export const metadata = { title: "Interpreter | terpDESK" };
 export const dynamic = "force-dynamic";
 
@@ -146,6 +148,9 @@ export default async function AgencyInterpreterPage({ params }: { params: { inte
       </section>
 
       <SharedCredentialsSection credentials={view.credentials} timeZone={view.timeZone} />
+
+      {/* Clients this interpreter must not be assigned to (masked WA #, agency only). */}
+      <InterpreterClientConflicts entries={await blocksForInterpreter(view.id)} />
 
       <AvailabilitySection days={view.days} sharesAvailability={view.sharesAvailability} timeZoneLabel={zoneLabel} />
     </div>

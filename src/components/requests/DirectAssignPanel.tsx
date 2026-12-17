@@ -8,6 +8,8 @@ import { InterpreterFitBadge } from "@/components/scheduling-ui";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { ClientRequestedCheckbox } from "@/components/requests/staffing/ClientRequestedCheckbox";
 import { DoNotBookWarning } from "@/components/requests/staffing/DoNotBookNotice";
+import { ClientConflictWarning, clientConflictTag } from "@/components/requests/staffing/ClientConflictWarning";
+import type { ClientConflicts } from "@/lib/clientConflict";
 import { clientRequestedStart, doNotBookNameFor } from "@/lib/clientRequested";
 import type { EmailOutcome } from "@/lib/timesheetEmail";
 import type { JobPosition } from "@/lib/validation/directAssign";
@@ -61,6 +63,8 @@ interface DirectAssignPanelProps {
   travelEligible?: boolean;
   /** "past": the job has started or ended, and staff record who worked it ("Record past booking": no offer, no emails). */
   mode?: "direct" | "past";
+  /** This job's client's do-not-assign list (warn-only): interpreterId -> reason. */
+  clientConflicts?: ClientConflicts;
 }
 
 /** Only the fits worth a warning; "not provided" / "not shared" just mean the agency can't tell. */
@@ -77,7 +81,7 @@ const pendingFor = (offers: ReadonlyArray<DirectAssignOfferRef>, position: JobPo
  * acceptance and their auto-book permission. Asks for one confirmation because it withdraws the pending offers
  * and emails the interpreter.
  */
-export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null, requestData, doNotBook = [], travelEligible = false, mode = "direct" }: DirectAssignPanelProps) => {
+export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null, requestData, doNotBook = [], travelEligible = false, mode = "direct", clientConflicts = {} }: DirectAssignPanelProps) => {
   const past = mode === "past";
   const [selectedId, setSelectedId] = useState("");
   const [travel, setTravel] = useState<StaffTravelValue>(EMPTY_STAFF_TRAVEL);
@@ -167,11 +171,12 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
         value={selectedId}
         onChange={choose}
         disabled={locked}
-        options={roster.map((r) => ({ id: r.id, label: r.name, description: r.email, trailing: <InterpreterFitBadge fit={fits[r.id]} showIcon={false} /> }))}
+        options={roster.map((r) => ({ id: r.id, label: r.name, description: [r.email, clientConflictTag(clientConflicts, r.id)].filter(Boolean).join(' · ') || undefined, trailing: <InterpreterFitBadge fit={fits[r.id]} showIcon={false} /> }))}
       />
       {person && <ClientRequestedCheckbox checked={clientRequested} onChange={setClientRequestedChoice} />}
       {person && travelEligible && <StaffTravelField value={travel} onChange={setTravel} />}
       {doNotBookName && <DoNotBookWarning name={doNotBookName} />}
+      {person && clientConflictTag(clientConflicts, person.id) && <ClientConflictWarning name={person.name} reason={clientConflicts[person.id] ?? null} />}
       {person && fitWarning && (
         <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-900" role="status">
           <strong className="font-semibold">Heads up:</strong> {person.name} {fitWarning} Direct assignment books them anyway.

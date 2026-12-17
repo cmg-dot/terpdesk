@@ -1,7 +1,7 @@
 "use client";
 
 import { settingLabel } from "@/lib/settingLabel";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useRequests } from "@/context/RequestsContext";
@@ -33,6 +33,8 @@ import { formatHoursMinutes } from "@/lib/durationFormat";
 import type { DirectAssignSuccess } from "@/components/requests/DirectAssignPanel";
 import { ClarificationsCard } from "@/components/requests/ClarificationsCard";
 import { RestoreJobCard } from "@/components/requests/RestoreJobCard";
+import { getClientBlocks } from "@/app/actions/clientBlocks";
+import type { ClientBlock } from "@/lib/clientBlocks";
 import { CollapsibleStateForm } from "@/components/requests/CollapsibleStateForm";
 import { OriginalFormCard } from "@/components/requests/OriginalFormCard";
 import { StaffingPanel } from "@/components/requests/staffing/StaffingPanel";
@@ -257,6 +259,15 @@ export default function AssignmentDetailPage() {
   // Team jobs: the message goes to one booked interpreter (the one being replied to), never the whole team.
   const messageRecipients = bookedRecipients(realOffers, positionIds);
   const [editNotice, setEditNotice] = useState<string | null>(null);
+  // This client's do-not-assign list, by the job's saved WA # (agency only; read again whenever the WA # changes).
+  const [clientList, setClientList] = useState<{ hasWaNumber: boolean; blocks: ClientBlock[] }>({ hasWaNumber: false, blocks: [] });
+  const savedWaNumber = String(foundRequest?.data?.intake?.providerOneNumber ?? "").trim();
+  const loadClientList = useCallback(() => {
+    getClientBlocks(String(id))
+      .then((result) => { if (result.success) setClientList({ hasWaNumber: result.hasWaNumber, blocks: result.blocks }); })
+      .catch(() => undefined);
+  }, [id]);
+  useEffect(() => { loadClientList(); }, [loadClientList, savedWaNumber]);
   const [activityVersion, setActivityVersion] = useState(0);
 
  const [showCancelModal, setShowCancelModal] = useState(false);
@@ -650,6 +661,7 @@ export default function AssignmentDetailPage() {
    requestedName: requestedInterpreterName,
    requestData: foundRequest?.data,
    doNotBook: doNotBookOf(foundRequest?.data),
+   clientConflicts: Object.fromEntries(clientList.blocks.map((b) => [b.interpreterId, b.reason])),
  };
 
  const staffingActions: StaffingActions = {
@@ -818,7 +830,7 @@ export default function AssignmentDetailPage() {
  <OriginalFormCard requestId={String(foundRequest?.id || id)} srn={requestSrnValue} />
 
  {/* Staffing and booking, directly under the form. */}
- {!isCancelled && <StaffingPanel positions={positionViews} ctx={staffingCtx} actions={staffingActions} requestedInterpreter={requestedInterpreterName} fullRoster={fullRoster} clientName={textOf(foundRequest?.details?.deafParticipant)} onClientSaved={(name: string) => setFoundRequest((prev: any) => (prev ? { ...prev, details: { ...(prev.details || {}), deafParticipant: name } } : prev))} priorAuth={textOf(foundRequest?.data?.intake?.priorAuthNumber)} onPriorAuthSaved={(value: string) => setFoundRequest((prev: any) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), priorAuthNumber: value } } } : prev))} clientDob={textOf(foundRequest?.data?.intake?.clientDob)} onClientDobSaved={(value: string) => setFoundRequest((prev: any) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), clientDob: value } } } : prev))} billingModifier={asBillingModifier(foundRequest?.data?.intake?.billingModifier)} onBillingModifierSaved={(value: string) => setFoundRequest((prev: any) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), billingModifier: value } } } : prev))}  providerOne={textOf(foundRequest?.data?.intake?.providerOneNumber)} providerOneSuggested={providerOneOnForm} onProviderOneSaved={(value: string) => setFoundRequest((prev: any) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), providerOneNumber: value } } } : prev))} odhh={isStateRequest ? { srn: textOf(foundRequest?.data?.intake?.odhhSrn), accessCode: textOf(foundRequest?.data?.intake?.odhhAccessCode) } : null} interpreterNotes={{ value: readInterpreterNotes(foundRequest?.data)?.text ?? "", onSaved: (text: string) => setFoundRequest((prev: any) => (prev ? { ...prev, data: { ...(prev.data || {}), interpreterNotes: text ? { text, updatedAt: new Date().toISOString() } : null } } : prev)) }} onOdhhConfirmedSaved={(confirmed: boolean) => setFoundRequest((prev: typeof foundRequest) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), odhhConfirmed: confirmed } } } : prev))} hoursReceived={{ value: foundRequest?.data?.intake?.odhhHoursReceived === true, onSaved: (received: boolean) => setFoundRequest((prev: typeof foundRequest) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), odhhHoursReceived: received } } } : prev)) }} />}
+ {!isCancelled && <StaffingPanel positions={positionViews} ctx={staffingCtx} actions={staffingActions} requestedInterpreter={requestedInterpreterName} fullRoster={fullRoster} clientName={textOf(foundRequest?.details?.deafParticipant)} onClientSaved={(name: string) => setFoundRequest((prev: any) => (prev ? { ...prev, details: { ...(prev.details || {}), deafParticipant: name } } : prev))} priorAuth={textOf(foundRequest?.data?.intake?.priorAuthNumber)} onPriorAuthSaved={(value: string) => setFoundRequest((prev: any) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), priorAuthNumber: value } } } : prev))} clientDob={textOf(foundRequest?.data?.intake?.clientDob)} onClientDobSaved={(value: string) => setFoundRequest((prev: any) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), clientDob: value } } } : prev))} billingModifier={asBillingModifier(foundRequest?.data?.intake?.billingModifier)} onBillingModifierSaved={(value: string) => setFoundRequest((prev: any) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), billingModifier: value } } } : prev))}  providerOne={textOf(foundRequest?.data?.intake?.providerOneNumber)} providerOneSuggested={providerOneOnForm} onProviderOneSaved={(value: string) => setFoundRequest((prev: any) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), providerOneNumber: value } } } : prev))} odhh={isStateRequest ? { srn: textOf(foundRequest?.data?.intake?.odhhSrn), accessCode: textOf(foundRequest?.data?.intake?.odhhAccessCode) } : null} interpreterNotes={{ value: readInterpreterNotes(foundRequest?.data)?.text ?? "", onSaved: (text: string) => setFoundRequest((prev: any) => (prev ? { ...prev, data: { ...(prev.data || {}), interpreterNotes: text ? { text, updatedAt: new Date().toISOString() } : null } } : prev)) }} onOdhhConfirmedSaved={(confirmed: boolean) => setFoundRequest((prev: typeof foundRequest) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), odhhConfirmed: confirmed } } } : prev))} clientConflictList={{ ...clientList, onChanged: loadClientList }} hoursReceived={{ value: foundRequest?.data?.intake?.odhhHoursReceived === true, onSaved: (received: boolean) => setFoundRequest((prev: typeof foundRequest) => (prev ? { ...prev, data: { ...(prev.data || {}), intake: { ...(prev.data?.intake || {}), odhhHoursReceived: received } } } : prev)) }} />}
 
  {!isCancelled && !isStateRequest && (
  <OnsiteSignatureSetting

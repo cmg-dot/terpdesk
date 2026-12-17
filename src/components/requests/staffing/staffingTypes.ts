@@ -1,3 +1,4 @@
+import type { ClientConflicts } from "@/lib/clientConflict";
 import type { InterpreterFitStatus } from "@/lib/interpreterFit";
 import type { PositionId } from "@/lib/positions";
 import type { TimesheetFlags } from "@/app/actions/getTimesheetStatus";
@@ -106,6 +107,8 @@ export interface StaffingContext {
   requestData: unknown;
   /** Who the request asks NOT to book (lib/clientRequested.ts doNotBookOf): picking them warns, and staff can still go ahead. */
   doNotBook: string[];
+  /** This job's client's do-not-assign list (by WA #): interpreterId -> reason. Warn-only (lib/clientConflict.ts). */
+  clientConflicts?: ClientConflicts;
 }
 
 export interface StaffingActions {

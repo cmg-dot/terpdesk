@@ -11,6 +11,7 @@ import { applyRecordedCancellation } from "@/lib/stateCancelNotice";
 import { parseFormExtras } from "@/lib/odhhFormFields";
 import { seedClientQuietly } from "@/lib/clientUpsert";
 import { logActivity } from "@/lib/requestActivity";
+import { autofillClientFromWa } from "@/lib/clientLookup";
 import type { RequestData } from "@/db/schema";
 
 /**
@@ -124,6 +125,8 @@ export async function processJobOfferEmail(input: JobEmailInput): Promise<JobEma
   }
 
   await logActivity({ requestId: inserted.id, kind: "created", audience: "shared", message: "Request created", actorLabel: "Email intake" });
+  // Same WA # as an earlier job: fill the client's name and date of birth where the form left them empty (never overwrites, never throws).
+  await autofillClientFromWa(inserted.id);
   revalidatePath("/requests");
   revalidatePath("/dashboard");
   revalidatePath("/calendar");

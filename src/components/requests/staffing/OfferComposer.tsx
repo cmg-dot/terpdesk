@@ -8,6 +8,7 @@ import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { AutoBookAction } from "@/components/requests/staffing/AutoBookAction";
 import { ClientRequestedCheckbox } from "@/components/requests/staffing/ClientRequestedCheckbox";
 import { DoNotBookWarning } from "@/components/requests/staffing/DoNotBookNotice";
+import { ClientConflictWarning, clientConflictTag } from "@/components/requests/staffing/ClientConflictWarning";
 import { doNotBookNameFor } from "@/lib/clientRequested";
 import { useAutoBookEligibility } from "@/hooks/useAutoBookEligibility";
 import { offerBlock } from "@/lib/offerAvailability";
@@ -67,13 +68,15 @@ export function OfferComposer({ view, ctx, actions }: Props) {
             options={roster.map((interpreter) => ({
               id: interpreter.id,
               label: interpreter.name,
-              description: [interpreter.email, autoBook[interpreter.id] ? 'Auto-book on' : '', pastOfferNote(pastOffers, interpreter.id, ctx.isAppointmentFinished, ctx.nowMs)].filter(Boolean).join(' · ') || undefined,
+              description: [interpreter.email, clientConflictTag(ctx.clientConflicts, interpreter.id), autoBook[interpreter.id] ? 'Auto-book on' : '', pastOfferNote(pastOffers, interpreter.id, ctx.isAppointmentFinished, ctx.nowMs)].filter(Boolean).join(' · ') || undefined,
               trailing: <FitTrailing fit={ctx.fits[interpreter.id]} loading={ctx.fitsLoading} failed={Boolean(ctx.fitsError)} />,
             }))}
           />
           {rec && <ClientRequestedCheckbox checked={view.clientRequested} onChange={(next) => actions.setClientRequested(posIdx, next)} />}
           {/* "Please do not book ...": a warning for the offer and for Auto-book below (both use this pick); staff can still go ahead. */}
           {doNotBookName && <DoNotBookWarning name={doNotBookName} />}
+          {/* This client's do-not-assign list: warn-only, for the offer and for Auto-book below (same pick). */}
+          {rec && clientConflictTag(ctx.clientConflicts, rec) && <ClientConflictWarning name={roster.find((i) => i.id === rec)?.name ?? 'This interpreter'} reason={ctx.clientConflicts?.[rec] ?? null} />}
           {/* Unavailable / outside usual hours stop the offer; the Directly assign panel below ignores this. */}
           {recBlock && <OfferBlockedNotice block={recBlock} />}
           {rec && !recBlock && (

@@ -661,3 +661,22 @@ export const availabilityShares = pgTable('availability_shares', {
 export type SelectAvailabilityShare = typeof availabilityShares.$inferSelect;
 export type InsertAvailabilityShare = typeof availabilityShares.$inferInsert;
 
+
+/**
+ * Client conflict / do-not-assign list (migration 0026): an interpreter who must not be assigned to one client, keyed by the client's WA #
+ * (ProviderOne, normalized). Warn-only in the app. The reason is a fixed code, never free text. AGENCY ONLY: never shown to interpreters,
+ * never in an email, and the WA # is never written to a log (lib/clientBlocks.ts).
+ */
+export const clientInterpreterBlocks = pgTable('client_interpreter_blocks', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  agencyId: text('agency_id').notNull(),
+  providerOne: text('provider_one').notNull(),
+  interpreterId: uuid('interpreter_id').notNull().references(() => interpreters.id, { onDelete: 'cascade' }),
+  reason: text('reason'),
+  createdBy: text('created_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  uniqueBlock: uniqueIndex('client_interpreter_blocks_unique').on(t.agencyId, t.providerOne, t.interpreterId),
+  clientIdx: index('client_interpreter_blocks_client_idx').on(t.agencyId, t.providerOne),
+  interpreterIdx: index('client_interpreter_blocks_interpreter_idx').on(t.interpreterId),
+}));
