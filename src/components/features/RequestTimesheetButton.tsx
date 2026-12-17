@@ -177,7 +177,7 @@ export const RequestTimesheetButton = ({
     return (
       <span
         data-assignment-id={assignmentId}
-        className={`inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-500 ${className ?? ""}`}
+        className={`inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600 ${className ?? ""}`}
       >
         {STATE_JOB_BADGE_TEXT}
       </span>

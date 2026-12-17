@@ -37,9 +37,9 @@ const LOOK_FRAMES = 40;
  */
 export const useCalendarFocus = ({ entries, loaded, index, goToDate, showAll, viewKey }: Options): CalendarFocus => {
   const params = useSearchParams();
-  const date = params?.get("date") ?? "";
-  const jobId = params?.get("jobId") ?? "";
-  const srn = params?.get("srn") ?? "";
+  // The link as the page opened: the calendar later writes its own place into the address (useAgencyCalendarPlace), and reading
+  // that back would race quick arrow clicks.
+  const [{ date, jobId, srn }] = useState(() => ({ date: params?.get("date") ?? "", jobId: params?.get("jobId") ?? "", srn: params?.get("srn") ?? "" }));
   const [searchText, setSearchText] = useState("");
   const [highlight, setHighlight] = useState<{ id: string; token: number } | null>(null);
   const [pending, setPending] = useState<{ jobId: string; srn: string } | null>(null);
@@ -58,7 +58,7 @@ export const useCalendarFocus = ({ entries, loaded, index, goToDate, showAll, vi
     [index, goToDate, showAll],
   );
 
-  // The address is read once per distinct set of parameters: the date moves the calendar at once, the job waits for the data.
+  // The opening link is applied once: the date moves the calendar at once, the job waits for the data.
   useEffect(() => {
     const link = `${date}|${jobId}|${srn}`;
     if (link === "||" || appliedLink.current === link) return;

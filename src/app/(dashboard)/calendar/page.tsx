@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { Suspense, useMemo, useState } from "react";
 import { format } from "date-fns";
+import { useSearchParams } from "next/navigation";
 import { useRequestList } from "@/hooks/useRequestList";
 import { agencyDateKey, civilDate } from "@/lib/agencyTime";
 import { CalendarDayView } from "@/components/calendar/CalendarDayView";
@@ -19,6 +20,7 @@ import { CalendarWeekView } from "@/components/calendar/CalendarWeekView";
 import { InterpreterTimeline } from "@/components/calendar/InterpreterTimeline";
 import { useCalendarFocus } from "@/hooks/useCalendarFocus";
 import { useCalendarKeys } from "@/hooks/useCalendarKeys";
+import { useAgencyCalendarPlace } from "@/hooks/useAgencyCalendarPlace";
 import { useCalendarNavigation } from "@/hooks/useCalendarNavigation";
 import { useDayIndex, useScheduledCards } from "@/hooks/useDayIndex";
 import { useMinuteClock } from "@/hooks/useMinuteClock";
@@ -26,6 +28,7 @@ import { rangeBeforeHistory } from "@/lib/calendarHistory";
 import { buildSearchEntries } from "@/lib/calendarSearch";
 import { rangeKeyFor, weekStartKey } from "@/lib/calendarNav";
 import type { CalendarView } from "@/lib/calendarNav";
+import { readCalendarAddress } from "@/lib/interpreterCalendarAddress";
 import { DEFAULT_STATUS_FILTER } from "@/lib/requestListFilter";
 
 /** useSearchParams needs a Suspense boundary above it, so the page itself is just that boundary around the calendar. */
@@ -48,7 +51,11 @@ function CalendarScreen() {
   const nowMs = useMinuteClock();
   // Today in Los Angeles, whatever zone this browser is in, so it rolls over at Pacific midnight.
   const todayKey = agencyDateKey(nowMs);
-  const nav = useCalendarNavigation({ today: todayKey });
+  // The month and view are remembered (lib/agencyCalendarPlace): opening a job and coming back keeps the month picked.
+  const params = useSearchParams();
+  const [address] = useState(() => readCalendarAddress((name) => params?.get(name) ?? null));
+  const nav = useCalendarNavigation({ today: todayKey, initialDate: address.dateKey, initialView: address.view ?? undefined });
+  useAgencyCalendarPlace(nav, address);
   const cards = useScheduledCards(requests);
   const index = useDayIndex(cards, statusFilter, nowMs);
   const entries = useMemo(() => buildSearchEntries(cards), [cards]);

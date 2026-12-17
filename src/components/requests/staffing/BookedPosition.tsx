@@ -28,7 +28,8 @@ export function BookedPosition({ view, booking, ctx, actions }: Props) {
             <span className="text-sm text-[var(--ink)] font-medium">{booking.interpreterName}</span>
             <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs font-semibold capitalize">Assigned</span>
           </div>
-          <div className="flex items-center gap-3">
+          {/* Wraps on a phone: the state-job badge, the link buttons and Remove booking no longer push the page sideways at 390px. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             {assignedInterpreterId && ctx.requestId && (
               <RequestTimesheetButton
                 requestId={ctx.requestId}
