@@ -48,6 +48,8 @@ export interface CancellationRecord {
   noticeHours: number | null;
   source: CancelSource;
   srn?: string;
+  /** The bookings (accepted offers) this cancellation closed; missing on cancellations made before "Restore job" existed. */
+  bookedOfferIds?: string[];
 }
 
 export interface LiveOffer {
@@ -85,7 +87,14 @@ export async function cancelJobCore(requestId: string, opts: CancelOptions, exec
     const at = opts.cancelledAt && opts.cancelledAt.getTime() <= now.getTime() ? opts.cancelledAt : now;
     const startMs = Date.parse(resolveRequestTimes({ createdAt: locked.createdAt, data: locked.data }).startsAt);
     const noticeHours = Number.isFinite(startMs) ? oneDecimal((startMs - at.getTime()) / 3_600_000) : null;
-    const record: CancellationRecord = { at: at.toISOString(), recordedAt: now.toISOString(), noticeHours, source: opts.source, ...(opts.srn ? { srn: opts.srn } : {}) };
+    const live = await tx
+      .select({ id: offers.id, interpreterId: offers.interpreterId, status: offers.status })
+      .from(offers)
+      .where(and(eq(offers.requestId, requestId), inArray(offers.status, ["accepted", "pending"])));
+    const bookedIds = live.filter((o) => o.status === "accepted").map((o) => o.id);
+    const openIds = live.filter((o) => o.status === "pending").map((o) => o.id);
+    // The bookings this cancellation closes, so "Restore job" can bring back exactly these (lib/restoreJob.ts).
+    const record: CancellationRecord = { at: at.toISOString(), recordedAt: now.toISOString(), noticeHours, source: opts.source, ...(opts.srn ? { srn: opts.srn } : {}), bookedOfferIds: bookedIds };
 
     const [updated] = await tx
       .update(requests)
@@ -104,12 +113,6 @@ export async function cancelJobCore(requestId: string, opts: CancelOptions, exec
       .where(eq(requests.id, requestId))
       .returning();
 
-    const live = await tx
-      .select({ id: offers.id, interpreterId: offers.interpreterId, status: offers.status })
-      .from(offers)
-      .where(and(eq(offers.requestId, requestId), inArray(offers.status, ["accepted", "pending"])));
-    const bookedIds = live.filter((o) => o.status === "accepted").map((o) => o.id);
-    const openIds = live.filter((o) => o.status === "pending").map((o) => o.id);
     if (bookedIds.length > 0) await tx.update(offers).set({ status: BOOKING_CANCELLED, updatedAt: now }).where(inArray(offers.id, bookedIds));
     if (openIds.length > 0) await tx.update(offers).set({ status: OFFER_WITHDRAWN, updatedAt: now }).where(inArray(offers.id, openIds));
 

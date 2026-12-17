@@ -32,6 +32,7 @@ import { requestOrganization, requestSrn, requestWhere } from "@/lib/requestSumm
 import { formatHoursMinutes } from "@/lib/durationFormat";
 import type { DirectAssignSuccess } from "@/components/requests/DirectAssignPanel";
 import { ClarificationsCard } from "@/components/requests/ClarificationsCard";
+import { RestoreJobCard } from "@/components/requests/RestoreJobCard";
 import { CollapsibleStateForm } from "@/components/requests/CollapsibleStateForm";
 import { OriginalFormCard } from "@/components/requests/OriginalFormCard";
 import { StaffingPanel } from "@/components/requests/staffing/StaffingPanel";
@@ -798,6 +799,8 @@ export default function AssignmentDetailPage() {
  <div className="bg-[#F5F4F0] text-gray-600 px-6 py-4 rounded-2xl border border-gray-200 text-sm">
  Internal reason (agency only): {cancelReason || "No reason provided"}
  </div>
+ {/* Cancelled by mistake: bring the job and its still-free bookings back (lib/restoreJob.ts). */}
+ <RestoreJobCard requestId={String(foundRequest?.id || id)} onRestored={async (message: string) => { setEditNotice(message); setFoundRequest(await fetchLiveRequestById(id)); }} />
  </div>
  )}
 

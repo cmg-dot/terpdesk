@@ -24,6 +24,8 @@ const ALLOWED = [
   "src/lib/giveBack.ts",
   "src/lib/jobImport/persist.ts",
   "src/lib/offerExpiryAlert.ts",
+  // Restore job: a booking it brings back is booked again at the restore (its original booked time was overwritten by the cancel).
+  "src/lib/restoreJob.ts",
   "src/lib/verificationAssignment.ts",
   "src/lib/voidJob.ts",
 ];

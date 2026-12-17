@@ -13,6 +13,8 @@ import { logError } from "@/lib/logError";
 import { notifyAgencyAdmins, notifyInterpreter } from "@/lib/notifications";
 import { sendEmail } from "@/lib/timesheetEmail";
 import { interpreterReference } from "@/utils/statusEngine";
+import { createJobDetailsToken } from "@/lib/jobDetailsToken";
+import { resolveRequestTimes } from "@/utils/timezone";
 
 /**
  * One place for the booking-lifecycle alerts: each event sends an in-app notification AND an AWS SES email.
@@ -42,7 +44,7 @@ export const agencyAlertHref = (event: AgencyAlertEvent, requestId: string, expl
   const href = explicit ?? `/requests/${requestId}`;
   return isBannerEvent(event) && !explicit ? `${href}#staffing` : href;
 };
-export type InterpreterAlertEvent = "booking_cancelled" | "timesheet_correction_requested";
+export type InterpreterAlertEvent = "booking_cancelled" | "timesheet_correction_requested" | "booking_restored";
 
 interface AlertContext {
   requestId: string;
@@ -50,6 +52,8 @@ interface AlertContext {
   srn: string | null;
   /** Venue (or "Virtual"); in-app only. */
   location: string;
+  /** The scheduled end (Invalid Date when unknown): how long a job-details link lasts. */
+  endsAt: Date;
 }
 
 async function loadContext(requestId: string, positionNumber?: number): Promise<AlertContext | null> {
@@ -65,7 +69,13 @@ async function loadContext(requestId: string, positionNumber?: number): Promise<
   const location = details.isVirtual
     ? `Virtual${details.virtual?.platform ? ` (${details.virtual.platform})` : ""}`
     : details.location?.venue || details.location?.address || "Location to be confirmed";
-  return { requestId, summary: details, srn, location };
+  let endsAt = new Date(Number.NaN);
+  try {
+    endsAt = new Date(resolveRequestTimes(request).endsAt);
+  } catch {
+    // The link falls back to its minimum lifetime.
+  }
+  return { requestId, summary: details, srn, location, endsAt };
 }
 
 /** Staff: "APT-1A2B3C (SRN 1234567) · Tue, Dec 15, 2026 · 8:00 AM – 9:00 AM PST · Harborview". */
@@ -159,7 +169,28 @@ const INTERPRETER_COPY: Record<InterpreterAlertEvent, { title: string; line: str
     line: "The agency asked you to correct the hours you reported for this appointment.",
     action: (hasLogin) => (hasLogin ? "Sign in to terpDESK to read their note and update your hours." : "The agency will contact you about the correction."),
   },
+  booking_restored: {
+    title: "Job restored",
+    line: "The agency restored this appointment after it was cancelled. You are booked again, and it is back in your upcoming jobs.",
+    action: (hasLogin) => (hasLogin ? "Open terpDESK to see the details." : "Use the button below to see the details."),
+  },
 };
+
+/**
+ * The email for an interpreter alert: the same layout as every agency-to-interpreter booking notice (jobEmails.ts), named by its date,
+ * with no reference, SRN, place, client or notes. `url` is the button: the app's job page for an interpreter with a login, or (a restored
+ * booking only) the secure job-details link for one without. Pure.
+ */
+export function interpreterAlertEmail(event: InterpreterAlertEvent, summary: JobSummary, hasLogin: boolean, url: string | null) {
+  const copy = INTERPRETER_COPY[event];
+  return buildInterpreterNoticeEmail({
+    title: copy.title,
+    line: copy.line,
+    action: copy.action(hasLogin),
+    summary,
+    buttons: url ? [{ label: hasLogin ? "Open terpDESK" : "View job details", url }] : [],
+  });
+}
 
 /** Agency action -> the interpreter (in-app when they have a login, and by email). */
 export async function alertInterpreter(params: {
@@ -187,19 +218,15 @@ export async function alertInterpreter(params: {
       href,
       title: copy.title,
       message: `${interpreterContext(ctx)}. ${copy.line} ${copy.action(true)}`,
-      // A cancelled booking also shows on the interpreter's schedule banner.
-      ...(params.event === "booking_cancelled" ? { kind: "booking_cancelled" as const } : {}),
+      // A cancelled or restored booking also shows on the interpreter's schedule banner.
+      ...(params.event === "booking_cancelled" ? { kind: "booking_cancelled" as const } : params.event === "booking_restored" ? { kind: "booking_added" as const } : {}),
     });
 
     if (!person?.email) return;
-    // The same layout as every agency-to-interpreter booking notice (jobEmails.ts): named by its date, no reference or SRN.
-    const email = buildInterpreterNoticeEmail({
-      title: copy.title,
-      line: copy.line,
-      action: copy.action(hasLogin),
-      summary: ctx.summary,
-      buttons: hasLogin ? [{ label: "Open terpDESK", url: `${getBaseUrl()}${href}` }] : [],
-    });
+    // No login (a roster-only interpreter): a restored booking links to the secure job-details page, like the booking confirmation.
+    const token = !hasLogin && params.event === "booking_restored" ? createJobDetailsToken({ requestId: params.requestId, interpreterId: params.interpreterId }, ctx.endsAt) : null;
+    const url = hasLogin ? `${getBaseUrl()}${href}` : token ? `${getBaseUrl()}/job-details?token=${encodeURIComponent(token)}` : null;
+    const email = interpreterAlertEmail(params.event, ctx.summary, hasLogin, url);
     await sendSafely(person.email, email.subject, email.html, email.text, params.event);
   } catch (err) {
     logError("alertInterpreter", err);
