@@ -34,6 +34,11 @@ export interface DirectAssignParams {
   clientRequested?: boolean;
   /** Staff's answer to the travel time question; recorded only on a job that asks it (lib/travelEligibility.ts). */
   travel?: StaffTravelInput;
+  /**
+   * "Record past booking" (Josie, 2026-12-17): the job has already started or ended, and staff record who worked it. Only this path books
+   * a past job, and it books ONLY a past job (a future one goes through Directly assign). Offers and Auto-book never set it.
+   */
+  past?: boolean;
 }
 
 export type DirectAssignOutcome =
@@ -44,6 +49,8 @@ const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
 const PAST_MESSAGE =
   "This appointment's scheduled time has already started or passed, so it can't be assigned. Edit the time to a future date first.";
+
+const NOT_PAST_MESSAGE = "This job hasn't started yet, so there's nothing to record. Use Directly assign instead.";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -68,9 +75,9 @@ export async function bookInterpreterDirectly(tx: DbTx, params: DirectAssignPara
   const { startsAt, endsAt } = resolveRequestTimes({ createdAt: locked.createdAt, data });
   const start = new Date(startsAt);
   const end = new Date(endsAt);
-  if ((!Number.isNaN(start.getTime()) && start <= now) || (!Number.isNaN(end.getTime()) && end <= now)) {
-    return { ok: false, error: PAST_MESSAGE };
-  }
+  const started = (!Number.isNaN(start.getTime()) && start <= now) || (!Number.isNaN(end.getTime()) && end <= now);
+  if (started && !params.past) return { ok: false, error: PAST_MESSAGE };
+  if (!started && params.past) return { ok: false, error: NOT_PAST_MESSAGE };
 
   const slots: SlotRecord[] = Array.isArray(data.slots) ? data.slots.filter(isRecord) : [];
   const allOffers = await tx

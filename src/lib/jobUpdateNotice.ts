@@ -182,8 +182,18 @@ export function resolveMessageRecipient(
  *    where their app job page and secure job page show it.
  * Never throws: the edit is already saved.
  */
-export async function announceEdit(after: JobRequestRow, notice: EditNotice, actorLabel: string | null, message?: ScopedMessage): Promise<{ notified: number }> {
+export async function announceEdit(after: JobRequestRow, notice: EditNotice, actorLabel: string | null, message?: ScopedMessage, options: { past?: boolean; userId?: string | null; userEmail?: string | null } = {}): Promise<{ notified: number }> {
   const { changes, agencySections } = notice;
+  // A past job (it has started or ended): staff are fixing the record, so the change lines are kept and audited (counts only), but no
+  // interpreter is emailed, notified or sent a message.
+  if (options.past) {
+    if (changes.length > 0) {
+      await logActivity({ requestId: after.id, kind: "details_updated", audience: "shared", message: changes.length === 1 ? describeChange(changes[0]) : `Job details updated (${changes.length} changes)`, changes: changes.map(({ field, from, to }) => ({ field, from, to })), actorLabel });
+    }
+    if (agencySections.length > 0) await logActivity({ requestId: after.id, kind: "agency_details_updated", message: `Staff-only details updated: ${agencySections.join(", ")}`, actorLabel });
+    await writeAuditLog({ userId: options.userId ?? null, userEmail: options.userEmail ?? null, action: "past_job_edited", details: `requestId=${after.id}; changes=${changes.length}; staffSections=${agencySections.length}` });
+    return { notified: 0 };
+  }
   const activityChanges = changes.map(({ field, from, to }) => ({ field, from, to }));
   if (changes.length > 0) {
     await logActivity({

@@ -248,11 +248,10 @@ export default function AssignmentDetailPage() {
       return Number.NaN;
     }
   })();
-  const bookingStarted = hasAcceptedBooking && !Number.isNaN(editLockStartMs) && currentTime >= editLockStartMs;
-  const isEditLocked = hasLivePendingOffer || bookingStarted;
-  const editLockMessage = hasLivePendingOffer
-    ? "This appointment can't be edited while an offer is waiting for a response. Once every pending offer has been accepted, declined or has expired, you can edit it."
-    : "This appointment has already started, so its booked details can no longer be edited.";
+  // A booked job that has started or ended stays editable for the record (Josie, 2026-12-17); its interpreters aren't emailed about it.
+  const pastBooked = hasAcceptedBooking && !Number.isNaN(editLockStartMs) && currentTime >= editLockStartMs;
+  const isEditLocked = hasLivePendingOffer;
+  const editLockMessage = "This appointment can't be edited while an offer is waiting for a response. Once every pending offer has been accepted, declined or has expired, you can edit it.";
   // While an interpreter is booked, date, time and time zone are fixed (the server ignores them too).
   const isScheduleLocked = hasAcceptedBooking && !isEditLocked;
   // Team jobs: the message goes to one booked interpreter (the one being replied to), never the whole team.
@@ -453,7 +452,9 @@ export default function AssignmentDetailPage() {
     }
     updateRequest(id, { status: result.status });
     showToast(
-      result.email === "sent"
+      result.email === "not_sent"
+        ? `${result.interpreterName} is recorded on this past job. No emails were sent.`
+        : result.email === "sent"
         ? `${result.interpreterName} is assigned and was emailed the booking details.`
         : result.email === "muted"
           ? `${result.interpreterName} is assigned. Email notifications are off for this interpreter, so no email was sent.`
@@ -741,7 +742,12 @@ export default function AssignmentDetailPage() {
  </div>
  </div>
  )}
- {!isEditLocked && hasAcceptedBooking && !isCancelled && (
+ {!isEditLocked && pastBooked && !isCancelled && (
+ <div data-past-job-note className="bg-sky-50 border border-sky-200 rounded-2xl px-5 py-3.5 text-sm text-sky-900 mb-6">
+ This job has already started or ended. You can still correct its details for the record and enter hours. Booked interpreters aren&apos;t emailed about changes to a past job.
+ </div>
+ )}
+ {!isEditLocked && hasAcceptedBooking && !pastBooked && !isCancelled && (
  <div className="bg-sky-50 border border-sky-200 rounded-2xl px-5 py-3.5 text-sm text-sky-900 mb-6">
  An interpreter is booked. The time zone and program are locked, but you can still change the date and times before the appointment starts, and edit the location, contacts, notes and credentials. When you save, each booked interpreter is emailed exactly what changed (plus an optional message from you), and the job is marked “Updated” in their app.
  </div>
@@ -1452,6 +1458,7 @@ export default function AssignmentDetailPage() {
       requestId={id}
       request={foundRequest}
       scheduleLocked={isScheduleLocked}
+      pastJob={pastBooked}
       editLocked={isEditLocked}
       editLockMessage={editLockMessage}
       recipients={messageRecipients}

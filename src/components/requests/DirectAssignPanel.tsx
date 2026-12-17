@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { assignInterpreterDirectly } from "@/app/actions/assignInterpreterDirectly";
+import { recordPastBooking } from "@/app/actions/recordPastBooking";
 import type { InterpreterFitStatus } from "@/lib/interpreterFit";
 import { InterpreterFitBadge } from "@/components/scheduling-ui";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
@@ -31,8 +32,8 @@ export interface DirectAssignSuccess {
   positionIndex: JobPosition;
   interpreterName: string;
   withdrawnOffers: number;
-  /** What happened to the booking-details email ("failed" = it could not be sent; staff can use "Resend details"). */
-  email: EmailOutcome | "failed";
+  /** What happened to the booking-details email ("failed" = it could not be sent; staff can use "Resend details"; "not_sent" = a past job, on purpose). */
+  email: EmailOutcome | "failed" | "not_sent";
 }
 
 interface DirectAssignPanelProps {
@@ -58,6 +59,8 @@ interface DirectAssignPanelProps {
   doNotBook?: string[];
   /** The job asks about travel time (ODHH in person or hybrid): staff may record the interpreter's answer. */
   travelEligible?: boolean;
+  /** "past": the job has started or ended, and staff record who worked it ("Record past booking": no offer, no emails). */
+  mode?: "direct" | "past";
 }
 
 /** Only the fits worth a warning; "not provided" / "not shared" just mean the agency can't tell. */
@@ -74,7 +77,8 @@ const pendingFor = (offers: ReadonlyArray<DirectAssignOfferRef>, position: JobPo
  * acceptance and their auto-book permission. Asks for one confirmation because it withdraws the pending offers
  * and emails the interpreter.
  */
-export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null, requestData, doNotBook = [], travelEligible = false }: DirectAssignPanelProps) => {
+export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, positionLabel, roster, fits, offers, onAssigned, onEngagedChange, lockedReason, requestedName = null, requestData, doNotBook = [], travelEligible = false, mode = "direct" }: DirectAssignPanelProps) => {
+  const past = mode === "past";
   const [selectedId, setSelectedId] = useState("");
   const [travel, setTravel] = useState<StaffTravelValue>(EMPTY_STAFF_TRAVEL);
   // Staff's own tick or untick; null = the picked person's default. Reset whenever the person changes.
@@ -87,7 +91,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
   const person = roster.find((r) => r.id === selectedId);
   const fitWarning = person ? FIT_WARNINGS[fits[person.id]] : undefined;
   const pending = pendingFor(offers, positionIndex);
-  const where = showPosition ? ` to Position ${positionLabel ?? positionIndex}` : "";
+  const where = showPosition ? ` ${past ? "in" : "to"} Position ${positionLabel ?? positionIndex}` : "";
   const clientRequested = clientRequestedChoice ?? clientRequestedStart(requestedName, person, requestData);
   const doNotBookName = doNotBookNameFor(roster, doNotBook, person?.id);
 
@@ -116,7 +120,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
     setAssigning(true);
     setError("");
     try {
-      const result = await assignInterpreterDirectly({ jobId, interpreterId: person.id, positionIndex, clientRequested, travel: travelEligible ? staffTravelInput(travel) : undefined });
+      const result = await (past ? recordPastBooking : assignInterpreterDirectly)({ jobId, interpreterId: person.id, positionIndex, clientRequested, travel: travelEligible ? staffTravelInput(travel) : undefined });
       if (!result.success) {
         setError(result.error);
         setConfirming(false);
@@ -138,16 +142,23 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
   return (
     <section
       className={`mt-6 rounded-xl border border-dashed border-gray-300 bg-white p-4 transition-opacity md:p-5 ${locked ? "opacity-50" : ""}`}
-      aria-label="Directly assign interpreter"
+      aria-label={past ? "Record past booking" : "Directly assign interpreter"}
       aria-disabled={locked}
     >
       <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
-      <h4 className="mb-1 text-sm font-semibold text-[var(--ink)]">Directly assign interpreter</h4>
+      <h4 className="mb-1 text-sm font-semibold text-[var(--ink)]">{past ? "Record past booking" : "Directly assign interpreter"}</h4>
       {lockedReason && <p role="status" className="mb-3 text-xs font-medium text-gray-700">{lockedReason}</p>}
+      {past ? (
+        <p className="mb-4 text-xs leading-relaxed text-gray-600">
+          This job has already started or ended. Record who worked it so hours, billing and state records can be entered. No offer is sent.
+          No emails are sent; the interpreter sees the job in their app to report hours.
+        </p>
+      ) : (
       <p className="mb-4 text-xs leading-relaxed text-gray-600">
         Agency override. Books the interpreter right now: no offer, no waiting for them to accept, and no auto-book permission needed.
         Availability is not enforced. Any pending offers for {showPosition ? `Position ${positionLabel ?? positionIndex}` : "this job"} are withdrawn.
       </p>
+      )}
 
       <SearchableSelect
         label="Interpreter"
@@ -170,15 +181,15 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
       {error && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{error}</p>}
 
       {confirming && person ? (
-        <div role="alertdialog" aria-label="Confirm direct assignment" className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
-          <p className="font-medium">Assign {person.name}{where} now?</p>
+        <div role="alertdialog" aria-label={past ? "Confirm past booking" : "Confirm direct assignment"} className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="font-medium">{past ? `Record ${person.name}${where} as having worked this job?` : `Assign ${person.name}${where} now?`}</p>
           <p className="mt-1 text-xs leading-relaxed">
             {pending > 0 ? `${pending} pending offer${pending === 1 ? "" : "s"} will be withdrawn. ` : ""}
-            {person.name} is booked immediately and emailed the booking details.
+            {past ? `${person.name} is booked on this past job. No emails are sent.` : `${person.name} is booked immediately and emailed the booking details.`}
           </p>
           <div className="mt-3 flex flex-wrap gap-3">
             <button type="button" onClick={assign} disabled={assigning} className="rounded-full bg-[var(--forest-bright)] px-5 py-2 text-sm font-medium text-white hover:bg-[var(--forest-bright-hover)] disabled:cursor-not-allowed disabled:opacity-60">
-              {assigning ? "Assigning…" : "Yes, assign now"}
+              {assigning ? (past ? "Recording…" : "Assigning…") : past ? "Yes, record booking" : "Yes, assign now"}
             </button>
             <button type="button" onClick={() => setConfirming(false)} disabled={assigning} className="rounded-full border border-gray-300 bg-white px-5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60">
               Cancel
@@ -192,7 +203,7 @@ export const DirectAssignPanel = ({ jobId, positionIndex, showPosition, position
           disabled={!person}
           className="mt-4 w-full rounded-full bg-[var(--forest-bright)] px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--forest-bright-hover)] disabled:cursor-not-allowed disabled:bg-[var(--sidebar-muted)] disabled:opacity-50 sm:w-auto"
         >
-          Assign directly
+          {past ? "Record past booking" : "Assign directly"}
         </button>
       )}
       </fieldset>

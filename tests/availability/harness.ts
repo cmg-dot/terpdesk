@@ -129,6 +129,8 @@ export async function install(): Promise<void> {
       return chain(name, fields);
     },
   });
+  // A transaction runs its callback against the same recorders (no rollback: a test sets up exactly what the code should find).
+  fake.transaction = async (fn: (tx: unknown) => unknown) => fn(fake);
   // Runtime "ALTER TABLE ... IF NOT EXISTS" helpers some readers call first: nothing to do against a stub.
   fake.execute = async () => {
     state.ops.push("execute");

@@ -73,7 +73,8 @@ export async function updateRequestAction(requestId: string, requested: UpdateRe
   const lock = await getRequestEditLock(requestId);
   if (lock.locked) return { success: false, error: lock.message };
   const payload = lock.booked ? stripLockedFields(requested) : requested;
-  const message = lock.booked ? cleanInterpreterMessage(requested.messageToInterpreter) : undefined;
+  // A past job (started or ended) is a record fix: nobody is messaged or emailed about it (jobUpdateNotice.ts announceEdit).
+  const message = lock.booked && !lock.past ? cleanInterpreterMessage(requested.messageToInterpreter) : undefined;
   const existing = rows[0];
   const existingData = (existing.data as any) || {};
   const existingDetails = existingData.details || {};
@@ -240,11 +241,11 @@ export async function updateRequestAction(requestId: string, requested: UpdateRe
   // Any move of the start or end, worked out from the stored instants (old and new). A booked job may move before it starts, but
   // only to a time every booked interpreter is free (bookedTimeEdit.ts); the first move keeps the booked window for billing.
   const timeChange = timeChangeOf(existing, { startsAt: startsAtIso, endsAt: endsAtIso });
-  if (timeChange && notice.booked.length > 0) {
+  if (timeChange && notice.booked.length > 0 && !lock.past) {
     const conflict = await bookedTimeConflict({ requestId, booked: notice.booked, window: timeChange.after }, { check: td_conflict, nameOf: getInterpreterDisplayName });
     if (conflict) return { success: false, error: conflict };
   }
-  const flag = detailsUpdateFlag(notice);
+  const flag = lock.past ? null : detailsUpdateFlag(notice);
   const finalData = withOriginalSchedule(flag ? { ...updatedData, detailsUpdate: flag } : updatedData, timeChange, lock.booked);
 
   // 4. Update Database Row
@@ -264,7 +265,7 @@ export async function updateRequestAction(requestId: string, requested: UpdateRe
     await recordTimeChange({ requestId, srn: existingData.intake?.odhhSrn ?? null, change: timeChange, userId: session.user.id ?? null, userEmail: session.user.email ?? null, actorLabel: session.user.name ?? "Agency staff" });
   }
 
-  const { notified } = await announceEdit(updated, notice, session.user.name ?? "Agency staff", recipient.message);
+  const { notified } = await announceEdit(updated, notice, session.user.name ?? "Agency staff", recipient.message, { past: lock.past, userId: session.user.id ?? null, userEmail: session.user.email ?? null });
 
   // 5. Revalidate All Platform Routes
   revalidatePath(`/requests/${requestId}`);

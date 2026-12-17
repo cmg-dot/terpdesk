@@ -57,17 +57,17 @@ export function OpenPosition({ view, ctx, actions }: Props) {
             {ctx.isAppointmentInProgress ? "This appointment is under way" : "This appointment's time has passed"}
           </p>
           <p className="mt-1 text-xs text-[var(--sage)]">
-            New offers can&apos;t be sent for a job that has started or ended. To offer it again, edit the request
-            to a future date and time.
+            New offers can&apos;t be sent for a job that has started or ended. If it was worked, record who worked it below; to offer it
+            again, edit the request to a future date and time.
           </p>
         </div>
       ) : (
         <OfferComposer view={view} ctx={ctx} actions={actions} />
       )}
 
-      {/* Works even while an offer is out: assigning withdraws it. Not offered once the job has started. */}
-      {ctx.isFutureAppointment && (
-        <DirectAssignPanel
+      {/* Works even while an offer is out: assigning withdraws it. Once the job has started it records who worked it instead (no emails). */}
+      <DirectAssignPanel
+          mode={ctx.isFutureAppointment ? "direct" : "past"}
           jobId={ctx.requestId}
           positionIndex={posIdx}
           showPosition={ctx.totalPositions > 1}
@@ -83,7 +83,6 @@ export function OpenPosition({ view, ctx, actions }: Props) {
           travelEligible={ctx.travelEligible === true}
           lockedReason={view.recipient && !activeOffer ? 'Direct assignment is paused while a recipient is selected for an offer above. Clear that selection to assign directly instead.' : undefined}
         />
-      )}
     </>
   );
 }

@@ -406,7 +406,9 @@ export default function EditRequestPage() {
   const isBookedRequest = realOffers.some((o: any) => (o.state || o.status) === 'accepted') ||
     ['assigned', 'booked', 'Fully staffed'].includes(existingRequest?.status);
   const isCancelledRequest = ['Cancelled', 'cancelled'].includes(existingRequest?.status);
-  const isEditLocked = isCancelledRequest || hasLivePendingOffer || (isBookedRequest && !Number.isNaN(apptStartMs) && nowMs >= apptStartMs);
+  // A booked job that has started or ended stays editable for the record (Josie, 2026-12-17); its interpreters aren't emailed about it.
+  const pastBooked = isBookedRequest && !Number.isNaN(apptStartMs) && nowMs >= apptStartMs;
+  const isEditLocked = isCancelledRequest || hasLivePendingOffer;
   // While an interpreter is booked, the time zone and program are fixed (the server ignores them too). The date and times can move
   // until the appointment starts; the server refuses a time any booked interpreter is not free for (bookedTimeEdit.ts).
   const isScheduleLocked = isBookedRequest && !isEditLocked;
@@ -418,12 +420,10 @@ export default function EditRequestPage() {
   useEffect(() => {
     setMessageRecipient((current) => current || recipientDefault);
   }, [recipientDefault]);
-  const needsRecipient = isScheduleLocked && Boolean(messageToInterpreter.trim()) && messageRecipients.length > 1 && !messageRecipient;
+  const needsRecipient = isScheduleLocked && !pastBooked && Boolean(messageToInterpreter.trim()) && messageRecipients.length > 1 && !messageRecipient;
   const editLockMessage = isCancelledRequest
     ? "This appointment was cancelled, so it can't be edited."
-    : hasLivePendingOffer
-      ? "This appointment can't be edited while an offer is waiting for a response. Once every pending offer has been accepted, declined or has expired, you can edit it."
-      : "This appointment has already started, so its booked details can no longer be edited.";
+    : "This appointment can't be edited while an offer is waiting for a response. Once every pending offer has been accepted, declined or has expired, you can edit it.";
 
   const handleChange = (field: keyof typeof formData, value: string | boolean) => {
     if (field === "requesterOrgOrContact") {
@@ -665,8 +665,8 @@ export default function EditRequestPage() {
         },
         prepNotes: formData.prepNotes,
         privateNotes: extrasPayload.privateNotes,
-        messageToInterpreter: isScheduleLocked ? messageToInterpreter : undefined,
-        messageRecipientId: isScheduleLocked && messageRecipient ? messageRecipient : undefined,
+        messageToInterpreter: isScheduleLocked && !pastBooked ? messageToInterpreter : undefined,
+        messageRecipientId: isScheduleLocked && !pastBooked && messageRecipient ? messageRecipient : undefined,
         activity: "updated just now",
         positions: formData.positions,
         requiredPositions: countFromLabel(formData.positions) ?? 1,
@@ -794,7 +794,12 @@ export default function EditRequestPage() {
  <span>{editLockMessage}</span>
  </div>
  )}
- {!isEditLocked && isBookedRequest && (
+ {!isEditLocked && pastBooked && (
+ <div data-past-job-note className="mt-4 bg-sky-50 border border-sky-200 text-sky-900 rounded-xl p-4 text-sm">
+ This job has already started or ended. You can still correct its details for the record; the time zone and program stay locked. Booked interpreters aren&apos;t emailed about changes to a past job.
+ </div>
+ )}
+ {!isEditLocked && isBookedRequest && !pastBooked && (
  <div className="mt-4 bg-sky-50 border border-sky-200 text-sky-900 rounded-xl p-4 text-sm">
  An interpreter is booked on this job, so the time zone and program are locked. You can still change the date and times before the appointment starts, and edit the location, contacts, notes and credentials. When you save, each booked interpreter is emailed exactly what changed (plus an optional message from you), and the job is marked “Updated” in their app.
  </div>
@@ -1229,8 +1234,8 @@ export default function EditRequestPage() {
  </Field>
  </div>
 
- {/* Message to the booked interpreter */}
- {isScheduleLocked && (
+ {/* Message to the booked interpreter (not on a past job: nobody is emailed about it) */}
+ {isScheduleLocked && !pastBooked && (
  <div className={cardClass}>
  <h2 className={sectionTitleClass}>Message to interpreter</h2>
  <Field

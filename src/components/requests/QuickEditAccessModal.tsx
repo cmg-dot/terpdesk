@@ -31,7 +31,9 @@ export interface QuickEditAccessModalProps {
   request: unknown;
   /** An interpreter is booked: the time zone is fixed (the date and times can move), and a message to them can be added. */
   scheduleLocked: boolean;
-  /** An offer is waiting or the appointment has started: nothing can be saved. */
+  /** A booked job that has started or ended: it can be corrected, but no message or email goes to the interpreters. */
+  pastJob?: boolean;
+  /** An offer is waiting: nothing can be saved. */
   editLocked: boolean;
   editLockMessage: string;
   recipients: readonly MessageRecipient[];
@@ -45,10 +47,10 @@ const sameRecipients = (a: readonly MessageRecipient[], b: readonly MessageRecip
 
 /** Re-render only when something the modal shows changed: the Request page re-renders constantly (a clock, polling) and must not drag this along. */
 const sameProps = (a: QuickEditAccessModalProps, b: QuickEditAccessModalProps): boolean =>
-  a.requestId === b.requestId && a.request === b.request && a.scheduleLocked === b.scheduleLocked && a.editLocked === b.editLocked &&
+  a.requestId === b.requestId && a.request === b.request && a.scheduleLocked === b.scheduleLocked && a.pastJob === b.pastJob && a.editLocked === b.editLocked &&
   a.editLockMessage === b.editLockMessage && a.onSaved === b.onSaved && a.onClose === b.onClose && sameRecipients(a.recipients, b.recipients);
 
-const ModalBody = memo(function ModalBody({ requestId, request, scheduleLocked, editLocked, editLockMessage, recipients, onSaved, onClose }: QuickEditAccessModalProps) {
+const ModalBody = memo(function ModalBody({ requestId, request, scheduleLocked, pastJob = false, editLocked, editLockMessage, recipients, onSaved, onClose }: QuickEditAccessModalProps) {
   // The whole form lives here, so a keystroke or a pick re-renders this modal only, never the Request page behind it.
   const [values, setValues] = useState<QuickEditValues>(() => initialQuickEditValues(request));
   const [message, setMessage] = useState("");
@@ -71,7 +73,7 @@ const ModalBody = memo(function ModalBody({ requestId, request, scheduleLocked, 
     setSaving(true);
     setError(null);
     try {
-      const result = await updateRequestDetails(quickEditPayload(requestId, values, scheduleLocked, message, recipientId));
+      const result = await updateRequestDetails(quickEditPayload(requestId, values, scheduleLocked, pastJob ? "" : message, recipientId));
       if (!result.success) return setError(result.error);
       // A moved time or changed detail makes this tab's cached dashboard figures out of date.
       invalidateKey("dashboard-summary");
@@ -118,7 +120,7 @@ const ModalBody = memo(function ModalBody({ requestId, request, scheduleLocked, 
 
             <QuickEditLocation values={values} onChange={change} />
 
-            {scheduleLocked && (
+            {scheduleLocked && !pastJob && (
               <div>
                 <label htmlFor="quick-edit-interpreter-message" className="mb-1 block text-xs font-medium text-gray-700">Message to interpreter (Optional)</label>
                 <textarea
