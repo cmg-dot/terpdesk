@@ -32,8 +32,9 @@ const FACE_FOLLOWS: ReadonlySet<MascotMood> = new Set<MascotMood>(["idle", "emai
  * the pointer. Decorative only (hidden from screen readers; the form says everything in words); with reduced motion it changes
  * pose without moving and its eyes stay put.
  */
-export const TerpMascot = ({ className }: { className?: string }) => {
-  const mood = useMascotMood();
+export const TerpMascot = ({ className, mood: shown }: { className?: string; /** A pose set by the page (the onboarding tour), else the sign-in form's. */ mood?: MascotMood }) => {
+  const formMood = useMascotMood();
+  const mood = shown ?? formMood;
   const reduce = Boolean(useReducedMotion());
   const poses = reduce ? STILL : MOVING;
   const wings = reduce ? STILL_WINGS : { left: LEFT_WING, right: RIGHT_WING };

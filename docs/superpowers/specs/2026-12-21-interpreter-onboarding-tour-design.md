@@ -46,6 +46,18 @@ needs keeping up to date. Secondary: a subtle, truthful mention of Interpreter P
   A missing or hidden target falls back to a centered card.
 - `/interpreter-settings` gets a "Take a quick tour" row linking to `/interpreter-home?tour=1`.
 
+## Motion and the owl (follow-up, approved 2026-12-21)
+
+- The animated sign-in owl (`TerpMascot`, new optional `mood` prop) perches outside the card's top-left corner
+  (`OWL_OVERHANG` in `lib/tourPlacement.ts`; the owl and card are placed as one box so the owl never leaves the screen).
+- Poses per step, reusing only the sign-in owl's friendly ones: welcome `idle` (waves, ASL signs on its tablet), offers
+  `wrongPortal` (points), Jobs and Calendar `email` (wings down, looking on), finish `success` (bounce, check on the tablet).
+  There are only four such poses, so Jobs and Calendar share one. A 3px bob adds life; reduced motion stills everything.
+- One overlay for the whole tour: the spotlight, its ring, the card and the owl stay mounted. With no target the spotlight is a
+  zero-size hole at the centre, so it grows and glides to the next target; the card springs to its new place; only the words
+  crossfade (0.14s) and the card's height follows them. Progress dots show the step (hidden from screen readers; "Step N of M"
+  says it in words).
+
 ## Approaches considered
 
 - **Custom on framer-motion (chosen):** matches theme tokens and dark mode, no new package.

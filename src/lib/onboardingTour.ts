@@ -1,3 +1,4 @@
+import type { MascotMood } from "@/lib/mascotPoses";
 import type { ProView } from "@/lib/subscription/entitlement";
 import { AGENCY_FREE } from "@/lib/subscription/copy";
 
@@ -18,6 +19,8 @@ export interface TourStep {
   target: TourTarget | null;
   title: string;
   body: string;
+  /** The sign-in owl's pose for this stop (lib/mascotPoses.ts): only its friendly ones, never the password or code poses. */
+  mood: MascotMood;
   pro?: { text: string; label: string; href: "/upgrade" };
 }
 
@@ -96,30 +99,35 @@ export function tourSteps({ firstName, proNudge }: { firstName: string; proNudge
       target: null,
       title: firstName ? `Welcome to terpDESK, ${firstName}!` : "Welcome to terpDESK!",
       body: `I'll show you around in four quick stops. ${AGENCY_FREE}`,
+      mood: "idle",
     },
     {
       id: "offers",
       target: "offers",
       title: "Your offers",
       body: "New requests from your agencies show up here. Accept or decline them right from Home.",
+      mood: "wrongPortal",
     },
     {
       id: "jobs",
       target: "nav-jobs",
       title: "Jobs",
       body: "Open your booked jobs, submit your hours, and reach the ODHH Verification Form for State jobs. Hours reminders stop once your hours are in.",
+      mood: "email",
     },
     {
       id: "calendar",
       target: "nav-calendar",
       title: "Calendar",
       body: "Switch between month, week and day, and block off time you are not available. A billable cancellation stays on in gray, marked Cancelled · billable.",
+      mood: "email",
     },
     {
       id: "settings",
       target: "nav-settings",
       title: "You're all set!",
       body: "Settings is where you change how terpDESK looks, choose which agencies may book you directly, see the emails you get, and replay this tour any time.",
+      mood: "success",
       ...(proNudge ? { pro: { ...PRO_NUDGE } } : {}),
     },
   ];

@@ -33,3 +33,12 @@ export function placeCard(
   if (viewport.h - target.bottom - GAP - GUTTER >= card.h) return { side: "below", left: centeredX, top: Math.round(target.bottom + GAP) };
   return { side: "above", left: centeredX, top: Math.round(Math.max(GUTTER, target.top - GAP - card.h)) };
 }
+
+/** How far the tour's owl stands out above and to the left of the card's top-left corner (TourCard draws it there). */
+export const OWL_OVERHANG = { top: 60, left: 12 } as const;
+
+/** The card's own corner, placed so the owl perched above it stays on screen too: the owl and the card are placed as one box. */
+export function placeTourCard(target: TargetRect | null, viewport: { w: number; h: number }, card: { w: number; h: number }): { side: CardSide; left: number; top: number } {
+  const box = placeCard(target, viewport, { w: card.w, h: card.h + OWL_OVERHANG.top });
+  return { ...box, top: box.top + OWL_OVERHANG.top };
+}

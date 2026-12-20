@@ -7,7 +7,7 @@ import { useInterpreterName } from "@/context/InterpreterNameContext";
 import { useOnboardingTour } from "@/hooks/useOnboardingTour";
 import { firstNameOf, tourSteps } from "@/lib/onboardingTour";
 import type { TourContext, TourTarget } from "@/lib/onboardingTour";
-import { placeCard } from "@/lib/tourPlacement";
+import { placeTourCard } from "@/lib/tourPlacement";
 import type { TargetRect } from "@/lib/tourPlacement";
 
 /** Room around the spotlit element, the card's widest, and the page dimming (inline, so the dark scheme's colour remap leaves it be). */
@@ -54,7 +54,8 @@ function TourOverlay({ index, setIndex, context, close }: OverlayProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
   const [rect, setRect] = useState<TargetRect | null>(null);
-  const [view, setView] = useState({ w: 1280, h: 800, cardH: 220 });
+  // Null until the first measurement (before the first paint), so nothing ever slides in from a guessed position.
+  const [view, setView] = useState<{ w: number; h: number; cardH: number } | null>(null);
 
   const measure = useCallback(() => {
     const el = findTarget(step.target);
@@ -70,7 +71,14 @@ function TourOverlay({ index, setIndex, context, close }: OverlayProps) {
     measure();
   }, [measure, reduce, step.target]);
 
+  // Once the card exists, measure again before it is painted, so it is placed by its real height.
+  const ready = view !== null;
+  useLayoutEffect(() => {
+    if (ready) measure();
+  }, [ready, measure]);
+
   useEffect(() => {
+    if (!ready) return;
     let frame = 0;
     const later = () => {
       cancelAnimationFrame(frame);
@@ -87,11 +95,11 @@ function TourOverlay({ index, setIndex, context, close }: OverlayProps) {
       window.removeEventListener("scroll", later);
       window.removeEventListener("resize", later);
     };
-  }, [measure]);
+  }, [measure, ready]);
 
   useEffect(() => {
     primaryRef.current?.focus({ preventScroll: true });
-  }, [index]);
+  }, [index, ready]);
 
   // Focus goes back where it was when the tour ends.
   useEffect(() => {
@@ -123,35 +131,48 @@ function TourOverlay({ index, setIndex, context, close }: OverlayProps) {
     return () => document.removeEventListener("keydown", onKey);
   }, [close]);
 
+  if (!view) return <div className="fixed inset-0 z-[90]" aria-hidden="true" />;
   const cardW = Math.min(CARD_MAX, view.w - 32);
-  const at = placeCard(rect, { w: view.w, h: view.h }, { w: cardW, h: view.cardH });
-  const move = reduce ? { duration: 0 } : { type: "spring" as const, stiffness: 320, damping: 32 };
+  const at = placeTourCard(rect, { w: view.w, h: view.h }, { w: cardW, h: view.cardH });
+  // With no target (the welcome) the spotlight is a hole of no size in the middle, so the dimming covers everything and the next
+  // step's spotlight grows out of it instead of appearing.
+  const hole = rect ?? { top: view.h / 2, left: view.w / 2, width: 0, height: 0 };
+  const move = reduce ? { duration: 0 } : { type: "spring" as const, stiffness: 260, damping: 30, mass: 0.9 };
 
   return (
-    <div className="fixed inset-0 z-[90]" data-onboarding-tour={step.id}>
-      {rect ? (
-        <>
-          {/* Clicks on the page wait until the tour is closed. */}
-          <div aria-hidden="true" className="absolute inset-0" />
-          <motion.div
-            aria-hidden="true"
-            data-tour-spotlight={step.target ?? ""}
-            className="pointer-events-none absolute rounded-2xl"
-            style={{ boxShadow: `0 0 0 2px #ffffff, 0 0 0 9999px ${DIM}` }}
-            initial={false}
-            animate={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height }}
-            transition={move}
-          />
-        </>
-      ) : (
-        <div aria-hidden="true" className="absolute inset-0" style={{ background: DIM }} />
-      )}
+    <motion.div
+      className="fixed inset-0 z-[90]"
+      data-onboarding-tour={step.id}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduce ? 0 : 0.2 }}
+    >
+      {/* Clicks on the page wait until the tour is closed. */}
+      <div aria-hidden="true" className="absolute inset-0" />
+      <motion.div
+        aria-hidden="true"
+        data-tour-spotlight={step.target ?? ""}
+        className="pointer-events-none absolute rounded-2xl"
+        style={{ boxShadow: `0 0 0 9999px ${DIM}` }}
+        initial={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height }}
+        animate={{ top: hole.top, left: hole.left, width: hole.width, height: hole.height }}
+        transition={move}
+      >
+        <motion.div
+          className="absolute inset-0 rounded-2xl"
+          style={{ boxShadow: "0 0 0 2px #ffffff" }}
+          initial={{ opacity: rect ? 1 : 0 }}
+          animate={{ opacity: rect ? 1 : 0 }}
+          transition={{ duration: reduce ? 0 : 0.2 }}
+        />
+      </motion.div>
       <motion.div
         ref={cardRef}
-        className="absolute"
+        data-tour-card-frame=""
+        className="absolute left-0 top-0"
         style={{ width: cardW }}
-        initial={reduce ? { opacity: 0, left: at.left, top: at.top } : { opacity: 0, scale: 0.94, left: at.left, top: at.top + 6 }}
-        animate={{ opacity: 1, scale: 1, left: at.left, top: at.top }}
+        initial={reduce ? { opacity: 0, x: at.left, y: at.top } : { opacity: 0, scale: 0.94, x: at.left, y: at.top + 8 }}
+        animate={{ opacity: 1, scale: 1, x: at.left, y: at.top }}
         transition={move}
       >
         <TourCard
@@ -166,6 +187,6 @@ function TourOverlay({ index, setIndex, context, close }: OverlayProps) {
           onClose={close}
         />
       </motion.div>
-    </div>
+    </motion.div>
   );
 }

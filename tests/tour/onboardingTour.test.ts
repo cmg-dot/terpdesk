@@ -153,6 +153,10 @@ describe("tourSteps", () => {
     assert.equal(tourSteps({ firstName: "", proNudge: false })[0].title, "Welcome to terpDESK!");
   });
 
+  it("the owl changes pose per step, using the sign-in owl's poses: waves, points, looks on, celebrates", () => {
+    assert.deepEqual(tourSteps({ firstName: "Kim", proNudge: false }).map((s) => s.mood), ["idle", "wrongPortal", "email", "email", "success"]);
+  });
+
   it("the Pro line is on the last step only when asked for, and links to /upgrade", () => {
     assert.ok(tourSteps({ firstName: "Kim", proNudge: false }).every((s) => !s.pro));
     const steps = tourSteps({ firstName: "Kim", proNudge: true });
