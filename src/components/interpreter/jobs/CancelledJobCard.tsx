@@ -6,8 +6,8 @@ import { jobDateLine } from "@/lib/interpreterJobDate";
 import { readFiledCancellation } from "@/lib/cancellationFiled";
 
 /**
- * A booking the agency cancelled. Where billing is off the card is plain: its details and prep materials are no longer available, so it
- * is not a link. Where billing is on it says "Cancelled · billable" or "Cancelled · not billable", and a billable one opens the job page,
+ * A booking the agency cancelled. Without a verdict (a voided or returned job) the card is plain: its details and prep materials are no
+ * longer available, so it is not a link. Otherwise it says "Cancelled · billable" or "Cancelled · not billable", and a billable one opens the job page,
  * where the cancellation form (or, on a State job, the ODHH Verification Form) is.
  */
 export function CancelledJobCard({ job }: { job: Job }) {

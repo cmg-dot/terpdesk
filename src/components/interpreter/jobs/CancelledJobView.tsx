@@ -12,8 +12,8 @@ import { ODHH_VERIFICATION_FORM_URL } from "@/lib/odhhPortal";
 const BACK = "inline-flex items-center justify-center gap-2 text-[14px] font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 px-6 py-2.5 rounded-full transition-colors";
 
 /**
- * The page for a job the agency cancelled. Where billing is off (production until sign-off) it is the plain notice it always was. Where
- * billing is on, it says whether the cancellation is billable, and a billable one opens the way to the cancellation form: the app's
+ * The page for a job the agency cancelled. It says whether the cancellation is billable (worked out whether or not the Billing module is
+ * on; a voided or returned job has no verdict and gets the plain notice), and a billable one opens the way to the cancellation form: the app's
  * hours form in cancellation mode, or, on a State job, the ODHH Verification Form (service not completed, with the cancellation as
  * the reason). The job's details stay withheld either way: only its title and date are shown.
  */

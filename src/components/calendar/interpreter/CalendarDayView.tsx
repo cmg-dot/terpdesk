@@ -1,8 +1,8 @@
 import { format } from "date-fns";
 import { HappeningNowBadge } from "@/components/HappeningNowBadge";
 import type { CalendarViewProps } from "@/components/calendar/interpreter/CalendarMonthView";
-import { appointmentsOnDay, busyBlocksOnDay, formatBusyBlockTimes, formatEventTimes, sortLiveFirst } from "@/lib/interpreterCalendar";
-import { isAppointmentHappeningNow } from "@/utils/happeningNow";
+import { CANCELLED_ENTRY } from "@/components/calendar/interpreter/CalendarMonthView";
+import { CANCELLED_BILLABLE_LABEL, appointmentsOnDay, busyBlocksOnDay, formatBusyBlockTimes, formatEventTimes, isLiveOnCalendar, sortLiveFirst } from "@/lib/interpreterCalendar";
 
 interface CalendarDayViewProps extends CalendarViewProps {
   /** "Block time on this day" (the page scrolls to the busy-time form). */
@@ -25,25 +25,30 @@ export function CalendarDayView({ currentDate, appointments, busyBlocks, persona
       ) : (
         <div className="flex flex-col gap-3 mb-6">
           {sortedJobs.map((appt) => {
-            const isHappening = isAppointmentHappeningNow(appt, currentTime);
+            const isHappening = isLiveOnCalendar(appt, currentTime);
             const timeStr = formatEventTimes(zone, appt.startsAt, appt.endsAt);
+            const cancelled = appt.cancelledBillable === true;
 
             return (
               <div
                 key={appt.id}
                 onClick={() => onOpenJob(appt.id)}
+                {...(cancelled ? { "data-cancelled-billable": appt.id } : {})}
                 className={`p-4 rounded-xl cursor-pointer transition-all ${
-                  isHappening
+                  cancelled
+                    ? CANCELLED_ENTRY
+                    : isHappening
                     ? "bg-emerald-600 text-white shadow-md ring-2 ring-emerald-400 hover:bg-emerald-700"
                     : "bg-[#E8EFEA] text-[var(--forest)] border border-[#D5E3DB] hover:opacity-90"
                 }`}
               >
                 <div className="space-y-1">
+                  {cancelled && <div className="text-[12px] font-semibold">{CANCELLED_BILLABLE_LABEL}</div>}
                   <div className="flex items-center gap-2">
                     {isHappening && <HappeningNowBadge size="sm" />}
                     <span className="text-[14px] font-semibold">{appt.title}</span>
                   </div>
-                  <div className={`text-[13px] ${isHappening ? "text-emerald-100" : "text-[var(--forest)]"}`}>{timeStr}</div>
+                  <div className={`text-[13px] ${cancelled ? "" : isHappening ? "text-emerald-100" : "text-[var(--forest)]"}`}>{timeStr}</div>
                 </div>
               </div>
             );

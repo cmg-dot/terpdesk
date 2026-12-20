@@ -10,6 +10,8 @@ export interface MyOverdueHours {
   isStateJob: boolean;
   endsAt: string;
   dueAt: string;
+  /** A billable cancellation: its form is what is due. */
+  cancelled: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ export async function getMyOverdueHours(): Promise<MyOverdueHours[]> {
   }
   try {
     const overdue = await loadOverdueHours({ interpreterId });
-    return overdue.map(({ offerId, isStateJob, endsAt, dueAt }) => ({ offerId, isStateJob, endsAt, dueAt }));
+    return overdue.map(({ offerId, isStateJob, endsAt, dueAt, cancelled }) => ({ offerId, isStateJob, endsAt, dueAt, cancelled }));
   } catch (err) {
     logError("getMyOverdueHours", err);
     return [];

@@ -71,7 +71,7 @@ export function RequestListCard({ req, currentTime }: { req: RequestListRow; cur
           <Building2 className="h-5 w-5 text-slate-400 shrink-0 mt-0.5" />
           <div className="flex flex-col gap-1">
             <span className="text-[13px] text-[var(--sage)]">{org}</span>
-            <span className="text-[13px] text-slate-400">{req.setting}</span>
+            <span className="text-[13px] text-slate-500">{req.setting}</span>
           </div>
         </div>
         <div className="flex items-start gap-3 w-full md:w-1/3">
@@ -80,7 +80,7 @@ export function RequestListCard({ req, currentTime }: { req: RequestListRow; cur
             <span className="text-[13px] text-[var(--sage)]">
               {format} · {location}
             </span>
-            <span className="text-[13px] text-slate-400 font-medium">{req.srn ? `SRN: ${req.srn}` : formatReference(req.id)}</span>
+            <span className="text-[13px] text-slate-500 font-medium">{req.srn ? `SRN: ${req.srn}` : formatReference(req.id)}</span>
           </div>
         </div>
         <div className="flex items-start gap-3 w-full md:w-1/3">

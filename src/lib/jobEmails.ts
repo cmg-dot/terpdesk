@@ -194,37 +194,55 @@ export function buildConfirmationEmail(s: JobSummary, name: string, detailsUrl: 
 /** The external portal where ODHH interpreters report the assignment (kept exactly as the state publishes it). */
 export const ODHH_ASSIGNMENT_REPORT_URL = ODHH_VERIFICATION_FORM_URL;
 
+interface OdhhPostJobReminderInput {
+  name: string;
+  summary: JobSummary;
+  /** The booking was cancelled with a billable outcome: the state's form reports the cancellation (Option B, 2026-12-20). */
+  cancelled?: boolean;
+}
+
 /**
- * "Post-Job Action Required" for an ODHH job that has ended: submit the hours in the state portal.
- * Restricted summary only (no address, client or notes). Throws if the email cannot be sent, so the caller can retry.
+ * "Post-Job Action Required" for an ODHH job that has ended: submit the hours in the state portal; for a billable cancellation, report it
+ * there with the service not completed. Restricted summary only (no address, client or notes). Pure.
  */
-export async function sendOdhhPostJobReminder(params: { to: string; name: string; summary: JobSummary }): Promise<void> {
+export function odhhPostJobReminderEmail(params: OdhhPostJobReminderInput): { subject: string; html: string; text: string } {
   const s = params.summary;
+  const title = params.cancelled ? "Billable cancellation to report" : "Post-job action required";
+  const line = params.cancelled
+    ? "our ODHH assignment was cancelled with short notice, so the cancellation is billable. Please report it in the ODHH Assignment Report portal: mark the service as not completed and give the cancellation as the reason, so you are paid."
+    : "our ODHH assignment has ended. Please submit your hours in the ODHH Assignment Report portal so you are paid.";
   const html = buildTerpDeskEmail({
-    title: interpreterEmailTitle("Post-job action required", s),
-    preheader: "Your ODHH assignment has ended. Please submit your hours.",
+    title: interpreterEmailTitle(title, s),
+    preheader: params.cancelled ? "Your ODHH assignment was cancelled with short notice. Please report it." : "Your ODHH assignment has ended. Please submit your hours.",
     bodyContent: `
-      <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">Post-job action required</h1>
-      <p style="margin:0 0 4px;">${params.name ? `Hi ${escapeHtml(params.name)}, y` : "Y"}our ODHH assignment has ended. Please submit your hours in the ODHH Assignment Report portal so you are paid.</p>
+      <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;">${title}</h1>
+      <p style="margin:0 0 4px;">${params.name ? `Hi ${escapeHtml(params.name)}, y` : "Y"}${escapeHtml(line)}</p>
       ${emailActionCard(`
         ${emailHeroButton("Submit via ODHH Portal", ODHH_ASSIGNMENT_REPORT_URL)}
         <p style="margin:10px 0 20px;font-size:12px;color:#6B7280;text-align:center;">Button not working? Copy this link: ${escapeHtml(ODHH_ASSIGNMENT_REPORT_URL)}</p>
         ${emailDetailsTable(summaryRows(s))}
       `)}
-      <p style="margin:0;font-size:13px;color:#6B7280;">If you already submitted these hours, you can ignore this reminder.</p>`,
+      <p style="margin:0;font-size:13px;color:#6B7280;">If you already submitted ${params.cancelled ? "it" : "these hours"}, you can ignore this reminder.</p>`,
   });
   const text = [
-    "Post-job action required.",
+    `${title}.`,
     "",
-    "Your ODHH assignment has ended. Please submit your hours in the ODHH Assignment Report portal so you are paid.",
+    `Y${line}`,
     "",
     summaryText(s),
     "",
     `Submit via ODHH Portal: ${ODHH_ASSIGNMENT_REPORT_URL}`,
     "",
-    "If you already submitted these hours, you can ignore this reminder.",
+    `If you already submitted ${params.cancelled ? "it" : "these hours"}, you can ignore this reminder.`,
   ].join("\n");
-  await sendEmail(params.to, `Post-job action required: submit your ODHH hours (${s.shortDate})`, html, text);
+  const subject = params.cancelled ? `Billable cancellation: report it to ODHH (${s.shortDate})` : `Post-job action required: submit your ODHH hours (${s.shortDate})`;
+  return { subject, html, text };
+}
+
+/** Sends odhhPostJobReminderEmail. Throws if the email cannot be sent, so the caller can retry. */
+export async function sendOdhhPostJobReminder(params: OdhhPostJobReminderInput & { to: string }): Promise<void> {
+  const email = odhhPostJobReminderEmail(params);
+  await sendEmail(params.to, email.subject, email.html, email.text);
 }
 
 /**

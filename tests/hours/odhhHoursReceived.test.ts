@@ -48,6 +48,10 @@ describe("the odhh-reminders cron", () => {
   const job = (data: Record<string, unknown>, interpreterId = ME) => ({
     requestId: REQ,
     interpreterId,
+    offerStatus: "accepted",
+    status: "booked",
+    canceledAt: null,
+    billingStatus: null,
     createdAt: new Date(),
     title: "t",
     data: { intake: { program: "WA ODHH", odhhSrn: "202788452" }, startsAt: new Date(Date.now() - 3 * 3_600_000).toISOString(), endsAt: new Date(Date.now() - 2 * 3_600_000).toISOString(), ...data },

@@ -3,7 +3,10 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { offers, requests, timesheets } from "@/db/schema";
 import { writeAuditLog } from "@/lib/audit";
-import { alertInterpreter } from "@/lib/lifecycleAlerts";
+import { loadCancellationRules } from "@/lib/cancellationRules";
+import { interpreterCancellationVerdict } from "@/lib/interpreterCancellation";
+import { alertInterpreter, cancelAlertEvent } from "@/lib/lifecycleAlerts";
+import { isStateJobRequest } from "@/lib/stateJob";
 import { logError } from "@/lib/logError";
 import { notifyInterpreter } from "@/lib/notifications";
 import { hasSubmittedHours } from "@/lib/onsiteSignature";
@@ -144,13 +147,17 @@ export async function afterCancel(requestId: string, result: CancelledResult, af
     await writeAuditLog({ userId: after.audit.userId, userEmail: after.audit.userEmail, action: after.audit.action, details: `requestId=${requestId}; interpreters=${new Set(result.live.map((o) => o.interpreterId)).size}${after.audit.details ? `; ${after.audit.details}` : ""}` });
   }
 
+  // A billable cancellation asks the booked interpreter for the State's form or the cancellation form (Option B, 2026-12-20).
+  const bookedEvent = result.live.some((o) => o.status === "accepted")
+    ? cancelAlertEvent(interpreterCancellationVerdict(result.updated, await loadCancellationRules()), isStateJobRequest(result.updated))
+    : "booking_cancelled";
   const notified = new Set<string>();
   for (const offer of result.live) {
     if (notified.has(offer.interpreterId)) continue;
     notified.add(offer.interpreterId);
     const booking = result.live.find((o) => o.interpreterId === offer.interpreterId && o.status === "accepted");
     if (booking) {
-      await alertInterpreter({ event: "booking_cancelled", requestId, interpreterId: offer.interpreterId, offerId: booking.id });
+      await alertInterpreter({ event: bookedEvent, requestId, interpreterId: offer.interpreterId, offerId: booking.id });
     } else {
       await notifyInterpreter(offer.interpreterId, { type: "job", href: "/jobs", title: "Offer withdrawn", message: "An offer you received was withdrawn because the appointment was cancelled." });
     }

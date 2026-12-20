@@ -1,7 +1,10 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { offers, requests, timesheets } from "@/db/schema";
 import { HOURS_SLA_BUSINESS_HOURS, addBusinessHours, hoursSlaStart } from "@/lib/businessHours";
+import { loadCancellationRules } from "@/lib/cancellationRules";
+import { DEFAULT_CANCELLATION_RULES, interpreterCancellationVerdict } from "@/lib/interpreterCancellation";
+import type { CancellationRules } from "@/lib/interpreterCancellation";
 import { isPlainSingle, positionOfOffer } from "@/lib/positions";
 import { isStateJobRequest } from "@/lib/stateJob";
 import { isVoidedData } from "@/lib/voidReasons";
@@ -26,6 +29,8 @@ export interface OverdueHours {
   /** UTC ISO instants. */
   endsAt: string;
   dueAt: string;
+  /** A booking the agency cancelled with a billable outcome: its form (the State's, or the cancellation form) is what is due. */
+  cancelled: boolean;
 }
 
 /** The fields of an accepted booking the rule reads. */
@@ -37,6 +42,37 @@ export interface BookingRow {
   isStateJob: boolean | null;
   createdAt: Date;
   data: unknown;
+  /** Set by markBillableCancelled: a cancelled booking whose cancellation is billable (anything else cancelled is left out). */
+  cancelledBillable?: boolean;
+}
+
+/** A booking as the reminders read it, before markBillableCancelled decides which cancelled ones still need a form. */
+export interface ReminderBookingRow {
+  offerStatus: string;
+  status: string;
+  canceledAt: Date | null;
+  billingStatus: string | null;
+  createdAt: Date;
+  data: unknown;
+}
+
+const requestCancelled = (row: ReminderBookingRow): boolean => Boolean(row.canceledAt) || /^cancel+ed$/i.test(String(row.status ?? "").trim());
+
+/**
+ * The bookings the reminders cover (Option B, 2026-12-20): live accepted bookings, and cancelled ones (including an older accepted
+ * booking left on a cancelled job) whose cancellation is billable. Not billable, voided or returned: dropped. Pure.
+ */
+export function markBillableCancelled<T extends ReminderBookingRow>(rows: readonly T[], rules: CancellationRules): (T & { cancelledBillable: boolean })[] {
+  const out: (T & { cancelledBillable: boolean })[] = [];
+  for (const row of rows) {
+    const cancelled = row.offerStatus === "cancelled" || (row.offerStatus === "accepted" && requestCancelled(row));
+    if (!cancelled) {
+      if (row.offerStatus === "accepted") out.push({ ...row, cancelledBillable: false });
+      continue;
+    }
+    if (interpreterCancellationVerdict(row, rules)?.billable) out.push({ ...row, cancelledBillable: true });
+  }
+  return out;
 }
 
 /** Request statuses that mean hours are already in (one-position jobs), and the ones that close a team job. */
@@ -63,8 +99,15 @@ export function findOverdue(rows: readonly BookingRow[], submittedSheets: Readon
     if (seen.has(row.offerId)) continue;
     seen.add(row.offerId);
     const status = (row.status ?? "").toLowerCase();
-    if (status.includes("cancel") || status.includes("draft") || isVoidedData(row.data)) continue;
-    if ((isPlainSingle(row.data) ? HOURS_IN_STATUSES : TEAM_CLOSED_STATUSES).includes(status)) continue;
+    const cancelled = row.cancelledBillable === true;
+    if (isVoidedData(row.data)) continue;
+    if (!cancelled) {
+      if (status.includes("cancel") || status.includes("draft")) continue;
+      if ((isPlainSingle(row.data) ? HOURS_IN_STATUSES : TEAM_CLOSED_STATUSES).includes(status)) continue;
+    }
+    const isStateJob = isStateJobRequest({ isStateJob: row.isStateJob, data: row.data });
+    // A billable State cancellation is done once staff mark the state's hours received.
+    if (cancelled && isStateJob && asObject(asObject(row.data).intake).odhhHoursReceived === true) continue;
     const position = positionOfOffer(asObject(row.data).offerPositions, row.offerId);
     if (positionHasHours(row.data, position) || submittedSheets.has(`${row.requestId}:${row.interpreterId}`)) continue;
     // A state report arrived but is waiting for staff to match it to someone: never nag while that is open.
@@ -85,9 +128,10 @@ export function findOverdue(rows: readonly BookingRow[], submittedSheets: Readon
       offerId: row.offerId,
       interpreterId: row.interpreterId,
       position,
-      isStateJob: isStateJobRequest({ isStateJob: row.isStateJob, data: row.data }),
+      isStateJob,
       endsAt: endsAt.toISOString(),
       dueAt: dueAt.toISOString(),
+      cancelled,
     });
   }
   return out.sort((a, b) => a.dueAt.localeCompare(b.dueAt));
@@ -96,13 +140,16 @@ export function findOverdue(rows: readonly BookingRow[], submittedSheets: Readon
 /** Overdue bookings now, for one interpreter (their banner) or everyone (the cron). */
 export async function loadOverdueHours(opts: { interpreterId?: string; now?: Date } = {}): Promise<OverdueHours[]> {
   const now = opts.now ?? new Date();
-  const conditions = [eq(offers.status, "accepted"), isNull(requests.canceledAt)];
+  // Live bookings and cancelled ones; markBillableCancelled keeps the cancelled ones whose cancellation is billable.
+  const conditions = [inArray(offers.status, ["accepted", "cancelled"])];
   if (opts.interpreterId) conditions.push(eq(offers.interpreterId, opts.interpreterId));
-  const rows = await db
-    .select({ offerId: offers.id, requestId: offers.requestId, interpreterId: offers.interpreterId, status: requests.status, isStateJob: requests.isStateJob, createdAt: requests.createdAt, data: requests.data })
+  const read = await db
+    .select({ offerId: offers.id, requestId: offers.requestId, interpreterId: offers.interpreterId, offerStatus: offers.status, status: requests.status, canceledAt: requests.canceledAt, billingStatus: requests.billingStatus, isStateJob: requests.isStateJob, createdAt: requests.createdAt, data: requests.data })
     .from(offers)
     .innerJoin(requests, eq(offers.requestId, requests.id))
     .where(and(...conditions));
+  const anyCancelled = read.some((r) => r.offerStatus === "cancelled" || Boolean(r.canceledAt));
+  const rows = markBillableCancelled(read, anyCancelled ? await loadCancellationRules() : DEFAULT_CANCELLATION_RULES);
   if (rows.length === 0) return [];
   const sheets = await db
     .select({ requestId: timesheets.requestId, interpreterId: timesheets.interpreterId })

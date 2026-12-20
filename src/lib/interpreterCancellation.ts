@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { calendarFrom, judgeCancellation } from "@/lib/billing/businessCalendar";
+import { closedJobKind } from "@/lib/closedJob";
 import { waStateHolidays } from "@/lib/billing/holidays";
 import { asObject, str } from "@/lib/billing/loose";
 import { DEFAULT_BILLING_SETTINGS } from "@/lib/billing/settings";
@@ -84,6 +85,14 @@ export function cancellationOf(req: CancelledRequest, rules: CancellationRules =
   const holidays = rules.holidays ?? Array.from(new Set([yearOf(cancelledAt), yearOf(startsAt)])).flatMap((y) => waStateHolidays(y).map((h) => h.date));
   const judged = judgeCancellation(cancelledAt, startsAt, calendarFrom(rules.settings, holidays), rules.settings.cancelNoticeBusinessDays);
   return { billable: judged.suggested === "cancelled_billable", cancelledAt: iso };
+}
+
+/**
+ * The verdict for a closed booking, whatever NEXT_PUBLIC_BILLING_ENABLED says (Option B, 2026-12-20): null unless the job is a plain
+ * cancellation, so a voided or returned job ("unable to fill") is never billable.
+ */
+export function interpreterCancellationVerdict(req: CancelledRequest & { status?: string | null }, rules: CancellationRules = DEFAULT_CANCELLATION_RULES): InterpreterCancellation | null {
+  return closedJobKind(req) === "cancelled" ? cancellationOf(req, rules) : null;
 }
 
 /** The line above the cancellation form. Travel is mentioned only where it can be reported (ODHH in person or hybrid: lib/travelEligibility.ts). */

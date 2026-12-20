@@ -1,8 +1,8 @@
 import { format } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 import type { CalendarViewProps } from "@/components/calendar/interpreter/CalendarMonthView";
-import { appointmentsOnDay, busyBlocksOnDay, formatBusyBlockTimes, formatEventTimes } from "@/lib/interpreterCalendar";
-import { isAppointmentHappeningNow } from "@/utils/happeningNow";
+import { CANCELLED_ENTRY } from "@/components/calendar/interpreter/CalendarMonthView";
+import { CANCELLED_BILLABLE_LABEL, appointmentsOnDay, busyBlocksOnDay, formatBusyBlockTimes, formatEventTimes, isLiveOnCalendar } from "@/lib/interpreterCalendar";
 
 interface CalendarWeekViewProps extends CalendarViewProps {
   /** A click on an empty slot (the page scrolls to the busy-time form). */
@@ -81,23 +81,28 @@ export function CalendarWeekView({ currentDate, appointments, busyBlocks, person
                       const top = minutesOfDay(startD, zone);
                       const durationMin = Math.max(15, Math.round((endD.getTime() - startD.getTime()) / 60000));
                       const height = Math.max(durationMin, 36);
-                      const isHappening = isAppointmentHappeningNow(appt, currentTime);
+                      const isHappening = isLiveOnCalendar(appt, currentTime);
                       const timeLabel = formatEventTimes(zone, appt.startsAt, appt.endsAt);
+                      const cancelled = appt.cancelledBillable === true;
 
                       return (
                         <button
                           type="button"
                           key={appt.id}
                           data-week-job={appt.id}
-                          aria-label={`${appt.title}, ${timeLabel}`}
+                          {...(cancelled ? { "data-cancelled-billable": appt.id } : {})}
+                          aria-label={`${cancelled ? `${CANCELLED_BILLABLE_LABEL}: ` : ""}${appt.title}, ${timeLabel}`}
                           onClick={(e) => { e.stopPropagation(); onOpenJob(appt.id); }}
                           className={`absolute left-1 right-1 block text-left rounded-lg p-2 overflow-hidden cursor-pointer transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--forest)] ${
-                            isHappening
+                            cancelled
+                              ? `${CANCELLED_ENTRY} z-10`
+                              : isHappening
                               ? "bg-emerald-600 text-white border-2 border-emerald-400 z-20 shadow-md ring-2 ring-emerald-500/40"
                               : "bg-[#E8EFEA] border border-[#D5E3DB] z-10 shadow-sm hover:shadow-md"
                           }`}
                           style={{ top: `${top}px`, height: `${height}px` }}
                         >
+                          {cancelled && <span className="block text-[10px] font-semibold truncate">{CANCELLED_BILLABLE_LABEL}</span>}
                           {isHappening && (
                             <span className="flex items-center gap-1 mb-1">
                               <span className="relative flex h-2 w-2 shrink-0">
@@ -107,8 +112,8 @@ export function CalendarWeekView({ currentDate, appointments, busyBlocks, person
                               <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-100">Live now</span>
                             </span>
                           )}
-                          <span className={`block text-[11px] font-semibold truncate ${isHappening ? "text-white" : "text-[var(--forest)]"}`}>{appt.title}</span>
-                          <span className={`block text-[10px] mt-0.5 truncate ${isHappening ? "text-emerald-100" : "text-[var(--forest-deep)]"}`}>{timeLabel}</span>
+                          <span className={`block text-[11px] font-semibold truncate ${cancelled ? "" : isHappening ? "text-white" : "text-[var(--forest)]"}`}>{appt.title}</span>
+                          <span className={`block text-[10px] mt-0.5 truncate ${cancelled ? "" : isHappening ? "text-emerald-100" : "text-[var(--forest-deep)]"}`}>{timeLabel}</span>
                         </button>
                       );
                     })}

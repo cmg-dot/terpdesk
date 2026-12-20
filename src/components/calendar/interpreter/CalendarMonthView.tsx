@@ -1,6 +1,8 @@
-import { appointmentsOnDay, busyBlocksOnDay, formatBusyBlockTimes, formatEventTimes, sortLiveFirst } from "@/lib/interpreterCalendar";
+import { CANCELLED_BILLABLE_LABEL, appointmentsOnDay, busyBlocksOnDay, formatBusyBlockTimes, formatEventTimes, isLiveOnCalendar, sortLiveFirst } from "@/lib/interpreterCalendar";
 import type { CalendarAppointment, CalendarBusyBlock } from "@/lib/interpreterCalendar";
-import { isAppointmentHappeningNow } from "@/utils/happeningNow";
+
+/** A billable cancelled booking, in every view: gray with a dashed edge, still clickable (it opens the job to bill it). */
+export const CANCELLED_ENTRY = "bg-gray-100 text-gray-600 border border-dashed border-gray-400 hover:bg-gray-200";
 
 export interface CalendarViewProps {
   /** The day being shown (a local date; its year, month and day are what count). */
@@ -59,19 +61,23 @@ export function CalendarMonthView({ currentDate, appointments, busyBlocks, perso
                     <span className="font-semibold text-gray-700">{dayNumber}</span>
                     <div className="mt-1 flex flex-col gap-1 overflow-y-auto max-h-[160px]">
                       {sortedDayAppts.map((appt) => {
-                        const isHappening = isAppointmentHappeningNow(appt, currentTime);
+                        const isHappening = isLiveOnCalendar(appt, currentTime);
                         const timeStr = formatEventTimes(zone, appt.startsAt, appt.endsAt);
 
                         return (
                           <div
                             key={appt.id}
                             onClick={() => onOpenJob(appt.id)}
+                            {...(appt.cancelledBillable ? { "data-cancelled-billable": appt.id } : {})}
                             className={`px-2 py-1.5 rounded-md cursor-pointer transition-all ${
-                              isHappening
+                              appt.cancelledBillable
+                                ? CANCELLED_ENTRY
+                                : isHappening
                                 ? "bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-400 hover:bg-emerald-700"
                                 : "bg-[#E8EFEA] text-[var(--forest)] border border-[#D5E3DB] hover:opacity-85"
                             }`}
                           >
+                            {appt.cancelledBillable && <div className="text-[10px] font-semibold leading-tight mb-0.5">{CANCELLED_BILLABLE_LABEL}</div>}
                             {isHappening && (
                               <div className="flex items-center gap-1 mb-0.5">
                                 <span className="relative flex h-1.5 w-1.5 shrink-0">

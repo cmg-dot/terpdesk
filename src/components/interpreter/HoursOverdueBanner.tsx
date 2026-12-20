@@ -16,6 +16,26 @@ const due = (iso: string): string => formatInTimeZone(new Date(iso), ZONE, "EEE,
 const button =
   "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-red-300 bg-white px-3.5 py-1.5 text-xs font-medium text-red-900 transition-colors hover:bg-red-100";
 
+/** One overdue booking: a billable cancellation is named as one and points at its form (Option B, 2026-12-20). */
+export function OverdueItem({ item }: { item: MyOverdueHours }) {
+  return (
+    <li className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+      <span>
+        {item.cancelled ? `Cancelled assignment on ${day(item.endsAt)} (billable): form due ${due(item.dueAt)}` : `Assignment on ${day(item.endsAt)}: due ${due(item.dueAt)}`}
+      </span>
+      {item.isStateJob ? (
+        <a href={ODHH_VERIFICATION_FORM_URL} target="_blank" rel="noopener noreferrer" className={button}>
+          ODHH Verification Form
+          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
+      ) : (
+        <Link href={`/jobs/${item.offerId}`} className={button}>{item.cancelled ? "Submit cancellation form" : "Submit hours"}</Link>
+      )}
+    </li>
+  );
+}
+
 /**
  * "Hours overdue": stays on the interpreter's home and Jobs pages for every booking past its 48-business-hour deadline (Mon-Fri,
  * Pacific) until hours arrive. Worked out by the server on each visit, so it is exact; it shows nothing while loading or on error.
@@ -46,20 +66,7 @@ export function HoursOverdueBanner() {
           </p>
           <ul className="space-y-1.5">
             {items.slice(0, SHOWN).map((item) => (
-              <li key={item.offerId} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
-                <span>
-                  Assignment on {day(item.endsAt)}: due {due(item.dueAt)}
-                </span>
-                {item.isStateJob ? (
-                  <a href={ODHH_VERIFICATION_FORM_URL} target="_blank" rel="noopener noreferrer" className={button}>
-                    ODHH Verification Form
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    <span className="sr-only">(opens in a new tab)</span>
-                  </a>
-                ) : (
-                  <Link href={`/jobs/${item.offerId}`} className={button}>Submit hours</Link>
-                )}
-              </li>
+              <OverdueItem key={item.offerId} item={item} />
             ))}
           </ul>
           {more > 0 && <p className="text-xs text-red-800">And {more} more under Jobs → Needs hours.</p>}

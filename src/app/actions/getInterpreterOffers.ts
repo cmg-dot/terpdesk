@@ -13,9 +13,8 @@ import { isTravelTimeEligible } from "@/lib/travelEligibility";
 import { interpreterJobView } from "@/lib/interpreterJobData";
 import { latestSheetsByRequest, resolveOwnHours } from "@/lib/ownHours";
 import { DEFAULT_AGENCY_NAME } from "@/lib/agency";
-import { BILLING_ENABLED } from "@/lib/billing/enabled";
-import { loadCancellationRules } from "@/lib/cancellationSubmission";
-import { cancellationOf } from "@/lib/interpreterCancellation";
+import { loadCancellationRules } from "@/lib/cancellationRules";
+import { interpreterCancellationVerdict } from "@/lib/interpreterCancellation";
 import { jobHeadline } from "@/lib/jobHeadline";
 
 type Loose = Record<string, unknown>;
@@ -90,9 +89,9 @@ export async function fetchInterpreterOffers(_interpreterEmail?: string) {
   // Magic-link timesheets this interpreter submitted (also covers ones sent before they were mirrored into the request).
   const sheetByRequest = await latestSheetsByRequest(interpreter.id);
 
-  // Where billing is on, a cancelled booking carries billing's verdict (billable or not) so the interpreter sees which it is. Only
-  // loaded when there is a cancelled booking to judge.
-  const hasCancelledBooking = BILLING_ENABLED && offersData.some((row) => row.offer.status === 'cancelled' || (row.offer.status === 'accepted' && Boolean(row.request.canceledAt)));
+  // A cancelled booking carries billing's verdict (billable or not) so the interpreter sees which it is, whether or not the Billing
+  // module is switched on (Option B, 2026-12-20). Only loaded when there is a cancelled booking to judge.
+  const hasCancelledBooking = offersData.some((row) => row.offer.status === 'cancelled' || (row.offer.status === 'accepted' && Boolean(row.request.canceledAt)));
   const cancellationRules = hasCancelledBooking ? await loadCancellationRules() : null;
 
   return offersData.map(row => {
@@ -178,8 +177,8 @@ export async function fetchInterpreterOffers(_interpreterEmail?: string) {
       // A live offer's notes, scrubbed of the client's details, and the mental health yes / no (never the billing modifier).
       offerNotes: job.offerNotes,
       offerNotesRemoved: job.offerNotesRemoved,
-      // Billing's verdict on a cancelled booking (billing on only): billable or not, and when. Never any job detail.
-      cancellation: cancellationRules && effectiveOfferStatus === 'cancelled' ? cancellationOf(row.request, cancellationRules) : null,
+      // Billing's verdict on a cancelled booking: billable or not, and when. None on a voided or returned job. Never any job detail.
+      cancellation: cancellationRules && effectiveOfferStatus === 'cancelled' ? interpreterCancellationVerdict(row.request, cancellationRules) : null,
       mentalHealth: job.mentalHealth,
       interpreterNotes: job.interpreterNotes,
       // The client's name reaches only an interpreter who is booked (null on an offer); see interpreterJobData.ts.

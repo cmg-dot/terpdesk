@@ -70,6 +70,7 @@ export async function GET(request: Request) {
           name,
           dueAt: new Date(item.dueAt),
           isStateJob: item.isStateJob,
+          cancelled: item.cancelled,
           jobUrl: person.userId ? `${getBaseUrl()}/jobs/${item.offerId}` : null,
         });
         const outcome = await sendEmail(person.email, email.subject, email.html, email.text);

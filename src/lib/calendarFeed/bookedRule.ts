@@ -5,6 +5,8 @@
  * and that list gets its status from fetchInterpreterOffers: an accepted offer on a cancelled request reads "cancelled", a pending one
  * "withdrawn", any other offer keeps its own status. The feed must show the same jobs the page does, so this is that rule, written once
  * for the server, and tests/calendarFeed/parity.test.ts runs both over the same cases (and checks the action still carries the rule).
+ * One deliberate difference (2026-12-20): the page also keeps a billable cancelled booking, grayed out, so it can be billed; the feed
+ * leaves it out until Josie decides whether outside calendars should show it.
  */
 
 export interface RequestLike {

@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { agencyInbox, interpreters, offers, requests, timesheets } from "@/db/schema";
 import { stateHoursReported } from "@/lib/odhhHoursReceived";
 import { srnOf } from "@/utils/statusEngine";
 import { isCronAuthorized } from "@/lib/cronAuth";
+import { loadCancellationRules } from "@/lib/cancellationRules";
 import { getInterpreterDisplayName } from "@/lib/displayName";
+import { markBillableCancelled } from "@/lib/hoursOverdue";
+import { DEFAULT_CANCELLATION_RULES } from "@/lib/interpreterCancellation";
 import { sendOdhhPostJobReminder } from "@/lib/jobEmails";
 import { summarizeJob } from "@/lib/jobSummary";
-import { resolveRequestTimes } from "@/utils/timezone";
+import { odhhPostJobDue } from "@/lib/odhhPostJobReminder";
 import { logError } from "@/lib/logError";
 
 export const dynamic = "force-dynamic";
@@ -18,17 +21,12 @@ const LOOKBACK_DAYS = Number(process.env.CRON_ODHH_LOOKBACK_DAYS) || 2;
 /** Upper bound per run to stay inside serverless time limits; the rest go out on the next run. */
 const MAX_PER_RUN = 50;
 
-const isOdhhProgram = (data: unknown): boolean => {
-  const d = (data ?? {}) as { intake?: { program?: string }; program?: string };
-  const program = String(d.intake?.program ?? d.program ?? "");
-  return program === "WA ODHH" || program === "wa_odhh";
-};
-
 /**
  * ODHH post-job reminder (Vercel Cron, see vercel.json). For every ODHH job whose scheduled end has passed, emails each
- * booked interpreter once: "Post-Job Action Required" with the ODHH Assignment Report link.
+ * booked interpreter once: "Post-Job Action Required" with the ODHH Assignment Report link. A booking cancelled with a billable outcome
+ * gets the same reminder, worded for reporting the cancellation (lib/odhhPostJobReminder.ts).
  *
- * Skipped: cancelled jobs, other programs (Apple Health / agency), jobs whose hours are already logged in terpDESK, jobs whose
+ * Skipped: cancellations that are not billable (and voided or returned jobs), other programs (Apple Health / agency), jobs whose hours are already logged in terpDESK, jobs whose
  * hours the state already has (staff marked them received, or its reports are in: lib/odhhHoursReceived.ts), and interpreters
  * already reminded for that job. Each send is claimed in the database first, so overlapping runs
  * cannot double-send; a failed send releases the claim and is retried on the next run.
@@ -42,36 +40,15 @@ export async function GET(request: Request) {
   const earliestEndMs = nowMs - LOOKBACK_DAYS * 24 * 60 * 60 * 1000;
 
   try {
-    const booked = await db
-      .select({ requestId: offers.requestId, interpreterId: offers.interpreterId, createdAt: requests.createdAt, data: requests.data, title: requests.title })
+    // Live bookings, and cancelled ones whose cancellation is billable (reported on the same form; Option B, 2026-12-20).
+    const read = await db
+      .select({ requestId: offers.requestId, interpreterId: offers.interpreterId, offerStatus: offers.status, status: requests.status, canceledAt: requests.canceledAt, billingStatus: requests.billingStatus, createdAt: requests.createdAt, data: requests.data, title: requests.title })
       .from(offers)
       .innerJoin(requests, eq(offers.requestId, requests.id))
-      .where(and(eq(offers.status, "accepted"), isNull(requests.canceledAt)));
-
-    const due: { requestId: string; interpreterId: string; row: (typeof booked)[number] }[] = [];
-    const seen = new Set<string>();
-    // How many interpreters are booked on each job: a team job needs a state report for each of them.
-    const bookedOn = new Map<string, number>();
-    for (const key of Array.from(new Set(booked.map((row) => `${row.requestId}:${row.interpreterId}`)))) {
-      const requestId = key.slice(0, key.indexOf(":"));
-      bookedOn.set(requestId, (bookedOn.get(requestId) ?? 0) + 1);
-    }
-    for (const row of booked) {
-      const key = `${row.requestId}:${row.interpreterId}`;
-      if (seen.has(key) || !isOdhhProgram(row.data)) continue;
-      seen.add(key);
-      const sent = ((row.data ?? {}) as { odhhRemindersSent?: Record<string, string> }).odhhRemindersSent ?? {};
-      if (sent[row.interpreterId]) continue;
-      let endMs = NaN;
-      try {
-        endMs = new Date(resolveRequestTimes({ createdAt: row.createdAt, data: row.data }).endsAt).getTime();
-      } catch {
-        continue;
-      }
-      if (Number.isNaN(endMs) || endMs > nowMs || endMs < earliestEndMs) continue;
-      due.push({ requestId: row.requestId, interpreterId: row.interpreterId, row });
-      if (due.length >= MAX_PER_RUN) break;
-    }
+      .where(inArray(offers.status, ["accepted", "cancelled"]));
+    const anyCancelled = read.some((r) => r.offerStatus === "cancelled" || Boolean(r.canceledAt));
+    const booked = markBillableCancelled(read, anyCancelled ? await loadCancellationRules() : DEFAULT_CANCELLATION_RULES);
+    const { jobs: due, bookedOn } = odhhPostJobDue(booked, nowMs, earliestEndMs, MAX_PER_RUN);
 
     let sentCount = 0;
     let skipped = 0;
@@ -121,7 +98,7 @@ export async function GET(request: Request) {
 
       try {
         const name = (await getInterpreterDisplayName(job.interpreterId).catch(() => null)) ?? "";
-        await sendOdhhPostJobReminder({ to: interpreter.email, name, summary: summarizeJob({ id: job.requestId, ...job.row }) });
+        await sendOdhhPostJobReminder({ to: interpreter.email, name, summary: summarizeJob({ id: job.requestId, ...job.row }), cancelled: job.cancelled });
         sentCount++;
       } catch {
         // Release the claim so the next run retries. Never log the error: it can echo the recipient address.

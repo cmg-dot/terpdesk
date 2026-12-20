@@ -16,8 +16,13 @@ export interface CalendarAppointment {
   agencyName: string;
   timeZone?: string;
   status?: string;
+  /** A booking the agency cancelled with a billable outcome: drawn gray, labelled, never live, and still opens the job. */
+  cancelledBillable?: true;
   raw?: unknown;
 }
+
+/** The label on a billable cancelled booking in every calendar view. */
+export const CANCELLED_BILLABLE_LABEL = "Cancelled · billable";
 
 export interface CalendarBusyBlock {
   id: string;
@@ -53,7 +58,11 @@ export interface CalendarJobSource {
   location?: string;
   timeZone?: string;
   details?: { startDate?: string; startTime?: string; endDate?: string; endTime?: string; timeZone?: string } | null;
+  /** Billing's verdict on a cancelled booking (getInterpreterOffers); null on a voided or returned job. */
+  cancellation?: { billable?: boolean } | null;
 }
+
+const isBillableCancelled = (j: CalendarJobSource): boolean => String(j.status || "").toLowerCase() === "cancelled" && j.cancellation?.billable === true;
 
 /** An ISO time for a loose date value (a date, a "2026-12-01 09:00" string, a timestamp), or null when it is not a date. */
 export const parseSafeIso = (dateVal: string | number | Date | null | undefined): string | null => {
@@ -67,12 +76,16 @@ export const parseSafeIso = (dateVal: string | number | Date | null | undefined)
   return null;
 };
 
-/** The jobs the interpreter has booked, as calendar entries. Test jobs ("fictional") are left out. */
+/**
+ * The jobs the interpreter has booked, as calendar entries, plus bookings cancelled with a billable outcome (marked, so they can be
+ * billed from the job page; Option B, 2026-12-20). A cancellation that is not billable leaves the calendar. Test jobs ("fictional") are
+ * left out. The subscribed calendar feed (lib/calendarFeed) keeps booked jobs only.
+ */
 export function bookedAppointments(sourceList: readonly CalendarJobSource[]): CalendarAppointment[] {
   return sourceList
     .filter((j) => {
       const status = String(j.status || "").toLowerCase();
-      return (status === "booked" || status === "accepted") && !String(j.id).includes("fictional") && !(j.title || "").includes("Fictional");
+      return (status === "booked" || status === "accepted" || isBillableCancelled(j)) && !String(j.id).includes("fictional") && !(j.title || "").includes("Fictional");
     })
     .map((j) => {
       const startsAt = j.startsAt || parseSafeIso(j.details?.startDate ? `${j.details.startDate}T${j.details.startTime || "00:00"}` : null) || new Date().toISOString();
@@ -91,6 +104,7 @@ export function bookedAppointments(sourceList: readonly CalendarJobSource[]): Ca
         agencyName: j.agencyName || j.location || "QA Fixture Agency",
         timeZone: j.timeZone || j.details?.timeZone,
         status: j.status,
+        ...(isBillableCancelled(j) ? { cancelledBillable: true as const } : {}),
         raw: j,
       };
     });
@@ -125,11 +139,14 @@ export const appointmentsOnDay = (appointments: readonly CalendarAppointment[], 
 export const busyBlocksOnDay = (blocks: readonly CalendarBusyBlock[], zone: string, dateKey: string): CalendarBusyBlock[] =>
   blocks.filter((b) => formatInTimeZone(new Date(b.start), zone, "yyyy-MM-dd") === dateKey);
 
+/** Whether to draw an entry as "Live now": never a cancelled one. */
+export const isLiveOnCalendar = (appointment: CalendarAppointment, nowMs: number): boolean => !appointment.cancelledBillable && isAppointmentHappeningNow(appointment, nowMs);
+
 /** What is happening now first, then by start time. */
 export const sortLiveFirst = (appointments: readonly CalendarAppointment[], nowMs: number): CalendarAppointment[] =>
   [...appointments].sort((a, b) => {
-    const aHappening = isAppointmentHappeningNow(a, nowMs);
-    const bHappening = isAppointmentHappeningNow(b, nowMs);
+    const aHappening = isLiveOnCalendar(a, nowMs);
+    const bHappening = isLiveOnCalendar(b, nowMs);
     if (aHappening && !bHappening) return -1;
     if (!aHappening && bHappening) return 1;
     return new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();

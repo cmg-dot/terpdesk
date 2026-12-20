@@ -14,6 +14,7 @@ import { notifyAgencyAdmins, notifyInterpreter } from "@/lib/notifications";
 import { sendEmail } from "@/lib/timesheetEmail";
 import { interpreterReference } from "@/utils/statusEngine";
 import { createJobDetailsToken } from "@/lib/jobDetailsToken";
+import { ODHH_VERIFICATION_FORM_URL } from "@/lib/odhhPortal";
 import { resolveRequestTimes } from "@/utils/timezone";
 
 /**
@@ -44,7 +45,18 @@ export const agencyAlertHref = (event: AgencyAlertEvent, requestId: string, expl
   const href = explicit ?? `/requests/${requestId}`;
   return isBannerEvent(event) && !explicit ? `${href}#staffing` : href;
 };
-export type InterpreterAlertEvent = "booking_cancelled" | "timesheet_correction_requested" | "booking_restored";
+export type InterpreterAlertEvent =
+  | "booking_cancelled"
+  | "booking_cancelled_billable"
+  | "booking_cancelled_billable_state"
+  | "timesheet_correction_requested"
+  | "booking_restored";
+
+const CANCELLED_EVENTS: readonly InterpreterAlertEvent[] = ["booking_cancelled", "booking_cancelled_billable", "booking_cancelled_billable_state"];
+
+/** Which cancellation alert a booking gets: billable ones ask for the State's form or the cancellation form (Option B). Pure. */
+export const cancelAlertEvent = (verdict: { billable: boolean } | null, isStateJob: boolean): InterpreterAlertEvent =>
+  verdict?.billable ? (isStateJob ? "booking_cancelled_billable_state" : "booking_cancelled_billable") : "booking_cancelled";
 
 interface AlertContext {
   requestId: string;
@@ -164,6 +176,20 @@ const INTERPRETER_COPY: Record<InterpreterAlertEvent, { title: string; line: str
     line: "The agency cancelled this appointment. You are no longer booked, and it has been removed from your upcoming jobs.",
     action: () => "No action is needed.",
   },
+  booking_cancelled_billable_state: {
+    title: "Appointment cancelled",
+    line: "The agency cancelled this appointment with short notice, so the cancellation is billable. You are no longer booked.",
+    action: (hasLogin) =>
+      `Please report it on the ODHH Verification Form: mark the service as not completed and give the cancellation as the reason.${hasLogin ? " It stays on your terpDESK calendar, marked as cancelled." : ""}`,
+  },
+  booking_cancelled_billable: {
+    title: "Appointment cancelled",
+    line: "The agency cancelled this appointment with short notice, so the cancellation is billable. You are no longer booked.",
+    action: (hasLogin) =>
+      hasLogin
+        ? "Please open terpDESK and submit the cancellation form for this appointment. It stays on your calendar, marked as cancelled."
+        : "The agency will contact you about billing this cancellation.",
+  },
   timesheet_correction_requested: {
     title: "Hours correction requested",
     line: "The agency asked you to correct the hours you reported for this appointment.",
@@ -183,12 +209,14 @@ const INTERPRETER_COPY: Record<InterpreterAlertEvent, { title: string; line: str
  */
 export function interpreterAlertEmail(event: InterpreterAlertEvent, summary: JobSummary, hasLogin: boolean, url: string | null) {
   const copy = INTERPRETER_COPY[event];
+  const own = url ? [{ label: hasLogin ? "Open terpDESK" : "View job details", url }] : [];
   return buildInterpreterNoticeEmail({
     title: copy.title,
     line: copy.line,
     action: copy.action(hasLogin),
     summary,
-    buttons: url ? [{ label: hasLogin ? "Open terpDESK" : "View job details", url }] : [],
+    // A billable State cancellation is reported on the state's form: that is the main button.
+    buttons: event === "booking_cancelled_billable_state" ? [{ label: "ODHH Verification Form", url: ODHH_VERIFICATION_FORM_URL }, ...own] : own,
   });
 }
 
@@ -219,7 +247,7 @@ export async function alertInterpreter(params: {
       title: copy.title,
       message: `${interpreterContext(ctx)}. ${copy.line} ${copy.action(true)}`,
       // A cancelled or restored booking also shows on the interpreter's schedule banner.
-      ...(params.event === "booking_cancelled" ? { kind: "booking_cancelled" as const } : params.event === "booking_restored" ? { kind: "booking_added" as const } : {}),
+      ...(CANCELLED_EVENTS.includes(params.event) ? { kind: "booking_cancelled" as const } : params.event === "booking_restored" ? { kind: "booking_added" as const } : {}),
     });
 
     if (!person?.email) return;
