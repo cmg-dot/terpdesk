@@ -33,6 +33,7 @@ import { formatHoursMinutes } from "@/lib/durationFormat";
 import type { DirectAssignSuccess } from "@/components/requests/DirectAssignPanel";
 import { ClarificationsCard } from "@/components/requests/ClarificationsCard";
 import { RestoreJobCard } from "@/components/requests/RestoreJobCard";
+import { PreviouslyBookedLine } from "@/components/requests/PreviouslyBookedLine";
 import { getClientBlocks } from "@/app/actions/clientBlocks";
 import type { ClientBlock } from "@/lib/clientBlocks";
 import { CollapsibleStateForm } from "@/components/requests/CollapsibleStateForm";
@@ -813,6 +814,7 @@ export default function AssignmentDetailPage() {
      return '';
    }
  })() : ''}. Every position was released and any pending offer was closed. {(foundRequest?.clientRequestedCancellation || clientRequested) && "The client requested cancellation. "}The record is kept; the scheduled times are unchanged.
+ <PreviouslyBookedLine list={foundRequest?.previouslyBooked} />
  </div>
  <div className="bg-[#F5F4F0] text-gray-600 px-6 py-4 rounded-2xl border border-gray-200 text-sm">
  Internal reason (agency only): {cancelReason || "No reason provided"}

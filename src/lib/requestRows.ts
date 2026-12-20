@@ -13,10 +13,13 @@ import { sweepExpiredOffers } from "@/lib/offerSweep";
  *
  * `offerScope`: "all" returns every offer ever made (the full loader). "open" returns only pending and accepted offers: the only ones
  * that change a job's status, its staffing or its pending-offer flag, so lists and counts are identical and the offers read is smaller.
+ * "list" (the Requests list only) also reads cancelled bookings, for "Previously booked" on cancelled cards: the status logic ignores them.
  * `requestFilter` limits which requests are read (the hours review reads only the ones it needs); the offers read is not narrowed, since
  * it is already small, so a request's status and staffing come out exactly as they do in the unfiltered read. SERVER ONLY.
  */
-export async function loadRequestRows(offerScope: "all" | "open", requestFilter?: SQL): Promise<MappedRequest[]> {
+const OFFER_STATUSES = { open: ["pending", "accepted"], list: ["pending", "accepted", "cancelled"] } as const;
+
+export async function loadRequestRows(offerScope: "all" | "open" | "list", requestFilter?: SQL): Promise<MappedRequest[]> {
   await ensureDisplayNameColumns();
   const [dbRows, allOffers] = await Promise.all([
     db.select().from(requests).where(requestFilter).orderBy(desc(requests.createdAt)),
@@ -38,7 +41,7 @@ export async function loadRequestRows(offerScope: "all" | "open", requestFilter?
       })
       .from(offers)
       .leftJoin(interpreters, eq(offers.interpreterId, interpreters.id))
-      .where(offerScope === "open" ? inArray(offers.status, ["pending", "accepted"]) : undefined),
+      .where(offerScope === "all" ? undefined : inArray(offers.status, [...OFFER_STATUSES[offerScope]])),
   ]);
 
   await sweepExpiredOffers(dbRows, allOffers, new Date());

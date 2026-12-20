@@ -12,6 +12,7 @@ import type { RequestListRow } from "@/lib/requestListRow";
  */
 export async function fetchRequestList(): Promise<RequestListRow[]> {
   await requireRole("agency");
-  const rows = await loadRequestRows("open");
+  // "list": cancelled bookings too, for "Previously booked" on cancelled cards (status logic ignores them).
+  const rows = await loadRequestRows("list");
   return rows.map(toListRow);
 }

@@ -1,4 +1,5 @@
 import type { MappedRequest } from "@/lib/mapRequestRow";
+import type { PreviousBooking } from "@/lib/previouslyBooked";
 import { requestOrganization, requestSrn, requestWhere } from "@/lib/requestSummary";
 import type { ListedRequest } from "@/lib/requestListFilter";
 import { getIanaZone } from "@/utils/timezone";
@@ -75,6 +76,8 @@ export type RequestListRow = {
   isCompleted?: true;
   isVoided?: true;
   isReturned?: true;
+  /** A cancelled job's previous bookings (staff only), set only when there are some. */
+  previouslyBooked?: PreviousBooking[];
 };
 
 /**
@@ -137,5 +140,6 @@ export function toListRow(mapped: MappedRequest): RequestListRow {
     isCompleted: flag(mapped.isCompleted),
     isVoided: flag(mapped.isVoided),
     isReturned: flag(mapped.isReturned),
+    ...(mapped.previouslyBooked.length > 0 ? { previouslyBooked: mapped.previouslyBooked } : {}),
   };
 }

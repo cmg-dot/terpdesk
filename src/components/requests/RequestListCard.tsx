@@ -3,6 +3,7 @@ import { Building2, MapPin, Users2 } from "lucide-react";
 import { formatInTimeZone } from "date-fns-tz";
 import { HappeningNowBadge } from "@/components/HappeningNowBadge";
 import { RequestStatusBadge } from "@/components/requests/RequestStatusBadge";
+import { previouslyBookedText } from "@/lib/previouslyBooked";
 import { requestStatusLabel } from "@/lib/requestListFilter";
 import { asAppointment, asListed } from "@/lib/requestListRow";
 import type { RequestListRow } from "@/lib/requestListRow";
@@ -46,8 +47,11 @@ export function RequestListCard({ req, currentTime }: { req: RequestListRow; cur
   const format = req.format || (req.isVirtual ? "Virtual" : "In person");
   const location = req.location || (format.toLowerCase().includes("virtual") ? "Virtual" : "Location pending");
   const { bookedCount, totalSlots, bookedSlots } = getStaffingRatio(asAppointment(req));
-  let staffingText = req.status === "Cancelled" ? "0 of 0 staffed" : `${bookedCount} of ${totalSlots} staffed`;
-  if (bookedSlots.length > 0) staffingText += ` (${bookedSlots.map((s) => s.interpreterName).join(", ")})`;
+  const cancelled = req.status === "Cancelled";
+  let staffingText = cancelled ? "0 of 0 staffed" : `${bookedCount} of ${totalSlots} staffed`;
+  // A cancelled job names its old bookings once, in "Previously booked" below (an older one can still read accepted).
+  if (!cancelled && bookedSlots.length > 0) staffingText += ` (${bookedSlots.map((s) => s.interpreterName).join(", ")})`;
+  const previous = previouslyBookedText(req.previouslyBooked);
 
   return (
     <Link href={`/requests/${req.id}`} className="block rounded-2xl border border-[#EBE8DF] bg-white p-5 hover:bg-gray-50 transition-colors cursor-pointer">
@@ -83,6 +87,8 @@ export function RequestListCard({ req, currentTime }: { req: RequestListRow; cur
           <Users2 className="h-5 w-5 text-slate-400 shrink-0 mt-0.5" />
           <div className="flex flex-col gap-1">
             <span className="text-[13px] text-[var(--sage)]">{staffingText}</span>
+            {/* A cancelled job: who was booked when it was cancelled (staff only; lib/previouslyBooked.ts). */}
+            {previous && <span className="text-[13px] text-[var(--sage)]">{previous}</span>}
           </div>
         </div>
       </div>

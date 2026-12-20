@@ -4,6 +4,7 @@ import { formatReference, isCompletedRequest, isNeedsReplacementStatus } from "@
 import { isPlainVoidData, isReturnedData, returnedInPortal } from "@/lib/voidReasons";
 import { rawJobZone, resolveRequestTimes } from "@/utils/timezone";
 import { positionIdOf, positionsLabel, readPositions } from "@/lib/positions";
+import { previouslyBooked } from "@/lib/previouslyBooked";
 
 /**
  * One request as the agency screens use it: its staffing worked out from its positions, slots and offers (who is booked, whether an
@@ -218,6 +219,8 @@ export function mapRequestRow(row: any, requestOffers: any[]) {
     cancelReason: row.cancelReason,
     clientRequestedCancellation: row.clientRequestedCancellation,
     isStateJob: row.isStateJob,
+    // Staff only: who was booked when the job was cancelled (lib/previouslyBooked.ts); empty unless cancelled.
+    previouslyBooked: previouslyBooked({ cancelled: isCancelled, data: rowData, offers: normalizedOffers }),
     hoursSubmissions: rowData.hoursSubmissions || (rowData.hoursSubmission ? { 1: rowData.hoursSubmission } : {})
   };
 }
