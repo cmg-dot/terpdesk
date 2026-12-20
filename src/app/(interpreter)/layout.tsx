@@ -51,7 +51,7 @@ function InterpreterShell({ children }: { children: React.ReactNode }) {
 
         <nav className="flex-1 overflow-y-auto space-y-0.5 px-4 py-1 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-[var(--sidebar)] [&::-webkit-scrollbar-thumb]:bg-[var(--forest-soft)] [&::-webkit-scrollbar-thumb]:rounded-full">
           {nav.map((item) => (
-            <Link key={item.href} href={item.href} className={`flex items-center gap-3 rounded-xl px-4 py-[9px] text-[14px] font-medium transition-colors ${isNavActive(pathname, item) ? 'bg-white/10 text-white' : 'text-[var(--sidebar-muted)] hover:bg-white/5 hover:text-white'}`}>
+            <Link key={item.href} href={item.href} data-tour={item.tour} className={`flex items-center gap-3 rounded-xl px-4 py-[9px] text-[14px] font-medium transition-colors ${isNavActive(pathname, item) ? 'bg-white/10 text-white' : 'text-[var(--sidebar-muted)] hover:bg-white/5 hover:text-white'}`}>
               <item.Icon strokeWidth={1.5} className="h-[18px] w-[18px] shrink-0" />
               {item.label}
               {item.href === "/confidentiality" && badge && <ConfidentialityNavPill badge={badge} surface="dark" />}
@@ -149,7 +149,7 @@ function InterpreterShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 w-full bg-[var(--canvas)] border-t border-neutral-200 flex justify-between items-center px-2 py-2 md:hidden z-40 pb-[env(safe-area-inset-bottom,0.5rem)]">
         {INTERPRETER_BOTTOM_NAV.map((item) => (
-          <Link key={item.href} href={item.href} className={`flex flex-col items-center justify-center rounded-2xl py-2 ${item.exact ? 'px-5' : 'px-4'} ${isNavActive(pathname, item) ? 'bg-[var(--tint)] text-[var(--tint-ink)]' : 'text-slate-500'}`}>
+          <Link key={item.href} href={item.href} data-tour={item.tour} className={`flex flex-col items-center justify-center rounded-2xl py-2 ${item.exact ? 'px-5' : 'px-4'} ${isNavActive(pathname, item) ? 'bg-[var(--tint)] text-[var(--tint-ink)]' : 'text-slate-500'}`}>
             <item.Icon className="h-5 w-5 mb-1" />
             <span className="text-[10px] font-medium">{item.label}</span>
           </Link>

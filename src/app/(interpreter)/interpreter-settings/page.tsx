@@ -3,6 +3,7 @@ import { getMyProView } from "@/app/actions/subscription";
 import { AutoBookSettingsCard } from "@/components/interpreter/AutoBookSettingsCard";
 import { EmailsList } from "@/components/interpreter/settings/EmailsList";
 import { ProCard } from "@/components/interpreter/settings/ProCard";
+import { TourReplayRow } from "@/components/interpreter/settings/TourReplayRow";
 import { AccountCard } from "@/components/settings/AccountCard";
 import { AppearancePicker } from "@/components/settings/AppearancePicker";
 import { PlatformSettingsSection } from "@/components/settings/PlatformSettingsSection";
@@ -52,6 +53,11 @@ export default async function InterpreterSettingsPage() {
         <SettingsItem>
           <SettingsSection id="emails-heading" title="Emails" description="What terpDESK emails you.">
             <EmailsList />
+          </SettingsSection>
+        </SettingsItem>
+        <SettingsItem>
+          <SettingsSection id="tour-heading" title="Tour" description="See where offers, Jobs and your Calendar live.">
+            <TourReplayRow />
           </SettingsSection>
         </SettingsItem>
       </SettingsMotion>

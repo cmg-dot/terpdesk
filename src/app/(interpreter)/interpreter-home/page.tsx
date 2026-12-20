@@ -15,6 +15,7 @@ import { GettingStartedCard } from "@/components/interpreter/home/GettingStarted
 import { HappeningNowBanner } from "@/components/interpreter/home/HappeningNowBanner";
 import { HomeStatsCard } from "@/components/interpreter/home/HomeStatsCard";
 import { HoursToSubmitSection } from "@/components/interpreter/home/HoursToSubmitSection";
+import { OnboardingTour } from "@/components/interpreter/tour/OnboardingTour";
 import { UpcomingBookingCard } from "@/components/interpreter/home/UpcomingBookingCard";
 import { AnimatedPaginatedList } from "@/components/ui/AnimatedPaginatedList";
 import { useInterpreterName } from "@/context/InterpreterNameContext";
@@ -51,6 +52,7 @@ export default function InterpreterHomePage() {
     });
 
   return (
+    <>
     <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="max-w-[1200px] mx-auto p-4 md:p-8 w-full space-y-8 pb-24 antialiased">
       <HappeningNowBanner jobs={happeningNowJobs} profileTimezone={profileTimezone} />
 
@@ -102,7 +104,7 @@ export default function InterpreterHomePage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2">
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white rounded-2xl border border-gray-200 p-6">
+          <div data-tour="offers" className="bg-white rounded-2xl border border-gray-200 p-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-medium text-[var(--ink)]">Your offers</h2>
               {pendingOffers > 0 && (
@@ -184,5 +186,9 @@ export default function InterpreterHomePage() {
         </div>
       </div>
     </motion.div>
+    {/* The onboarding tour: new logins once, or anyone with ?tour=1 (Settings, "Take a quick tour"). Outside the animated wrapper,
+        whose transform would otherwise pin the tour's fixed overlay to the wrapper instead of the screen. */}
+    <OnboardingTour />
+    </>
   );
 }
