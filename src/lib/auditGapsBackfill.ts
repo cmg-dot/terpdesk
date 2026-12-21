@@ -1,4 +1,4 @@
-import { and, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { requestActivity, requests } from "@/db/schema";
 import { closedJobKind } from "@/lib/closedJob";
@@ -6,7 +6,8 @@ import { jobStartOf } from "@/lib/meetingFieldsBackfill";
 import { buildDraftData } from "@/lib/odhhDraft";
 import { parseIntakeEmail } from "@/lib/odhhEmailParser";
 import { parseFormExtras } from "@/lib/odhhFormFields";
-import { positionCount } from "@/lib/positions";
+import { positionCount, withPositionCount } from "@/lib/positions";
+import { logActivity } from "@/lib/requestActivity";
 
 /**
  * The 2026-12-22 parser audit's data follow-up, for upcoming email-parsed jobs created before the parser learned two things:
@@ -15,8 +16,8 @@ import { positionCount } from "@/lib/positions";
  *  - "ASL and CDI" asks for two interpreters (Dec 17): a job with fewer positions than its saved email asks for gets the rest.
  * Fill-only: preparation notes staff wrote, and positions staff added or removed, are never touched.
  *
- * DRY RUN ONLY for now (owner, 2026-12-22): this module reads in a READ ONLY transaction and writes nothing. An apply step comes only after
- * the owner reviews a dry run. SERVER ONLY (the planner is pure). HIPAA: results carry ids, SRNs, counts and lengths, never note text.
+ * A dry run reads in one READ ONLY transaction and writes nothing. --apply (owner, 2026-12-22, after reviewing the dry run) writes each
+ * fill under the job's row lock. SERVER ONLY (the planner is pure). HIPAA: results carry ids, SRNs, counts and lengths, never note text.
  */
 
 type Bag = Record<string, unknown>;
@@ -92,15 +93,34 @@ export interface AuditGapsRow {
   startsAt: string;
   status: string;
   plan: AuditGapsPlan;
+  /** The fill was written (--apply only). */
+  applied: boolean;
 }
 
-/** Every upcoming, open, email-parsed job (its start at or after `from`), planned. Reads only, in one READ ONLY transaction. */
-export async function dryRunAuditGaps(from: Date): Promise<AuditGapsRow[]> {
+const STAFF_KINDS = ["details_updated", "imported"];
+type ActivityRow = { requestId: string; kind: string; changes: { field: string }[] | null };
+
+/** The staff signals planAuditGapsBackfill needs, from a job's "details_updated" and "imported" activity. */
+function staffSignals(acts: readonly ActivityRow[], id: string): Pick<AuditGapsJob, "staffEditedFields" | "origin"> {
+  const mine = acts.filter((a) => a.requestId === id);
+  return {
+    staffEditedFields: mine.filter((a) => a.kind === "details_updated").flatMap((a) => (a.changes ?? []).map((c) => c.field)),
+    origin: mine.some((a) => a.kind === "imported") ? "import" : "email",
+  };
+}
+
+/**
+ * Every upcoming, open, email-parsed job (its start at or after `from`), planned, in one READ ONLY transaction. With `apply`, each job to
+ * fill is planned again under its row lock (so a staff edit since the list was read wins) and only its blank prep notes and missing
+ * positions are written; a staff-only activity line says so. Nothing is emailed or notified.
+ */
+export async function runAuditGaps(apply: boolean, from: Date): Promise<AuditGapsRow[]> {
   const early = new Date(from.getTime() - 24 * 60 * 60 * 1000).toISOString();
-  const { jobs, edits } = await db.transaction(
+  const jobColumns = { id: requests.id, status: requests.status, canceledAt: requests.canceledAt, createdAt: requests.createdAt, data: requests.data };
+  const { jobs, acts } = await db.transaction(
     async (tx) => {
       const jobs = await tx
-        .select({ id: requests.id, status: requests.status, canceledAt: requests.canceledAt, createdAt: requests.createdAt, data: requests.data })
+        .select(jobColumns)
         .from(requests)
         .where(and(
           isNull(requests.canceledAt),
@@ -108,21 +128,37 @@ export async function dryRunAuditGaps(from: Date): Promise<AuditGapsRow[]> {
           sql`(coalesce(${requests.data}->'schedule'->>'startsAt', '') >= ${early} OR ${requests.createdAt} >= (${early}::timestamptz AT TIME ZONE 'UTC'))`,
         ));
       const ids = jobs.map((j) => j.id);
-      const edits = ids.length === 0 ? [] : await tx.select({ requestId: requestActivity.requestId, kind: requestActivity.kind, changes: requestActivity.changes }).from(requestActivity).where(and(inArray(requestActivity.requestId, ids), inArray(requestActivity.kind, ["details_updated", "imported"])));
-      return { jobs, edits };
+      const acts = ids.length === 0 ? [] : await tx.select({ requestId: requestActivity.requestId, kind: requestActivity.kind, changes: requestActivity.changes }).from(requestActivity).where(and(inArray(requestActivity.requestId, ids), inArray(requestActivity.kind, STAFF_KINDS)));
+      return { jobs, acts };
     },
     { accessMode: "read only" },
   );
-  const edited = new Map<string, string[]>();
-  const imported = new Set(edits.filter((e) => e.kind === "imported").map((e) => e.requestId));
-  for (const e of edits) if (e.kind === "details_updated") edited.set(e.requestId, [...(edited.get(e.requestId) ?? []), ...(e.changes ?? []).map((c) => c.field)]);
   const rows: AuditGapsRow[] = [];
   for (const job of jobs) {
     const data = bag(job.data);
     const startsAt = jobStartOf(job.createdAt, data);
     if (!(new Date(startsAt).getTime() >= from.getTime())) continue;
-    const plan = planAuditGapsBackfill({ status: job.status, canceledAt: job.canceledAt, data, staffEditedFields: edited.get(job.id) ?? [], origin: imported.has(job.id) ? "import" : "email" });
-    rows.push({ requestId: job.id, srn: text(bag(data.intake).odhhSrn), startsAt, status: job.status, plan });
+    let plan = planAuditGapsBackfill({ status: job.status, canceledAt: job.canceledAt, data, ...staffSignals(acts, job.id) });
+    let applied = false;
+    if (apply && plan.outcome === "fill") {
+      plan = await db.transaction(async (tx) => {
+        const [locked] = await tx.select(jobColumns).from(requests).where(eq(requests.id, job.id)).for("update");
+        if (!locked) return NONE("closed");
+        const lockedActs = await tx.select({ requestId: requestActivity.requestId, kind: requestActivity.kind, changes: requestActivity.changes }).from(requestActivity).where(and(eq(requestActivity.requestId, job.id), inArray(requestActivity.kind, STAFF_KINDS)));
+        const fresh = planAuditGapsBackfill({ status: locked.status, canceledAt: locked.canceledAt, data: bag(locked.data), ...staffSignals(lockedActs, job.id) });
+        if (fresh.outcome !== "fill") return fresh;
+        let next: Bag = { ...bag(locked.data), ...(fresh.patch.prepNotes ? { prepNotes: fresh.patch.prepNotes } : {}) };
+        if (fresh.patch.positions) next = withPositionCount(next, fresh.patch.positions);
+        await tx.update(requests).set({ data: next as typeof locked.data, updatedAt: new Date() }).where(eq(requests.id, job.id));
+        applied = true;
+        return fresh;
+      });
+      if (applied) {
+        const fields = [plan.patch.prepNotes ? "preparation notes" : "", plan.patch.positions ? `positions (${plan.positions?.from} to ${plan.positions?.to})` : ""].filter(Boolean).join(", ");
+        await logActivity({ requestId: job.id, kind: "form_enriched", audience: "agency", message: `Filled from the state's request form: ${fields}`, actorLabel: "Email intake" });
+      }
+    }
+    rows.push({ requestId: job.id, srn: text(bag(data.intake).odhhSrn), startsAt, status: job.status, plan, applied });
   }
   return rows;
 }
