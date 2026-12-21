@@ -36,3 +36,9 @@ const OUTCOMES: Record<string, { label: string; tone: OutcomeTone }> = {
 };
 
 export const outcomeView = (outcome: string | null | undefined): { label: string; tone: OutcomeTone } | null => (outcome ? OUTCOMES[outcome] ?? null : null);
+
+/** The outcome codes a search word finds: by the words staff see ("needs" finds "Needs a look") or by the code itself. Pure. */
+export const outcomesMatching = (word: string): string[] => {
+  const w = word.toLowerCase();
+  return Object.entries(OUTCOMES).filter(([code, { label }]) => code.includes(w) || label.toLowerCase().includes(w)).map(([code]) => code);
+};

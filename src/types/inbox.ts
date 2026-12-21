@@ -31,6 +31,7 @@ export interface InboxEmail extends InboxMailHeader {
 export const INBOX_LIST_LIMIT = 500;
 
 export type OpenInboxEmailResult = { success: true; email: InboxEmail } | { success: false; error: string };
+export type SearchInboxEmailsResult = { success: true; emails: InboxListItem[]; capped: boolean } | { success: false; error: string };
 export type SetInboxEmailReadResult = { success: true } | { success: false; error: string };
 
 /** What staff see beside an opened email: the job its request number belongs to and that job's timesheets. Read-only, no names. */

@@ -7,12 +7,16 @@ import { db } from "@/db";
 import { agencyInbox, requests, timesheets } from "@/db/schema";
 import { DEFAULT_AGENCY_ID } from "@/lib/agency";
 import { NOT_ALLOWED_MESSAGE, hasRole } from "@/lib/auth/guards";
+import { listInboxEmails } from "@/lib/inbox";
+import { INBOX_SEARCH_MAX } from "@/lib/inboxSearch";
 import { extractSrn } from "@/lib/inboxSrn";
 import { logError } from "@/lib/logError";
-import type { InboxEmailContext, InboxEmailContextResult, OpenInboxEmailResult, SetInboxEmailReadResult } from "@/types/inbox";
+import { INBOX_LIST_LIMIT } from "@/types/inbox";
+import type { InboxEmailContext, InboxEmailContextResult, OpenInboxEmailResult, SearchInboxEmailsResult, SetInboxEmailReadResult } from "@/types/inbox";
 
 const emailIdSchema = z.string().uuid();
 const setReadSchema = z.object({ id: z.string().uuid(), isRead: z.boolean() });
+const searchSchema = z.string().trim().min(1).max(INBOX_SEARCH_MAX);
 
 const NOT_FOUND = "That email could not be found.";
 const FAILED = "Something went wrong. Please try again.";
@@ -28,6 +32,23 @@ export async function getInboxUnreadCount(): Promise<number> {
     .from(agencyInbox)
     .where(and(eq(agencyInbox.agencyId, DEFAULT_AGENCY_ID), eq(agencyInbox.isRead, false)));
   return row?.value ?? 0;
+}
+
+/**
+ * Searches every email in the agency's mailbox (not only the newest 500 the page loads): request number, subject, sender, the email's
+ * text and its outcome. Read only; bodies are matched in the database and never returned. `capped`: there may be older matches.
+ */
+export async function searchInboxEmails(query: string): Promise<SearchInboxEmailsResult> {
+  if (!(await hasRole("agency"))) return { success: false, error: NOT_ALLOWED_MESSAGE };
+  const parsed = searchSchema.safeParse(query);
+  if (!parsed.success) return { success: false, error: "Type up to 200 characters to search." };
+  try {
+    const emails = await listInboxEmails(parsed.data);
+    return { success: true, emails, capped: emails.length >= INBOX_LIST_LIMIT };
+  } catch (error) {
+    logError("searchInboxEmails", error);
+    return { success: false, error: FAILED };
+  }
 }
 
 /** Opens an email: returns its full content and marks it read, in one round trip. */

@@ -12,7 +12,7 @@ interface Props {
   counts: Record<InboxTab, number>;
 }
 
-/** The search box (SRN, subject or sender) and the segmented filter tabs, each with how many emails it would show. */
+/** The search box (SRN, subject, sender, or words in the email; searched across every stored email) and the segmented filter tabs, each with how many emails it would show. */
 export function InboxToolbar({ query, onQuery, tab, onTab, counts }: Props) {
   return (
     <div className="space-y-3 border-b border-gray-100 bg-[#FBFAF7] px-4 py-3.5 sm:px-5">
@@ -23,7 +23,7 @@ export function InboxToolbar({ query, onQuery, tab, onTab, counts }: Props) {
           type="search"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
-          placeholder="Search by SRN, subject or sender"
+          placeholder="Search all emails by SRN, subject, sender or text"
           autoComplete="off"
           className="w-full rounded-full border border-transparent bg-[#F4F3EF] py-2.5 pl-10 pr-10 text-sm text-gray-800 outline-none transition-shadow placeholder:text-gray-400 focus:border-[var(--mint-edge)] focus:bg-white focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.3)] [&::-webkit-search-cancel-button]:hidden"
         />

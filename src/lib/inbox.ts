@@ -1,8 +1,10 @@
-import { desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { agencyInbox, requests } from "@/db/schema";
 import { DEFAULT_AGENCY_ID } from "@/lib/agency";
 import { BODY_SERVICE_REQUEST_SQL_PATTERN, BODY_SRN_SQL_PATTERN, SRN_SEARCH_CHARS, SUBJECT_SRN_SQL_PATTERN, srnFromCandidates } from "@/lib/inboxSrn";
+import { inboxSearchTerms } from "@/lib/inboxSearch";
 import { INBOX_LIST_LIMIT } from "@/types/inbox";
 import type { InboxListItem } from "@/types/inbox";
 
@@ -11,8 +13,16 @@ import type { InboxListItem } from "@/types/inbox";
  * loaded only when it is opened). Each email also carries the state request number it is about and, when a job with that
  * number exists, that job's id, so the inbox can link straight to the request. SERVER ONLY. Callers must already have checked
  * the agency role.
+ *
+ * With `search`, every stored email is searched in the database (not just the newest 500): each word must be in the request number,
+ * subject, sender, the email's text or its outcome (code or label). The newest 500 matches come back.
  */
-export async function listInboxEmails(): Promise<InboxListItem[]> {
+export async function listInboxEmails(search?: string): Promise<InboxListItem[]> {
+  const matches = inboxSearchTerms(search ?? "").map(({ like, outcomes }) => {
+    const fields: SQL[] = [agencyInbox.subject, agencyInbox.senderEmail, agencyInbox.senderName, agencyInbox.srn, agencyInbox.outcome, agencyInbox.bodyText].map((column) => ilike(column, like));
+    if (outcomes.length > 0) fields.push(inArray(agencyInbox.outcome, outcomes));
+    return or(...fields);
+  });
   const head = sql`left(${agencyInbox.bodyText}, ${SRN_SEARCH_CHARS})`;
   const rows = await db
     .select({
@@ -29,7 +39,7 @@ export async function listInboxEmails(): Promise<InboxListItem[]> {
       subjectMatch: sql<string | null>`substring(${agencyInbox.subject} from ${SUBJECT_SRN_SQL_PATTERN})`,
     })
     .from(agencyInbox)
-    .where(eq(agencyInbox.agencyId, DEFAULT_AGENCY_ID))
+    .where(and(eq(agencyInbox.agencyId, DEFAULT_AGENCY_ID), ...matches))
     .orderBy(desc(agencyInbox.receivedAt))
     .limit(INBOX_LIST_LIMIT);
 
