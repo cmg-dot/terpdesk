@@ -1,42 +1,40 @@
 "use server";
 
-import { and, eq, ilike, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { requests } from "@/db/schema";
 import { writeAuditLog } from "@/lib/audit";
 import { billingStaff, writeFailed } from "@/lib/billing/actionGuard";
 import type { BillingActionResult } from "@/lib/billing/actionGuard";
-import { isPlainVoidData, isReturnedData } from "@/lib/voidReasons";
+import { overrideCancellationBilling } from "@/lib/cancellationOverride";
+import type { CancellationOverrideValue } from "@/lib/cancellationOverride";
 import { cancellationOverrideSchema, kingCountyOverrideSchema } from "@/lib/validation/billing";
 
 /**
  * Staff overrides on one job's billing (Billing > Invoicing):
- *  - a cancelled job: billable / not billable, or back to the 48-business-hour rule ("auto"). Kept in requests.billing_status, the
- *    column the schema has always had for this; a voided or returned job is never changed (its billing is already settled).
+ *  - a cancelled job: billable / not billable, or back to the 48-business-hour rule ("auto"): lib/cancellationOverride.ts, shared with
+ *    the cancelled job's own page (actions/cancelledJobBilling.ts).
  *  - King County: yes / no, or back to the address ("auto"). Kept in requests.data.billing.kingCounty; nothing else in data changes.
  * Agency staff only; audited with ids only.
  */
 
-const CANCELLED = "cancel%";
-
-export async function setCancellationBilling(input: { requestId: string; value: "auto" | "billable" | "not_billable" }): Promise<BillingActionResult> {
+export async function setCancellationBilling(input: { requestId: string; value: CancellationOverrideValue }): Promise<BillingActionResult> {
   const staff = await billingStaff();
   if (!staff.ok) return staff.result;
   const parsed = cancellationOverrideSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: "Choose billable, not billable or automatic." };
   const { requestId, value } = parsed.data;
-  const billingStatus = value === "auto" ? null : value === "billable" ? "cancelled_billable" : "cancelled_not_billable";
   try {
-    const [job] = await db.select({ data: requests.data }).from(requests).where(and(eq(requests.id, requestId), ilike(requests.status, CANCELLED))).limit(1);
-    if (!job) return { success: false, error: "Only a cancelled job can be marked billable or not billable." };
-    if (isPlainVoidData(job.data) || isReturnedData(job.data)) return { success: false, error: "A voided or returned job is never billed." };
-    await db.update(requests).set({ billingStatus }).where(and(eq(requests.id, requestId), ilike(requests.status, CANCELLED)));
+    const done = await overrideCancellationBilling(requestId, value);
+    if (!done.ok) return { success: false, error: done.error };
+    if (!done.changed) return { success: true };
   } catch (error) {
     return writeFailed("setCancellationBilling", error);
   }
   await writeAuditLog({ userId: staff.session.user.id, userEmail: staff.session.user.email ?? null, action: "billing_cancellation_override", details: `requestId=${requestId}; value=${value}` });
   revalidatePath("/billing");
+  revalidatePath(`/requests/${requestId}`);
   return { success: true };
 }
 

@@ -102,7 +102,7 @@ export async function restoreJobCore(
     const endsAt = new Date(times.endsAt);
     if (!Number.isNaN(endsAt.getTime()) && endsAt <= now) return { status: "ended" };
 
-    const [row] = await tx.select({ canceledAt: requests.canceledAt }).from(requests).where(eq(requests.id, requestId)).limit(1);
+    const [row] = await tx.select({ canceledAt: requests.canceledAt, billingStatus: requests.billingStatus }).from(requests).where(eq(requests.id, requestId)).limit(1);
     const all = await tx
       .select({ id: offers.id, interpreterId: offers.interpreterId, status: offers.status, updatedAt: offers.updatedAt })
       .from(offers)
@@ -138,7 +138,16 @@ export async function restoreJobCore(
 
     await tx
       .update(requests)
-      .set({ status: jobStatus, canceledAt: null, cancelReason: null, clientRequestedCancellation: false, data: data as unknown as RequestData, updatedAt: now })
+      .set({
+        status: jobStatus,
+        canceledAt: null,
+        cancelReason: null,
+        clientRequestedCancellation: false,
+        // Staff's billable / not billable choice belonged to that cancellation: a later one is judged afresh.
+        ...(row?.billingStatus === "cancelled_billable" || row?.billingStatus === "cancelled_not_billable" ? { billingStatus: null } : {}),
+        data: data as unknown as RequestData,
+        updatedAt: now,
+      })
       .where(eq(requests.id, requestId));
     return { status: "restored", reinstated, opened, jobStatus };
   });

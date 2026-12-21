@@ -10,6 +10,7 @@ import { invalidateKey } from "@/lib/clientCache";
 import { DEFAULT_AGENCY_NAME } from "@/lib/agency";
 import type { AcceptAnswersInput } from "@/lib/acceptAnswers";
 import type { InterpreterCancellation } from "@/lib/interpreterCancellation";
+import type { OdhhCancellationReport } from "@/lib/odhhCancellationReport";
 import type { InterpreterNotes } from "@/lib/interpreterNotes";
 
 export interface Job {
@@ -68,7 +69,9 @@ export interface Job {
   /** A live offer's appointment notes, scrubbed of the client's details on the server (lib/offerNotes.ts). */
   offerNotes?: string;
   offerNotesRemoved?: boolean; // the agency wrote notes but the scrub removed all of them from this live offer
-  cancellation?: InterpreterCancellation | null; // a cancelled booking's billing verdict (billing on only): the pill and the way to its form
+  cancellation?: InterpreterCancellation | null; // a cancelled booking's billing verdict: the pill and the way to its form
+  /** A billable cancelled State job only: what the ODHH Verification Form asks for (SRN, place, who cancelled). */
+  odhhReport?: OdhhCancellationReport | null;
   /** A mental health appointment (the yes / no only). */
   mentalHealth?: boolean;
   /** The client asked for this interpreter by name (lib/clientRequested.ts): the yes / no only. */
@@ -149,6 +152,7 @@ export function InterpreterJobsProvider({ children }: { children: ReactNode }) {
           offerNotes: o.offerNotes,
           offerNotesRemoved: o.offerNotesRemoved === true,
           cancellation: o.cancellation,
+          odhhReport: o.odhhReport ?? null,
           mentalHealth: o.mentalHealth === true,
           clientRequested: o.clientRequested === true,
           interpreterNotes: o.interpreterNotes,

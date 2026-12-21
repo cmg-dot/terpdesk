@@ -137,6 +137,19 @@ describe("restoreJobCore", () => {
     assert.ok(!updates.some((u) => u.table === "offers"));
   });
 
+  it("drops staff's billable / not billable choice, so a later cancellation is judged afresh; any other billing status stays", async () => {
+    const data = { ...future, cancellation: { at: T.toISOString(), recordedAt: T.toISOString(), bookedOfferIds: [] } };
+    for (const status of ["cancelled_billable", "cancelled_not_billable"]) {
+      const { exec, updates } = fakeExec({ ...cancelledRow(data), billingStatus: status }, []);
+      await restoreJobCore(REQ, { now: NOW, isFree: async () => true }, exec);
+      const set = updates.find((u) => u.table === "requests")!.set;
+      assert.ok("billingStatus" in set && set.billingStatus === null, status);
+    }
+    const { exec, updates } = fakeExec({ ...cancelledRow(data), billingStatus: "completed" }, []);
+    await restoreJobCore(REQ, { now: NOW, isFree: async () => true }, exec);
+    assert.ok(!("billingStatus" in updates.find((u) => u.table === "requests")!.set));
+  });
+
   it("refuses a job that is not cancelled, a void or return, and one that has already ended", async () => {
     const live = fakeExec({ ...cancelledRow(teamData(undefined)), status: "booked" }, offerRows);
     assert.deepEqual(await restoreJobCore(REQ, { now: NOW, isFree: async () => true }, live.exec), { status: "not_cancelled" });

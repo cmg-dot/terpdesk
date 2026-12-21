@@ -3,6 +3,7 @@ import { calendarFrom, judgeCancellation } from "@/lib/billing/businessCalendar"
 import { closedJobKind } from "@/lib/closedJob";
 import { waStateHolidays } from "@/lib/billing/holidays";
 import { asObject, str } from "@/lib/billing/loose";
+import { noticeLabel } from "@/lib/billing/format";
 import { DEFAULT_BILLING_SETTINGS } from "@/lib/billing/settings";
 import type { BillingSettings } from "@/lib/billing/types";
 import { resolveRequestTimes } from "@/utils/timezone";
@@ -68,23 +69,45 @@ export function assertCancellationForm(input: { note: string | undefined; travel
   if (!checked.success) throw new Error(checked.error.issues[0]?.message ?? NOTE_REQUIRED);
 }
 
-/** The cancellation's billing outcome for a cancelled request, as billing computes it (facts.ts: the same cancelled-at, start and rule). */
-export function cancellationOf(req: CancelledRequest, rules: CancellationRules = DEFAULT_CANCELLATION_RULES): InterpreterCancellation {
+const isStaffChoice = (status: string | null): status is "cancelled_billable" | "cancelled_not_billable" => status === "cancelled_billable" || status === "cancelled_not_billable";
+
+/** The notice rule applied to a cancelled request (billing's facts.ts: the same cancelled-at, start and rule); null when a time is unreadable. */
+function judgeNotice(req: CancelledRequest, rules: CancellationRules): { cancelledAt: Date; billable: boolean; minutes: number } | null {
   const data = asObject(req.data);
   const startsAt = new Date(resolveRequestTimes({ createdAt: req.createdAt, data }).startsAt);
   const recordedAt = str(asObject(data.cancellation).at) || req.canceledAt?.toISOString() || "";
   const cancelledAt = new Date(recordedAt || startsAt);
-  // Without a usable time the rule cannot be applied: say not billable and let staff decide with their override.
-  if (Number.isNaN(startsAt.getTime()) || Number.isNaN(cancelledAt.getTime())) {
-    return { billable: req.billingStatus === "cancelled_billable", cancelledAt: "" };
-  }
-  const iso = cancelledAt.toISOString();
-  if (req.billingStatus === "cancelled_billable") return { billable: true, cancelledAt: iso };
-  if (req.billingStatus === "cancelled_not_billable") return { billable: false, cancelledAt: iso };
-
+  if (Number.isNaN(startsAt.getTime()) || Number.isNaN(cancelledAt.getTime())) return null;
   const holidays = rules.holidays ?? Array.from(new Set([yearOf(cancelledAt), yearOf(startsAt)])).flatMap((y) => waStateHolidays(y).map((h) => h.date));
   const judged = judgeCancellation(cancelledAt, startsAt, calendarFrom(rules.settings, holidays), rules.settings.cancelNoticeBusinessDays);
-  return { billable: judged.suggested === "cancelled_billable", cancelledAt: iso };
+  return { cancelledAt, billable: judged.suggested === "cancelled_billable", minutes: judged.noticeBusinessMinutes };
+}
+
+/** The cancellation's billing outcome for a cancelled request, as billing computes it; staff's override (billing_status) wins. */
+export function cancellationOf(req: CancelledRequest, rules: CancellationRules = DEFAULT_CANCELLATION_RULES): InterpreterCancellation {
+  const judged = judgeNotice(req, rules);
+  // Without a usable time the rule cannot be applied: say not billable and let staff decide with their override.
+  if (!judged) return { billable: req.billingStatus === "cancelled_billable", cancelledAt: "" };
+  return { billable: isStaffChoice(req.billingStatus) ? req.billingStatus === "cancelled_billable" : judged.billable, cancelledAt: judged.cancelledAt.toISOString() };
+}
+
+/** What staff see on a cancelled job: what applies, whether that is the notice rule or their own choice, and what the rule says. */
+export interface CancellationBillingState {
+  billable: boolean;
+  source: "auto" | "staff";
+  ruleBillable: boolean;
+  /** "1 business day", "at least 2 business days"; null when the times cannot be read. */
+  notice: string | null;
+}
+
+export function cancellationBillingState(req: CancelledRequest, rules: CancellationRules = DEFAULT_CANCELLATION_RULES): CancellationBillingState {
+  const judged = judgeNotice(req, rules);
+  const staff = isStaffChoice(req.billingStatus);
+  const ruleBillable = judged?.billable ?? false;
+  const dayMinutes = rules.settings.businessDayEndMinute - rules.settings.businessDayStartMinute;
+  // The rule stops counting at the threshold, so a long notice reads "at least 2 business days".
+  const notice = judged ? `${judged.minutes >= rules.settings.cancelNoticeBusinessDays * dayMinutes ? "at least " : ""}${noticeLabel(judged.minutes, dayMinutes)}` : null;
+  return { billable: staff ? req.billingStatus === "cancelled_billable" : ruleBillable, source: staff ? "staff" : "auto", ruleBillable, notice };
 }
 
 /**

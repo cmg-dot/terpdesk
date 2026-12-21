@@ -16,6 +16,7 @@ import { DEFAULT_AGENCY_NAME } from "@/lib/agency";
 import { loadCancellationRules } from "@/lib/cancellationRules";
 import { interpreterCancellationVerdict } from "@/lib/interpreterCancellation";
 import { jobHeadline } from "@/lib/jobHeadline";
+import { odhhCancellationReport } from "@/lib/odhhCancellationReport";
 
 type Loose = Record<string, unknown>;
 const asLoose = (value: unknown): Loose => (value && typeof value === "object" && !Array.isArray(value) ? (value as Loose) : {});
@@ -123,6 +124,10 @@ export async function fetchInterpreterOffers(_interpreterEmail?: string) {
         ? { at: update.at, fields: Array.isArray(update.fields) ? update.fields.filter((f): f is string => typeof f === 'string') : [] }
         : null;
 
+    // Billing's verdict on a cancelled booking: billable or not, and when. None on a voided or returned job.
+    const cancellation = cancellationRules && effectiveOfferStatus === 'cancelled' ? interpreterCancellationVerdict(row.request, cancellationRules) : null;
+    const isStateJob = isStateJobRequest(row.request);
+
     return {
       id: row.offer.id,
       requestId: row.request.id,
@@ -147,7 +152,7 @@ export async function fetchInterpreterOffers(_interpreterEmail?: string) {
       // The yes / no only, for this offer's own interpreter (never the requested name; lib/clientRequested.ts). Not on a closed job.
       clientRequested: access !== 'closed' && isClientRequested(rowData, row.offer.interpreterId),
       program: textOf(asLoose(rowData.intake).program) || "General",
-      isStateJob: isStateJobRequest(row.request),
+      isStateJob,
       // Whether the accept dialog and the hours forms may ask about travel time: ODHH in person or hybrid only (lib/travelEligibility.ts).
       travelEligible: isTravelTimeEligible(row.request),
       // Whether the form must collect the on-site contact's sign-off (always false for a state job); the server checks it again on submit.
@@ -177,8 +182,9 @@ export async function fetchInterpreterOffers(_interpreterEmail?: string) {
       // A live offer's notes, scrubbed of the client's details, and the mental health yes / no (never the billing modifier).
       offerNotes: job.offerNotes,
       offerNotesRemoved: job.offerNotesRemoved,
-      // Billing's verdict on a cancelled booking: billable or not, and when. None on a voided or returned job. Never any job detail.
-      cancellation: cancellationRules && effectiveOfferStatus === 'cancelled' ? interpreterCancellationVerdict(row.request, cancellationRules) : null,
+      cancellation,
+      // A billable cancelled State job only: the SRN, the place and who cancelled, for the ODHH Verification Form (lib/odhhCancellationReport.ts).
+      odhhReport: odhhCancellationReport(row.request, cancellation, isStateJob),
       mentalHealth: job.mentalHealth,
       interpreterNotes: job.interpreterNotes,
       // The client's name reaches only an interpreter who is booked (null on an offer); see interpreterJobData.ts.

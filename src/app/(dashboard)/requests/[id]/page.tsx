@@ -34,6 +34,7 @@ import type { DirectAssignSuccess } from "@/components/requests/DirectAssignPane
 import { ClarificationsCard } from "@/components/requests/ClarificationsCard";
 import { RestoreJobCard } from "@/components/requests/RestoreJobCard";
 import { PreviouslyBookedLine } from "@/components/requests/PreviouslyBookedLine";
+import { CancelledBillingSwitch } from "@/components/requests/CancelledBillingSwitch";
 import { getClientBlocks } from "@/app/actions/clientBlocks";
 import type { ClientBlock } from "@/lib/clientBlocks";
 import { CollapsibleStateForm } from "@/components/requests/CollapsibleStateForm";
@@ -819,6 +820,8 @@ export default function AssignmentDetailPage() {
  <div className="bg-[#F5F4F0] text-gray-600 px-6 py-4 rounded-2xl border border-gray-200 text-sm">
  Internal reason (agency only): {cancelReason || "No reason provided"}
  </div>
+ {/* Billable or not: the notice rule, or staff's own choice (actions/cancelledJobBilling.ts). */}
+ <CancelledBillingSwitch requestId={String(foundRequest?.id || id)} />
  {/* Cancelled by mistake: bring the job and its still-free bookings back (lib/restoreJob.ts). */}
  <RestoreJobCard requestId={String(foundRequest?.id || id)} onRestored={async (message: string) => { setEditNotice(message); setFoundRequest(await fetchLiveRequestById(id)); }} />
  </div>
