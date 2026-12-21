@@ -35,6 +35,11 @@ async function main(): Promise<void> {
   for (const r of prep) console.log(`  ${r.requestId}  SRN ${r.srn || "-"}  ${when(r.startsAt)}  ${r.status}  prepNotes 0->${r.plan.prepChars} chars`);
   console.log(`\nWould open positions the form asks for: ${positions.length}`);
   for (const r of positions) console.log(`  ${r.requestId}  SRN ${r.srn || "-"}  ${when(r.startsAt)}  ${r.status}  positions ${r.plan.positions?.from}->${r.plan.positions?.to}`);
+  const imported = rows.filter((r) => r.plan.outcome === "imported");
+  console.log(`\nLeft alone, staff brought the job in by Excel import (the email would fill: ${imported.length}): ${imported.map((r) => r.srn || r.requestId.slice(0, 8)).join(", ") || "-"}`);
+  const kept = rows.filter((r) => r.plan.outcome !== "imported" && r.plan.keptForStaff.length > 0);
+  console.log(`\nLeft alone because staff edited that field: ${kept.length}`);
+  for (const r of kept) console.log(`  ${r.requestId}  SRN ${r.srn || "-"}  ${when(r.startsAt)}  ${r.status}  ${r.plan.keptForStaff.join(", ")}`);
   const counts = rows.reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.plan.outcome]: (acc[r.plan.outcome] ?? 0) + 1 }), {});
   console.log(`\nAll upcoming jobs checked: ${rows.length} (${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(", ")})`);
   process.exit(0);

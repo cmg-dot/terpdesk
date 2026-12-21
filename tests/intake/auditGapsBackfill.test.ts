@@ -32,7 +32,8 @@ const form = (opts: { note?: string; comment?: string }) =>
 const job = (raw: string, extra: Record<string, unknown> = {}, status = "booked") => ({
   status,
   canceledAt: null,
-  staffChangedPositions: false,
+  staffEditedFields: [] as string[],
+  origin: "email" as "email" | "import",
   data: { intake: { odhhSrn: "202788379", program: "WA ODHH" }, source: { rawContent: raw, subject: "Interpreter Request - 1/12/2027 - #202788379" }, ...extra },
 });
 
@@ -47,6 +48,7 @@ describe("planAuditGapsBackfill", () => {
   it("never overwrites preparation notes staff already wrote", () => {
     const plan = planAuditGapsBackfill(job(form({ comment: COMMENT }), { prepNotes: "Staff wrote this." }));
     assert.equal(plan.outcome, "nothing_to_fill");
+    assert.deepEqual(plan.keptForStaff, []);
     assert.equal(plan.patch.prepNotes, undefined);
   });
 
@@ -58,9 +60,34 @@ describe("planAuditGapsBackfill", () => {
   });
 
   it("leaves positions alone when staff already added or removed one", () => {
-    const plan = planAuditGapsBackfill({ ...job(form({ comment: "2 languages - ASL & CDI" }), { prepNotes: "x" }), staffChangedPositions: true });
+    // A staff edit is logged as "details_updated" with the changed fields' labels (lib/requestChanges.ts): "Positions" here.
+    const plan = planAuditGapsBackfill({ ...job(form({ comment: "2 languages - ASL & CDI" }), { prepNotes: "x" }), staffEditedFields: ["Positions"] });
     assert.equal(plan.outcome, "nothing_to_fill");
+    assert.deepEqual(plan.keptForStaff, ["positions"]);
     assert.equal(plan.positions, null);
+  });
+
+  it("leaves positions alone when staff retired one (data.retiredPositions)", () => {
+    const plan = planAuditGapsBackfill(job(form({ comment: "2 languages - ASL & CDI" }), { prepNotes: "x", retiredPositions: [2] }));
+    assert.equal(plan.positions, null);
+  });
+
+  it("never refills preparation notes staff emptied on purpose (an \"Appointment notes\" edit)", () => {
+    const plan = planAuditGapsBackfill({ ...job(form({ comment: COMMENT })), staffEditedFields: ["Appointment notes"] });
+    assert.equal(plan.outcome, "nothing_to_fill");
+    assert.deepEqual(plan.keptForStaff, ["prepNotes"]);
+    assert.equal(plan.patch.prepNotes, undefined);
+  });
+
+  it("an unrelated staff edit (the time) does not stop the fill", () => {
+    assert.equal(planAuditGapsBackfill({ ...job(form({ comment: COMMENT })), staffEditedFields: ["Time"] }).outcome, "fill");
+  });
+
+  it("leaves a job staff brought in by Excel import alone, and says what the email would have filled", () => {
+    const plan = planAuditGapsBackfill({ ...job(form({ comment: COMMENT })), origin: "import" });
+    assert.equal(plan.outcome, "imported");
+    assert.equal(plan.patch.prepNotes, undefined);
+    assert.deepEqual(plan.keptForStaff, ["prepNotes"]);
   });
 
   it("skips closed jobs and jobs with no saved email", () => {
