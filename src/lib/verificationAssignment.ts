@@ -10,6 +10,7 @@ import { recordStateJobHours } from "@/lib/stateJobHours";
 import type { VerificationEffects } from "@/lib/serviceVerification";
 import { signatureUrlFor } from "@/lib/verificationSignature";
 import { verificationNote } from "@/lib/verificationPending";
+import { isTravelCheck } from "@/lib/travelCheck";
 import { isTravelWindow } from "@/lib/travelWindows";
 import type { PendingVerification } from "@/lib/verificationPending";
 import { removePendingVerification } from "@/lib/verificationPendingStore";
@@ -108,6 +109,7 @@ export async function assignPendingVerification(
           serviceHours,
           totalMiles: pending.totalMiles,
           travelWindows: (pending.travelWindows ?? []).filter(isTravelWindow),
+          travelChecks: (pending.travelChecks ?? []).filter(isTravelCheck),
           note: verificationNote(pending),
           review: {
             timesheetId,

@@ -8,6 +8,8 @@ import type { ClosedJobKind } from "@/lib/closedJob";
 import { isPlainSingle, positionOrdinal, readPositions } from "@/lib/positions";
 import { readTravelWindows, totalTravelMinutes } from "@/lib/travelWindows";
 import type { TravelWindow } from "@/lib/travelWindows";
+import { readTravelChecks } from "@/lib/travelCheck";
+import type { TravelCheck } from "@/lib/travelCheck";
 
 export interface ServiceRecord {
   id: string;
@@ -58,6 +60,8 @@ export interface ServiceRecord {
   reportedTravelMinutes?: number | null;
   /** A state verification's travel legs, there and back (lib/travelWindows.ts); absent when the record has none. */
   travelWindows?: TravelWindow[];
+  /** Travel legs on the state's report whose AM/PM cannot be right, waiting for staff (lib/travelCheck.ts); absent when none. */
+  travelChecks?: TravelCheck[];
   /** A State or Apple Health job (the commercial auto +$10 applies to these only, in person). */
   stateJob?: boolean;
   /** The record is the interpreter's cancellation form on a cancelled job (billable late cancellation): on file, nothing to approve. */
@@ -72,9 +76,11 @@ export function travelWindowMinutes(start: unknown, end: unknown): number | null
 }
 
 /** The travel a record reports: every leg stored for its timesheet, else its one window. */
-function reportedTravel(requestData: unknown, timesheetId: string | undefined, start: unknown, end: unknown): Pick<ServiceRecord, "reportedTravelMinutes" | "travelWindows"> {
+function reportedTravel(requestData: unknown, timesheetId: string | undefined, start: unknown, end: unknown): Pick<ServiceRecord, "reportedTravelMinutes" | "travelWindows" | "travelChecks"> {
   const windows = readTravelWindows(requestData, timesheetId);
-  return windows ? { reportedTravelMinutes: totalTravelMinutes(windows), travelWindows: windows } : { reportedTravelMinutes: travelWindowMinutes(start, end) };
+  const checks = readTravelChecks(requestData, timesheetId);
+  const travel = windows ? { reportedTravelMinutes: totalTravelMinutes(windows), travelWindows: windows } : { reportedTravelMinutes: travelWindowMinutes(start, end) };
+  return checks.length > 0 ? { ...travel, travelChecks: checks } : travel;
 }
 
 /** The single definition of "awaiting review", shared by the dashboard metric and the review panel. A closed job never awaits review. */

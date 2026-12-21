@@ -1,7 +1,8 @@
 import { formatInTimeZone } from "date-fns-tz";
 import type { ParsedServiceVerification } from "@/lib/odhhVerificationParser";
 import { MAX_OVERNIGHT_HOURS, nextIsoDay } from "@/lib/odhhSchedule";
-import { windowsFromWallClock } from "@/lib/travelWindows";
+import { readTravelLegs } from "@/lib/travelCheck";
+import type { ServiceSpan, TravelCheck } from "@/lib/travelCheck";
 import type { TravelWindow } from "@/lib/travelWindows";
 import { wallClockToUtc } from "@/utils/timezone";
 
@@ -54,8 +55,19 @@ export function computeTimes(parsed: ReportTimes, appointmentStartsAt: string, z
   return { start, end, endsNextDay };
 }
 
-/** The report's travel legs (there and back) as windows, dated like the service: the report's own day, else the actual start's, else the appointment's. */
+/** The day the report's travel legs are read on: the report's own day, else the actual start's, else the appointment's. */
+const travelDay = (parsed: ReportTimes, appointmentStartsAt: string, zone: string, serviceStart: Date | null): string =>
+  parsed.startDate ?? parsed.bookingDate ?? (serviceStart ? formatInTimeZone(serviceStart, zone, "yyyy-MM-dd") : appointmentDay(appointmentStartsAt, zone));
+
+/** The report's travel legs (there and back) as windows. Legs with an impossible AM/PM are left out: see computeTravelLegs. */
 export function computeTravelWindows(parsed: ReportTimes, appointmentStartsAt: string, zone: string, serviceStart: Date | null): TravelWindow[] {
-  const day = parsed.startDate ?? parsed.bookingDate ?? (serviceStart ? formatInTimeZone(serviceStart, zone, "yyyy-MM-dd") : appointmentDay(appointmentStartsAt, zone));
-  return windowsFromWallClock(parsed.travel, day, zone);
+  return computeTravelLegs(parsed, appointmentStartsAt, zone, serviceStart ? { start: serviceStart, end: serviceStart } : null).windows;
+}
+
+/**
+ * The report's travel legs as windows, and the legs whose AM/PM cannot be right as checks for staff (lib/travelCheck.ts), never
+ * dropped. `service` is the actual service window, else the booking's: it dates the legs and picks the likely correction.
+ */
+export function computeTravelLegs(parsed: ReportTimes, appointmentStartsAt: string, zone: string, service: ServiceSpan | null): { windows: TravelWindow[]; checks: TravelCheck[] } {
+  return readTravelLegs(parsed.travel, travelDay(parsed, appointmentStartsAt, zone, service?.start ?? null), zone, service);
 }

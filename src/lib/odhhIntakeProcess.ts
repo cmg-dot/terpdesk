@@ -42,7 +42,8 @@ export interface JobEmailInput {
 }
 
 export type JobEmailOutcome =
-  | { outcome: "not_a_job"; warnings: string[] }
+  /** `unreadableForm`: the state's own form (an SRN, past the form gate) whose appointment date or times could not be read. */
+  | { outcome: "not_a_job"; warnings: string[]; unreadableForm?: boolean }
   | { outcome: "duplicate"; id: string; filled: string[] }
   | { outcome: "created"; id: string; parsed: ParsedIntakeEmail; warnings: string[]; hasRequestor: boolean };
 
@@ -68,7 +69,7 @@ export async function processJobOfferEmail(input: JobEmailInput): Promise<JobEma
   // Appointment start/end from the email's own Pacific wall-clock date and times. Nothing is guessed: without an anchor
   // line and a readable date, start and end, no job is created and the email stays in the Inbox.
   const schedule = jobSchedule(rawContent, parsed, warnings);
-  if (!schedule) return { outcome: "not_a_job", warnings };
+  if (!schedule) return { outcome: "not_a_job", warnings, ...(srn ? { unreadableForm: true } : {}) };
   const { startsAt, endsAt } = schedule;
 
   const extras = parseFormExtras(rawContent);

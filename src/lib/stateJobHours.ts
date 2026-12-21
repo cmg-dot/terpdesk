@@ -7,6 +7,8 @@ import type { DbTx } from "@/lib/positionClaim";
 import { mirrorTimesheetSubmission } from "@/lib/timesheetSync";
 import { hashToken } from "@/lib/timesheetToken";
 import type { StoredSignature } from "@/lib/verificationSignature";
+import { isTravelCheck } from "@/lib/travelCheck";
+import type { TravelCheck } from "@/lib/travelCheck";
 import { MAX_TRAVEL_WINDOWS, isTravelWindow } from "@/lib/travelWindows";
 import type { TravelWindow } from "@/lib/travelWindows";
 
@@ -45,6 +47,8 @@ export interface StateJobHoursInput {
   totalMiles: number;
   /** Travel there and back (the report's legs, or what staff typed from the receipt); empty when none. */
   travelWindows?: TravelWindow[];
+  /** Legs whose AM/PM cannot be right: kept for staff to check in Hours review (lib/travelCheck.ts), never counted as travel. */
+  travelChecks?: TravelCheck[];
   note: string;
   review?: ReviewSubmission;
 }
@@ -68,6 +72,17 @@ async function mergeMissingTravel(tx: DbTx, requestId: string, timesheetId: stri
   `);
 }
 
+/** Staff-only, keyed by timesheet: the legs to check. Fill-only: checks already on file (or already resolved to none) are kept. */
+async function saveTravelChecks(tx: DbTx, requestId: string, timesheetId: string, checks: TravelCheck[]): Promise<void> {
+  if (checks.length === 0) return;
+  await tx.execute(sql`
+    UPDATE requests
+    SET data = jsonb_set(coalesce(data, '{}'::jsonb), '{travelChecks}',
+      coalesce(data -> 'travelChecks', '{}'::jsonb) || jsonb_build_object(${timesheetId}::text, ${JSON.stringify(checks)}::jsonb))
+    WHERE id = ${requestId} AND NOT (coalesce(data -> 'travelChecks', '{}'::jsonb) ? ${timesheetId}::text)
+  `);
+}
+
 /**
  * The new timesheet's id, or null when this interpreter already has a timesheet on the job. The hours are then left as they are;
  * only missing travel is added (mergeMissingTravel).
@@ -75,6 +90,7 @@ async function mergeMissingTravel(tx: DbTx, requestId: string, timesheetId: stri
 export async function recordStateJobHours(input: StateJobHoursInput, exec: DbTx = db as unknown as DbTx): Promise<{ id: string } | null> {
   const { requestId, interpreterId, start, end, serviceHours, totalMiles, note, review } = input;
   const travel = (input.travelWindows ?? []).filter(isTravelWindow).slice(0, MAX_TRAVEL_WINDOWS);
+  const checks = (input.travelChecks ?? []).filter(isTravelCheck).slice(0, MAX_TRAVEL_WINDOWS);
   const now = new Date();
   // `exec` is the database, or an open transaction (a savepoint then), so a caller can make this part of a bigger all-or-nothing step.
   return exec.transaction(async (tx) => {
@@ -88,6 +104,7 @@ export async function recordStateJobHours(input: StateJobHoursInput, exec: DbTx 
       // Already recorded: nothing about the hours is changed. Travel the existing timesheet never had (a receipt recorded before travel
       // was read, or staff's entry without it) is added, fill-only: travel already on it is never replaced.
       if (travel.length > 0) await mergeMissingTravel(tx, requestId, existing.id, existing.travelStart === null, travel);
+      await saveTravelChecks(tx, requestId, existing.id, checks);
       return null;
     }
 
@@ -131,6 +148,8 @@ export async function recordStateJobHours(input: StateJobHoursInput, exec: DbTx 
         WHERE id = ${requestId}
       `);
     }
+
+    await saveTravelChecks(tx, requestId, row.id, checks);
 
     if (!review) {
       await tx.update(requests).set({ status: "completed", updatedAt: now }).where(eq(requests.id, requestId));

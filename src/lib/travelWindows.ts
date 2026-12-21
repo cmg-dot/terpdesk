@@ -50,22 +50,27 @@ export function readTravelWindows(requestData: unknown, timesheetId: string | nu
 }
 
 /**
- * Wall-clock legs as instants in the job's zone. A leg with no date of its own takes `defaultDate` (the service day); one that ends
- * at or before its start is taken to end the next day. Legs that still read wrong (missing times, longer than 12 hours) are dropped.
+ * One wall-clock leg as an instant window in the job's zone, or null when it reads wrong (a missing or unreadable time or date, or
+ * longer than 12 hours). A leg with no date of its own takes `defaultDate` (the service day); one that ends at or before its start is
+ * taken to end the next day.
+ */
+export function legWindow(leg: WallClockLeg, defaultDate: string, zone: string): TravelWindow | null {
+  if (!/^\d{2}:\d{2}$/.test(leg.startTime) || !/^\d{2}:\d{2}$/.test(leg.endTime)) return null;
+  const startDate = leg.startDate ?? defaultDate;
+  let endDate = leg.endDate ?? startDate;
+  if (!leg.endDate && leg.endTime <= leg.startTime) endDate = addDays(startDate, 1);
+  try {
+    const window = { start: wallClockToUtc(`${startDate}T${leg.startTime}:00`, zone), end: wallClockToUtc(`${endDate}T${leg.endTime}:00`, zone) };
+    return isTravelWindow(window) ? window : null;
+  } catch {
+    return null; // an unreadable date throws
+  }
+}
+
+/**
+ * Wall-clock legs as instants in the job's zone (see legWindow). Legs that read wrong are left out here; lib/travelCheck.ts keeps the
+ * impossible ones for staff to check instead of losing them.
  */
 export function windowsFromWallClock(legs: readonly WallClockLeg[], defaultDate: string, zone: string): TravelWindow[] {
-  const out: TravelWindow[] = [];
-  for (const leg of legs.slice(0, MAX_TRAVEL_WINDOWS)) {
-    if (!/^\d{2}:\d{2}$/.test(leg.startTime) || !/^\d{2}:\d{2}$/.test(leg.endTime)) continue;
-    const startDate = leg.startDate ?? defaultDate;
-    let endDate = leg.endDate ?? startDate;
-    if (!leg.endDate && leg.endTime <= leg.startTime) endDate = addDays(startDate, 1);
-    try {
-      const window = { start: wallClockToUtc(`${startDate}T${leg.startTime}:00`, zone), end: wallClockToUtc(`${endDate}T${leg.endTime}:00`, zone) };
-      if (isTravelWindow(window)) out.push(window);
-    } catch {
-      // An unreadable date (it throws): the leg is dropped like any other that reads wrong.
-    }
-  }
-  return out;
+  return legs.slice(0, MAX_TRAVEL_WINDOWS).flatMap((leg) => legWindow(leg, defaultDate, zone) ?? []);
 }

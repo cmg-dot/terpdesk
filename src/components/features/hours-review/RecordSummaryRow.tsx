@@ -87,6 +87,12 @@ export function RecordSummaryRow({ record, expanded, onToggle, panelId }: Props)
               {exceedsScheduledLabel(overSchedule)}
             </span>
           )}
+          {(record.travelChecks?.length ?? 0) > 0 && (
+            <span className={`${CHIP} border border-amber-300 bg-amber-100 text-amber-900`} data-travel-check-chip="" title="A travel leg on the state's report has an AM/PM that cannot be right. Open the record to check it.">
+              <TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              Check travel times
+            </span>
+          )}
           {record.commercialAuto &&<span className={`${CHIP} bg-emerald-50 text-emerald-800`}>{COMMERCIAL_AUTO_BADGE}</span>}
           <RecordStatusBadge state={record.state} closed={record.jobClosed} billable={record.cancelledBillable} />
           <ChevronDown className={`h-5 w-5 flex-none text-[var(--forest)] transition-transform ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />

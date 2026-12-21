@@ -20,7 +20,7 @@ import type { PendingVerification } from "@/lib/verificationPending";
 import { appendPendingVerification, reportIdFor, resolveBookedInterpreter } from "@/lib/verificationPendingStore";
 import { isStateJobRequest } from "@/lib/stateJob";
 import { findReceiptJob, holdReceipt, saveReceipt } from "@/lib/verificationReceipt";
-import { computeTimes, computeTravelWindows } from "@/lib/verificationTimes";
+import { computeTimes, computeTravelLegs } from "@/lib/verificationTimes";
 import { getIanaZone, resolveRequestTimes } from "@/utils/timezone";
 
 /**
@@ -141,7 +141,7 @@ export async function processServiceVerification(
 
   const data = (request.data ?? {}) as unknown as LooseData;
   const zone = getIanaZone(data.details?.timeZone ?? data.details?.timezone ?? data.timeZone ?? data.timezone);
-  const { startsAt } = resolveRequestTimes({ createdAt: request.createdAt, data: request.data });
+  const { startsAt, endsAt } = resolveRequestTimes({ createdAt: request.createdAt, data: request.data });
   // A receipt that reports no service (cancelled / not completed) may carry no times at all; it is still recorded.
   const computed = parsed.startTime && parsed.endTime ? computeTimes(parsed, startsAt, zone) : null;
   // Times that do not work (an end before the start, a day in the future) no longer drop the report: it is saved and staff are told.
@@ -151,7 +151,10 @@ export async function processServiceVerification(
   const serviceHours = times ? Math.round(((times.end.getTime() - times.start.getTime()) / 3_600_000) * 100) / 100 : 0;
   const totalMiles = parsed.totalMiles ?? 0;
   // Travel there and back, as the report gives it; billing pays these minutes (and splits evening ones).
-  const travelWindows = computeTravelWindows(parsed, startsAt, zone, times?.start ?? null);
+  // A leg whose AM/PM cannot be right is kept as a check for staff (with the likely correction), never dropped and never auto-corrected.
+  const service = times ? { start: times.start, end: times.end } : { start: new Date(startsAt), end: new Date(endsAt) };
+  const { windows: travelWindows, checks: travelChecks } = computeTravelLegs(parsed, startsAt, zone, service);
+  const travelCheckNote = travelChecks.length > 0 ? " Its travel times need a check." : "";
 
   // Keep the receipt on the request (staff-only) whatever happens next, as a record and for manual follow-up.
   const record = {
@@ -167,7 +170,7 @@ export async function processServiceVerification(
     comments: parsed.comments,
     ...(times?.endsNextDay ? { endsNextDay: true } : {}),
     // A receipt that is held (not turned into hours) keeps what it reported, so nothing has to be retyped from the email.
-    ...(timeProblem || match.kind === "cancelled" ? { held: match.kind === "cancelled" ? "cancelled_job" : "time_problem", timeProblem, travelWindows } : {}),
+    ...(timeProblem || match.kind === "cancelled" ? { held: match.kind === "cancelled" ? "cancelled_job" : "time_problem", timeProblem, travelWindows, ...(travelChecks.length > 0 ? { travelChecks } : {}) } : {}),
   };
   await saveReceipt(exec, requestId, record);
   if (match.kind === "cancelled") return { ok: true, outcome: await holdReceipt(fx, "cancelled_job", requestId, null), requestId };
@@ -208,6 +211,7 @@ export async function processServiceVerification(
       cancelledBy: parsed.cancelledBy,
       comments: parsed.comments,
       travelWindows,
+      ...(travelChecks.length > 0 ? { travelChecks } : {}),
       signature: stored,
     };
     const added = await appendPendingVerification(exec, requestId, entry);
@@ -218,7 +222,7 @@ export async function processServiceVerification(
     }
     await fx.notify(
       "ODHH hours need an interpreter",
-      `A service verification was received that needs its interpreter confirmed. Open Hours review to assign it.${signatureLost ? " Its signature could not be saved; check the original email." : ""}`,
+      `A service verification was received that needs its interpreter confirmed. Open Hours review to assign it.${travelCheckNote}${signatureLost ? " Its signature could not be saved; check the original email." : ""}`,
       requestId,
       "/hours-review",
     );
@@ -238,6 +242,7 @@ export async function processServiceVerification(
       serviceHours,
       totalMiles,
       travelWindows,
+      travelChecks,
       note: verificationNote(parsed),
       review: {
         timesheetId,
@@ -281,13 +286,13 @@ export async function processServiceVerification(
   // Generic wording only: no names, dates, comments or cancellation details in notifications (security.md).
   await fx.notify(
     "ODHH hours to review",
-    `A service verification was received and is waiting in Hours review.${reportsNoService(parsed) ? " It reports the service was not completed or was cancelled." : ""}${signatureLost ? " Its signature could not be saved; check the original email." : ""}`,
+    `A service verification was received and is waiting in Hours review.${reportsNoService(parsed) ? " It reports the service was not completed or was cancelled." : ""}${travelCheckNote}${signatureLost ? " Its signature could not be saved; check the original email." : ""}`,
     requestId,
     "/hours-review",
   );
   await fx.audit({
     action: "service_verification_received",
-    details: `outcome=pending_review; requestId=${requestId}; timesheetId=${created.id}; serviceHours=${serviceHours.toFixed(2)}; signature=${stored ? "stored" : signatureLost ? "failed" : "none"}; matchedBy=${booked.length > 1 ? "report_name" : "only_booking"}`,
+    details: `outcome=pending_review; requestId=${requestId}; timesheetId=${created.id}; serviceHours=${serviceHours.toFixed(2)}; signature=${stored ? "stored" : signatureLost ? "failed" : "none"}; travelChecks=${travelChecks.length}; matchedBy=${booked.length > 1 ? "report_name" : "only_booking"}`,
   });
 
   fx.refresh(requestId);

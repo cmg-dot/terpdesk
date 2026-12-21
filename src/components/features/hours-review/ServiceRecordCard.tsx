@@ -6,6 +6,7 @@ import { RecordDetails } from "@/components/features/hours-review/RecordDetails"
 import { RecordSummaryRow } from "@/components/features/hours-review/RecordSummaryRow";
 import { ReviewActions } from "@/components/features/hours-review/ReviewActions";
 import { SignaturePanel } from "@/components/features/hours-review/SignaturePanel";
+import { TravelCheckPanel } from "@/components/features/hours-review/TravelCheckPanel";
 import { VersionHistory } from "@/components/features/hours-review/VersionHistory";
 import { VerificationPdfButton } from "@/components/features/VerificationPdfButton";
 import { useHoursMotion } from "@/hooks/useHoursMotion";
@@ -31,6 +32,7 @@ export function ServiceRecordCard({ record, onUpdate }: { record: ServiceRecord;
         {expanded && (
           <motion.div key="panel" id={panelId} initial={PANEL.initial} animate={PANEL.animate} exit={PANEL.exit} transition={transition()}>
             <div className="border-t border-gray-100 p-6 sm:p-8">
+              <TravelCheckPanel record={record} onUpdate={onUpdate} />
               <RecordDetails record={record} />
               <VersionHistory record={record} />
               <SignaturePanel record={record} />

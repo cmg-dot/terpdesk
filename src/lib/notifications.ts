@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { interpreters, notifications, users } from "@/db/schema";
 import type { NotificationType } from "@/db/schema";
@@ -46,6 +46,25 @@ export async function notifyInterpreter(interpreterId: string, input: Notificati
   } catch (err) {
     logError("notifyInterpreter", err);
   }
+}
+
+/**
+ * notifyAgencyAdmins, once: nothing is sent when an alert with this same title and message already exists (a repeat delivery of the
+ * same email). Never throws.
+ */
+export async function notifyAgencyAdminsOnce(input: NotificationInput): Promise<void> {
+  try {
+    const [already] = await db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(and(eq(notifications.title, input.title), eq(notifications.message, input.message)))
+      .limit(1);
+    if (already) return;
+  } catch (err) {
+    logError("notifyAgencyAdminsOnce", err);
+    return;
+  }
+  await notifyAgencyAdmins(input);
 }
 
 /** Notifies every agency staff login. The workspace has a single agency, so all agency users are its admins. */

@@ -4,15 +4,22 @@
  * Fuller should not be booked", "DNB Michelle Fuller", "Anyone but ...", "Kimberly Page, not Michelle Fuller"). This splits the text into
  * the interpreter asked for and the names not to book, so a do-not-book is never read as a request (lib/clientRequested.ts).
  * After an explicit "do not book / send / schedule / assign" or "DNB", a name may be written in lower case; after a bare "no" / "not" /
- * "avoid" it must be capitalised. Text with a negative word but no name ("No preference") stays the request as written. Pure.
+ * "avoid" it must be capitalised. From the 2026-12-22 audit: "Jane Doe not preferred", "do not request Jane Doe", "no not book Jane Doe"
+ * (a typo) and "... Jane Doe is not" (cut short by the state's field) are do-not-books too, and "No preference" / "No specific interpreter
+ * requested" / "None" ask for nobody. Other text with a negative word but no name stays the request as written. Pure.
  */
 
-const VERB = String.raw`(?:book|send|schedule|assign|use)`;
-const EXPLICIT = String.raw`(?:please\s+)?(?:do\s+not|don['’]?t|dont|never)\s+${VERB}`;
+const VERB = String.raw`(?:book|send|schedule|assign|use|request)`;
+/** "no not book" is a typo of "do not book" seen on a real form. */
+const EXPLICIT = String.raw`(?:please\s+)?(?:(?:do|no)\s+not|don['’]?t|dont|never)\s+${VERB}`;
 /** "Please do not book: Michelle Fuller", "DNB Michelle Fuller". */
 const LEADING = new RegExp(String.raw`^\s*(?:${EXPLICIT}|DNB)\b\s*:?\s*(?:the\s+)?(?:interpreter\s+)?(.+)$`, "i");
 /** "Michelle Fuller - do not book", "Michelle Fuller (do not book)", "Michelle Fuller should not be booked". */
 const TRAILING = new RegExp(String.raw`^(.+?)\s*[-–—:,(]?\s*(?:${EXPLICIT}|DNB|(?:should|must)\s+not\s+be\s+(?:booked|sent|scheduled|assigned))\b[\s.)!]*$`, "i");
+/** "No preference", "No specific interpreter requested", "None", "N/A": nobody asked for. Never "No Jane Doe" (a do-not-book). */
+const NO_REQUEST = /^\s*(?:no(?:\s+specific)?(?:\s+interpreter)?(?:\s+(?:requested|request|preference|preferred))?|none|n\/?a|not\s+applicable)\s*[.!]?\s*$/i;
+/** "Jane Doe not preferred", "Jane Doe is not preferred", "... Jane Doe is not": a capitalised name, then "(is) not", ending the text. */
+const NAME_THEN_NOT = /((?:[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'’.-]*\s+){0,3}[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'’.-]*)\s*,?\s*(?:is\s+)?not(?:\s+(?:preferred|wanted|requested))?[\s.!]*$/;
 const CUE = /\b(?:please\s+)?(?:do\s+not|don['’]?t|dont|never|avoid|anyone\s+(?:but|except)|except(?:\s+for)?|exclude|not|no)\b/i;
 const LEADING_VERBS = /^\s*(?:(?:want|use|book|schedule|send|assign|have|to|be|booked|scheduled|sent|assigned)\s+)*(?:the\s+)?(?:interpreter\s+)?/i;
 const POLITE = /\b(?:please|thanks?|thank\s+you)\b/gi;
@@ -44,11 +51,17 @@ export interface InterpreterRequest {
 
 export function splitInterpreterRequest(text: string | null | undefined): InterpreterRequest {
   const whole = (text ?? "").trim();
-  if (!whole) return { requested: null, doNotBook: [] };
+  if (!whole || NO_REQUEST.test(whole)) return { requested: null, doNotBook: [] };
   for (const pattern of [LEADING, TRAILING]) {
     const found = pattern.exec(whole)?.[1];
     const names = found ? namesIn(found, true) : [];
     if (names.length > 0) return { requested: null, doNotBook: names };
+  }
+  const tail = NAME_THEN_NOT.exec(whole);
+  const tailNames = tail ? namesIn(tail[1], false) : [];
+  if (tail && tailNames.length > 0) {
+    const before = trimPunctuation(whole.slice(0, tail.index).replace(POLITE, " "));
+    return { requested: before && isNameLike(before) ? before : null, doNotBook: tailNames };
   }
   const cue = CUE.exec(whole);
   if (!cue) return { requested: whole, doNotBook: [] };

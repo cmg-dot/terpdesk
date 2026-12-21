@@ -2,7 +2,7 @@ import type { RequestData } from "@/db/schema";
 import { FORMAT_LABELS, ODHH_PROGRAM, ODHH_TIME_ZONE_LABEL, type ParsedIntakeEmail } from "@/lib/odhhEmailParser";
 import { contactMethodText, stateFlagsLine, type FormExtras } from "@/lib/odhhFormFields";
 import { meetingCodesFrom } from "@/lib/meetingCodes";
-import { liftVirtualMeeting } from "@/lib/odhhMeetingLift";
+import { liftVirtualMeeting, textBesideLink } from "@/lib/odhhMeetingLift";
 import { interpreterComment } from "@/lib/stateComment";
 import { PREP_ID_LABEL, scrubPrepIds } from "@/lib/odhhPrepScrub";
 import { roomFromPlace } from "@/lib/odhhRoom";
@@ -80,9 +80,10 @@ export function buildDraftData(input: DraftInput): RequestData {
   const found = !parsed.meetingLink && parsed.format === "virtual" ? liftVirtualMeeting({ parking: extras.parking, appointmentNote: parsed.appointmentNote, rawContent, comment: parsed.stateComment }) : null;
   const lifted = found?.lifted ?? null;
   const meetingLink = parsed.meetingLink ?? lifted?.meetingLink ?? null;
-  // A job with a link: a passcode or meeting ID written in the Comment or the Appointment Note ("The passcode for the Zoom link is 538628")
-  // fills the empty meeting fields. Never on a job without a link (a building's door code is not a meeting passcode).
-  const codes = meetingLink ? [parsed.stateComment, parsed.appointmentNote].map(meetingCodesFrom) : [];
+  // A job with a link: a passcode or meeting ID written in the Comment or the Appointment Note ("The passcode for the Zoom link is 538628"),
+  // or on the lines right after the link (a pasted Teams block), fills the empty meeting fields. Never on a job without a link (a
+  // building's door code is not a meeting passcode).
+  const codes = meetingLink ? [parsed.stateComment, parsed.appointmentNote, textBesideLink(rawContent, meetingLink)].map(meetingCodesFrom) : [];
   const meetingId = lifted?.meetingId ?? codes.find((c) => c.meetingId)?.meetingId ?? null;
   const passcode = lifted?.passcode ?? codes.find((c) => c.passcode)?.passcode ?? null;
   const parking = found?.from === "parking" ? found.lifted.rest : extras.parking;

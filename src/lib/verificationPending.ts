@@ -1,5 +1,6 @@
 import { sameInterpreterName } from "@/lib/odhhVerificationParser";
 import type { StoredSignature } from "@/lib/verificationSignature";
+import type { TravelCheck } from "@/lib/travelCheck";
 import type { TravelWindow } from "@/lib/travelWindows";
 
 /**
@@ -34,6 +35,8 @@ export interface PendingVerification {
   comments: string | null;
   /** The report's travel legs (there and back); absent on reports parked before travel was read. */
   travelWindows?: TravelWindow[];
+  /** Travel legs whose AM/PM cannot be right, kept for staff to check (lib/travelCheck.ts); absent when none. */
+  travelChecks?: TravelCheck[];
   /** Already in the private bucket; null when the email carried none or storage was unavailable. */
   signature: StoredSignature | null;
 }

@@ -43,7 +43,8 @@ describe("splitInterpreterRequest", () => {
   it("everything else is the request as written", () => {
     assert.deepEqual(splitInterpreterRequest("Kimberly Page"), { requested: "Kimberly Page", doNotBook: [] });
     assert.deepEqual(splitInterpreterRequest("Nora Fisk"), { requested: "Nora Fisk", doNotBook: [] });
-    assert.deepEqual(splitInterpreterRequest("No preference"), { requested: "No preference", doNotBook: [] });
+    // "No preference" asks for nobody (owner, 2026-12-22): see doNotBookAudit.test.ts.
+    assert.deepEqual(splitInterpreterRequest("No preference"), { requested: null, doNotBook: [] });
     assert.deepEqual(splitInterpreterRequest("   "), { requested: null, doNotBook: [] });
   });
 });

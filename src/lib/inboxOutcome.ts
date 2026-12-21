@@ -32,6 +32,7 @@ const OUTCOMES: Record<string, { label: string; tone: OutcomeTone }> = {
   hours_report: { label: "Hours report", tone: "quiet" },
   hours_no_job: { label: "Hours: no job found", tone: "attention" },
   notice_only: { label: "State notice: no action", tone: "quiet" },
+  form_unreadable: { label: "Needs a look", tone: "attention" },
 };
 
 export const outcomeView = (outcome: string | null | undefined): { label: string; tone: OutcomeTone } | null => (outcome ? OUTCOMES[outcome] ?? null : null);

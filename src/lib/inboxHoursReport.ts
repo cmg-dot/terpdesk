@@ -1,9 +1,9 @@
-import { and, eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { notifications, requests } from "@/db/schema";
+import { requests } from "@/db/schema";
 import { extractSrn } from "@/lib/inboxSrn";
 import { logError } from "@/lib/logError";
-import { notifyAgencyAdmins } from "@/lib/notifications";
+import { notifyAgencyAdminsOnce } from "@/lib/notifications";
 import { parseServiceVerification } from "@/lib/odhhVerificationParser";
 
 /**
@@ -41,11 +41,5 @@ async function alertOnce(srn: string | null): Promise<void> {
   const message = srn
     ? `The state sent an hours report for SRN #${srn}, but no job has that request number. Add the job, then record its hours.`
     : "The state sent an hours report whose request number could not be read. Open the Inbox to check it.";
-  const [already] = await db
-    .select({ id: notifications.id })
-    .from(notifications)
-    .where(and(eq(notifications.title, HOURS_NO_JOB_TITLE), eq(notifications.message, message)))
-    .limit(1);
-  if (already) return;
-  await notifyAgencyAdmins({ type: "job", title: HOURS_NO_JOB_TITLE, message, href: "/inbox" });
+  await notifyAgencyAdminsOnce({ type: "job", title: HOURS_NO_JOB_TITLE, message, href: "/inbox" });
 }
