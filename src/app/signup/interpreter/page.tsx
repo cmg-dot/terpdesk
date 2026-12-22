@@ -11,7 +11,6 @@ export const dynamic = "force-dynamic";
 export default function InterpreterSignupPage() {
   return (
     <LoginShell
-      eyebrow="Interpreter workspace"
       title="Create your interpreter account"
       subtitle="Your jobs, calendar and records in one place. Connecting to an agency is optional, and you can do it later."
       brandCopy="Your jobs, calendar and prep materials, with every agency you work for, side by side."

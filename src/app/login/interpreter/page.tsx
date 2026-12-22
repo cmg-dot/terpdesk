@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LoginForm } from "@/components/login-form";
-import { LoginLink, LoginShell } from "@/components/auth/LoginShell";
+import { LoginFooterNote, LoginLink, LoginShell } from "@/components/auth/LoginShell";
 
 export const metadata: Metadata = { title: "Interpreter sign-in | terpDESK" };
 
@@ -8,24 +8,18 @@ export const metadata: Metadata = { title: "Interpreter sign-in | terpDESK" };
 export default function InterpreterLoginPage() {
   return (
     <LoginShell
-      eyebrow="Interpreter workspace"
+      portal="interpreter"
       title="Interpreter sign-in"
       subtitle="Your jobs, calendar, prep materials and agencies in one place."
       brandCopy="Your jobs, calendar and prep materials, with every agency you work for, side by side."
     >
       <LoginForm portal="interpreter" />
-      <div className="mt-6 space-y-3 text-xs lg:text-sm leading-relaxed text-[var(--sage)]">
+      <LoginFooterNote>
         <p>
-          New interpreter? <LoginLink href="/signup/interpreter">Create an interpreter account</LoginLink>. It gives you a profile,
-          not agency access.
+          New interpreter? <LoginLink href="/signup/interpreter">Create an account</LoginLink>
         </p>
-        <p>
-          <LoginLink href="/reset-password">Email me a password reset link</LoginLink>
-        </p>
-        <p>
-          Agency staff? <LoginLink href="/login/agency">Use the agency sign-in</LoginLink>
-        </p>
-      </div>
+        <p className="text-xs">It gives you a profile, not agency access.</p>
+      </LoginFooterNote>
     </LoginShell>
   );
 }

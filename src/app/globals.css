@@ -169,3 +169,18 @@ html:has([data-site="evergreen"]) {
   }
 
 }
+
+/* Sign-in fields (LoginCredentialsStep): Chrome paints saved credentials pale blue with an inset shadow. Paint it the field's own
+   colour instead, keep the text ink, and keep the focus ring (Tailwind's ring is also a box-shadow, which this would otherwise hide). */
+.login-field:-webkit-autofill,
+.login-field:-webkit-autofill:hover {
+  -webkit-box-shadow: 0 0 0 1000px #F7F9F7 inset;
+  box-shadow: 0 0 0 1000px #F7F9F7 inset;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: #0B3B32;
+}
+.login-field:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #F7F9F7 inset, 0 0 0 2px rgb(16 185 129 / 0.25);
+  box-shadow: 0 0 0 1000px #F7F9F7 inset, 0 0 0 2px rgb(16 185 129 / 0.25);
+  -webkit-text-fill-color: var(--ink);
+}

@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { LoginBrandPanel, LoginMobileBrand } from "@/components/auth/LoginBrandPanel";
 import { LoginMascotProvider } from "@/components/auth/LoginMascotContext";
+import { LoginRoleToggle } from "@/components/auth/LoginRoleToggle";
+import type { AppRole } from "@/lib/auth/routes";
 import { DEMO_ENTRY_URL, IS_DEMO_MODE } from "@/lib/demoMode";
 
 const DEFAULT_BRAND_COPY = "One sign-in for agency teams and the interpreters they work with.";
@@ -9,17 +11,17 @@ const DEFAULT_BRAND_COPY = "One sign-in for agency teams and the interpreters th
 /**
  * Shared frame for the sign-in pages. Wide screens split in two: the brand panel with the owl on the left, the card with the
  * portal's heading and the demo link on the right. Narrow screens show a compact logo and the owl peeking over the card.
- * `eyebrow` names the workspace the portal opens ("Agency workspace" / "Interpreter workspace"); `brandCopy` is the
- * portal's one-line pitch beside the headline. The page inherits the root font (Inter).
+ * `portal` (the two sign-in pages) puts the Interpreter | Agency switch at the top of the card; `brandCopy` is the portal's
+ * one-line pitch beside the headline. The page inherits the root font (Inter).
  */
 export function LoginShell({
-  eyebrow,
+  portal,
   title,
   subtitle,
   brandCopy = DEFAULT_BRAND_COPY,
   children,
 }: {
-  eyebrow?: string;
+  portal?: AppRole;
   title: string;
   subtitle: string;
   brandCopy?: string;
@@ -34,11 +36,11 @@ export function LoginShell({
           <div className="w-full max-w-md">
             <LoginMobileBrand />
 
-            <main className="relative z-10 w-full rounded-2xl border border-neutral-200/70 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_16px_40px_-20px_rgba(11,59,50,0.25)] lg:p-8">
-              <header className="mb-6">
-                {eyebrow && <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--forest)]">{eyebrow}</p>}
-                <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)]">{title}</h1>
-                <p className="mt-1.5 text-xs lg:text-sm leading-relaxed text-[var(--sage)]">{subtitle}</p>
+            <main className="relative z-10 w-full rounded-2xl border border-[#DCE5DF] bg-white/95 p-6 shadow-[0_12px_40px_-12px_rgba(11,59,50,0.12)] sm:p-7 lg:p-8">
+              {portal && <LoginRoleToggle current={portal} />}
+              <header className="mb-5">
+                <h1 className="text-xl font-semibold tracking-[-0.02em] text-[var(--ink)]">{title}</h1>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--sage)] [text-wrap:pretty] lg:text-sm">{subtitle}</p>
               </header>
               {children}
             </main>
@@ -68,9 +70,14 @@ const DemoFooter = () => (
   </div>
 );
 
+/** The note at the foot of a sign-in card ("New interpreter? Create an account"), under a hairline. */
+export const LoginFooterNote = ({ children }: { children: ReactNode }) => (
+  <div className="mt-6 space-y-1 border-t border-[#E6ECE8] pt-5 text-center text-xs leading-relaxed text-[var(--sage)] lg:text-sm">{children}</div>
+);
+
 /** Small text link used under the sign-in forms. */
 export const LoginLink = ({ href, children }: { href: string; children: ReactNode }) => (
-  <Link href={href} className="text-[var(--sage)] underline decoration-slate-300 underline-offset-4 hover:text-slate-800">
+  <Link href={href} className="rounded font-medium text-[#0B3B32] underline decoration-[#0B3B32]/25 underline-offset-4 transition-colors hover:decoration-[#0B3B32] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/40">
     {children}
   </Link>
 );

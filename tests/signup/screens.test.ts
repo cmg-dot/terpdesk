@@ -48,7 +48,8 @@ describe("the screens", () => {
   });
   it("the two sentences this slice edited carry no em-dash", () => {
     assert.ok(read("components", "agencies", "ConnectWithAgencyCard.tsx").includes("does not give you access: the agency decides."));
-    assert.ok(read("app", "login", "interpreter", "page.tsx").includes("Create an interpreter account</LoginLink>. It gives you a profile,"));
+    // The sign-in card polish (2026-12-23) split the sentence: the link, then the note under it.
+    assert.ok(read("app", "login", "interpreter", "page.tsx").includes("Create an account</LoginLink>") && read("app", "login", "interpreter", "page.tsx").includes("It gives you a profile, not agency access."));
   });
   it("the confirm page keeps its token out of search engines and Referer headers", () => {
     assert.match(read(...pages[1]), /robots: \{ index: false, follow: false \}, referrer: "no-referrer"/);

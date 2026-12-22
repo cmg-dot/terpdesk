@@ -21,7 +21,6 @@ export default async function ConfirmSignupPage({ searchParams }: { searchParams
 
   return (
     <LoginShell
-      eyebrow="Interpreter workspace"
       title={usable ? "Choose your password" : "Confirm your email"}
       subtitle={usable ? "Your email is confirmed by this link. Choose a password to create your account." : "These links work once. Invitations last 7 days; a sign-up link you ask for yourself lasts 24 hours."}
     >

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { MfaCodeField } from "@/components/auth/MfaCodeField";
-import { SubmitLabel } from "@/components/auth/SubmitLabel";
+import { SUBMIT, SubmitLabel } from "@/components/auth/SubmitLabel";
 import { useSetMascotMood } from "@/components/auth/LoginMascotContext";
 
 interface LoginMfaStepProps {
@@ -61,7 +61,7 @@ export const LoginMfaStep = ({ registration, email, recovery, isSubmitting, welc
       <button
         type="submit"
         disabled={isSubmitting}
-        className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--forest)] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--forest-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.5)] focus:ring-offset-2 ${welcomed ? "disabled:opacity-100" : "disabled:opacity-50"}`}
+        className={`${SUBMIT} ${welcomed ? "disabled:opacity-100" : "disabled:opacity-60"}`}
       >
         <SubmitLabel welcomed={welcomed} busy={isSubmitting} idle="Verify and sign in" />
       </button>

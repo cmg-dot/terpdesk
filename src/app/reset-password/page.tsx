@@ -31,7 +31,6 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
 
   return (
     <LoginShell
-      eyebrow="Account"
       title={choosing ? "Choose a new password" : "Reset your password"}
       subtitle={
         choosing

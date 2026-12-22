@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { SubmitLabel } from "@/components/auth/SubmitLabel";
+import Link from "next/link";
+import { Lock, Mail } from "lucide-react";
+import { SUBMIT, SubmitLabel } from "@/components/auth/SubmitLabel";
 import type { ReactNode } from "react";
 import type { FieldErrors, UseFormRegister } from "react-hook-form";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -27,9 +29,12 @@ interface LoginCredentialsStepProps {
   error: ReactNode;
 }
 
+// `login-field` also paints Chrome's autofill in the field's own colour (globals.css).
 const INPUT =
-  "w-full rounded-full bg-neutral-100 px-4 py-2.5 text-sm outline-none transition-colors focus:bg-neutral-200 focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.2)]";
-const LABEL = "block text-xs lg:text-sm text-[var(--sage)]";
+  "login-field h-11 w-full rounded-xl border border-[#DCE5DF] bg-[#F7F9F7] pl-10 pr-3.5 text-sm text-[var(--ink)] caret-[#0B3B32] outline-none transition-[border-color,box-shadow] duration-150 hover:border-[#C9D6CE] focus:border-[#0B3B32] focus:ring-2 focus:ring-[#10B981]/25 disabled:opacity-60";
+const LABEL = "block text-xs font-medium text-[var(--ink)] lg:text-sm";
+// The leading icon: muted at rest, forest while its field has focus.
+const ICON = "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C8C86] transition-colors duration-150 group-focus-within:text-[#0B3B32]";
 
 /**
  * The first sign-in step: email and password. Focusing a field tells the owl (it glances at the email, covers its eyes for the
@@ -70,11 +75,13 @@ export const LoginCredentialsStep = ({ register, errors, isSubmitting, justRegis
           {verifySent && " We emailed you a link to verify your address and connect your existing interpreter profile. Until you verify, you will not see your agencies' offers."}
         </p>
       )}
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label htmlFor="email" className={LABEL}>
           Email
         </label>
-        <input
+        <div className="group relative">
+          <Mail aria-hidden="true" className={ICON} strokeWidth={2} />
+          <input
           id="email"
           type="email"
           autoComplete="email"
@@ -90,21 +97,25 @@ export const LoginCredentialsStep = ({ register, errors, isSubmitting, justRegis
             return email.onChange(e);
           }}
           className={INPUT}
-        />
-        {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
+          />
+        </div>
+        {errors.email && <p className="text-xs text-red-600">{errors.email.message}</p>}
       </div>
 
+      {/* "Forgot password?" sits on the label's row but after the field in the markup, so Tab goes email, password, link, Sign in. */}
+      <div className="grid grid-cols-[1fr_auto] items-baseline gap-y-1.5">
+        <label htmlFor="password" className={`${LABEL} col-start-1 row-start-1`}>
+          Password
+        </label>
       {/* The field (input and its show/hide button) counts as one: moving between the two keeps the owl's eyes covered. */}
       <div
-        className="space-y-1"
+        className="group relative col-span-2 row-start-2"
         onFocus={() => follow(passwordMood)}
         onBlur={(e) => {
           if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) follow("idle");
         }}
       >
-        <label htmlFor="password" className={LABEL}>
-          Password
-        </label>
+        <Lock aria-hidden="true" className={`${ICON} z-10`} strokeWidth={2} />
         <PasswordInput
           id="password"
           autoComplete="current-password"
@@ -120,20 +131,23 @@ export const LoginCredentialsStep = ({ register, errors, isSubmitting, justRegis
           }}
           className={INPUT}
         />
-        {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
+      </div>
+        <Link
+          href="/reset-password"
+          className="col-start-2 row-start-1 -mx-1 rounded px-1 text-xs font-medium text-[#0B3B32] underline decoration-[#0B3B32]/25 underline-offset-4 transition-colors hover:decoration-[#0B3B32] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#10B981]/40 lg:text-sm"
+        >
+          Forgot password?
+        </Link>
+        {errors.password && <p className="col-span-2 text-xs text-red-600">{errors.password.message}</p>}
       </div>
 
       {error}
 
-      <div className="pt-2">
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--forest)] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--forest-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.5)] focus:ring-offset-2 ${welcomed ? "disabled:opacity-100" : "disabled:opacity-50"}`}
-        >
+      <div className="pt-1">
+        <button type="submit" disabled={isSubmitting} className={`${SUBMIT} ${welcomed ? "disabled:opacity-100" : "disabled:opacity-60"}`}>
           <SubmitLabel welcomed={welcomed} busy={isSubmitting} idle="Sign in" />
         </button>
-        <AgreementNotice className="mt-3" />
+        <AgreementNotice className="mt-3 text-center [text-wrap:balance] [&_a]:whitespace-nowrap" />
       </div>
     </div>
   );

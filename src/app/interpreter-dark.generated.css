@@ -206,6 +206,10 @@
   background-color: #263241;
 }
 
+:root[data-scheme="dark"] .bg-\[\#F1F5F2\]:not(.keep-light, .keep-light *) {
+  background-color: #263241;
+}
+
 :root[data-scheme="dark"] .bg-\[\#F1F8F4\]:not(.keep-light, .keep-light *) {
   background-color: #263241;
 }
@@ -235,6 +239,10 @@
 }
 
 :root[data-scheme="dark"] .bg-\[\#F6EFE9\]:not(.keep-light, .keep-light *) {
+  background-color: #263241;
+}
+
+:root[data-scheme="dark"] .bg-\[\#F7F9F7\]:not(.keep-light, .keep-light *) {
   background-color: #263241;
 }
 
@@ -590,6 +598,10 @@
   color: #F2B897;
 }
 
+:root[data-scheme="dark"] .text-\[\#7C8C86\]:not(.keep-light, .keep-light *) {
+  color: #C3CBC8;
+}
+
 :root[data-scheme="dark"] .text-\[\#856404\]:not(.keep-light, .keep-light *) {
   color: #F5D884;
 }
@@ -850,6 +862,10 @@
   color: rgb(174 182 194 / 0.5);
 }
 
+:root[data-scheme="dark"] .decoration-\[\#0B3B32\]\/25:not(.keep-light, .keep-light *) {
+  text-decoration-color: rgb(160 237 223 / 0.25);
+}
+
 :root[data-scheme="dark"] .decoration-gray-400:not(.keep-light, .keep-light *) {
   text-decoration-color: #AEB6C2;
 }
@@ -882,6 +898,10 @@
   border-color: #374151;
 }
 
+:root[data-scheme="dark"] .border-\[\#DCE5DF\]:not(.keep-light, .keep-light *) {
+  border-color: #374151;
+}
+
 :root[data-scheme="dark"] .border-\[\#DDD6FE\]:not(.keep-light, .keep-light *) {
   border-color: rgb(69 38 217 / 0.4);
 }
@@ -900,6 +920,10 @@
 
 :root[data-scheme="dark"] .border-\[\#E4CF97\]:not(.keep-light, .keep-light *) {
   border-color: rgb(202 162 53 / 0.4);
+}
+
+:root[data-scheme="dark"] .border-\[\#E6ECE8\]:not(.keep-light, .keep-light *) {
+  border-color: #374151;
 }
 
 :root[data-scheme="dark"] .border-\[\#EADBCE\]:not(.keep-light, .keep-light *) {
@@ -1044,10 +1068,6 @@
 
 :root[data-scheme="dark"] .border-neutral-200\/50:not(.keep-light, .keep-light *) {
   border-color: rgb(55 65 81 / 0.5);
-}
-
-:root[data-scheme="dark"] .border-neutral-200\/70:not(.keep-light, .keep-light *) {
-  border-color: rgb(55 65 81 / 0.7);
 }
 
 :root[data-scheme="dark"] .border-orange-200:not(.keep-light, .keep-light *) {
@@ -1478,12 +1498,20 @@
   color: #FFFFFF;
 }
 
+:root[data-scheme="dark"] .group:focus-within .group-focus-within\:text-\[\#0B3B32\]:not(.keep-light, .keep-light *) {
+  color: #A0EDDF;
+}
+
 :root[data-scheme="dark"] .group:hover .group-hover\:text-gray-700:not(.keep-light, .keep-light *) {
   color: #D1D5DB;
 }
 
 :root[data-scheme="dark"] .group:hover .group-hover\:text-white:not(.keep-light, .keep-light *) {
   color: #FFFFFF;
+}
+
+:root[data-scheme="dark"] .hover\:text-\[\#0B3B32\]:hover:not(.keep-light, .keep-light *) {
+  color: #A0EDDF;
 }
 
 :root[data-scheme="dark"] .hover\:text-\[\#9B1C1C\]:hover:not(.keep-light, .keep-light *) {
@@ -1610,6 +1638,10 @@
   color: #AEB6C2;
 }
 
+:root[data-scheme="dark"] .hover\:decoration-\[\#0B3B32\]:hover:not(.keep-light, .keep-light *) {
+  text-decoration-color: #A0EDDF;
+}
+
 :root[data-scheme="dark"] .aria-expanded\:border-\[rgb\(var\(--forest-rgb\)\/0\.4\)\][aria-expanded="true"]:not(.keep-light, .keep-light *) {
   border-color: rgb(var(--forest-rgb)/0.4);
 }
@@ -1626,12 +1658,20 @@
   border-color: var(--tint-ink);
 }
 
+:root[data-scheme="dark"] .focus\:border-\[\#0B3B32\]:focus:not(.keep-light, .keep-light *) {
+  border-color: #0B3B32;
+}
+
 :root[data-scheme="dark"] .focus\:border-\[var\(--forest\)\]:focus:not(.keep-light, .keep-light *) {
   border-color: var(--forest);
 }
 
 :root[data-scheme="dark"] .focus\:border-\[var\(--mint-edge\)\]:focus:not(.keep-light, .keep-light *) {
   border-color: var(--mint-edge);
+}
+
+:root[data-scheme="dark"] .hover\:border-\[\#C9D6CE\]:hover:not(.keep-light, .keep-light *) {
+  border-color: #4B5563;
 }
 
 :root[data-scheme="dark"] .hover\:border-\[rgb\(var\(--forest-rgb\)\/0\.4\)\]:hover:not(.keep-light, .keep-light *) {
@@ -1668,6 +1708,14 @@
 
 :root[data-scheme="dark"] .focus-visible\:after\:ring-\[var\(--forest\)\]:focus-visible:not(.keep-light, .keep-light *)::after {
   --tw-ring-color: var(--forest);
+}
+
+:root[data-scheme="dark"] .focus-visible\:ring-\[\#10B981\]\/40:focus-visible:not(.keep-light, .keep-light *) {
+  --tw-ring-color: rgb(16 185 129 / 0.4);
+}
+
+:root[data-scheme="dark"] .focus-visible\:ring-\[\#10B981\]\/50:focus-visible:not(.keep-light, .keep-light *) {
+  --tw-ring-color: rgb(16 185 129 / 0.5);
 }
 
 :root[data-scheme="dark"] .focus-visible\:ring-\[rgb\(var\(--forest-rgb\)\/0\.4\)\]:focus-visible:not(.keep-light, .keep-light *) {
@@ -1708,6 +1756,10 @@
 
 :root[data-scheme="dark"] .focus-within\:ring-\[var\(--forest\)\]:focus-within:not(.keep-light, .keep-light *) {
   --tw-ring-color: var(--forest);
+}
+
+:root[data-scheme="dark"] .focus\:ring-\[\#10B981\]\/25:focus:not(.keep-light, .keep-light *) {
+  --tw-ring-color: rgb(16 185 129 / 0.25);
 }
 
 :root[data-scheme="dark"] .focus\:ring-\[\#1B433C\]\/20:focus:not(.keep-light, .keep-light *) {
