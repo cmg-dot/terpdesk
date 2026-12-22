@@ -15,6 +15,7 @@ import { GettingStartedCard } from "@/components/interpreter/home/GettingStarted
 import { HappeningNowBanner } from "@/components/interpreter/home/HappeningNowBanner";
 import { HomeStatsCard } from "@/components/interpreter/home/HomeStatsCard";
 import { HoursToSubmitSection } from "@/components/interpreter/home/HoursToSubmitSection";
+import { RecentActivityCard } from "@/components/interpreter/home/RecentActivityCard";
 import { OnboardingTour } from "@/components/interpreter/tour/OnboardingTour";
 import { UpcomingBookingCard } from "@/components/interpreter/home/UpcomingBookingCard";
 import { AnimatedPaginatedList } from "@/components/ui/AnimatedPaginatedList";
@@ -172,17 +173,7 @@ export default function InterpreterHomePage() {
         </div>
 
         <div className="lg:col-span-1">
-          <div className="bg-white rounded-2xl border border-gray-200 p-6 min-h-[250px]">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-medium text-[var(--ink)]">Recent activity</h2>
-              <Link href="#" className="text-[13px] font-medium text-gray-600 hover:text-[var(--ink)] hover:underline">
-                All notifications &rarr;
-              </Link>
-            </div>
-            <p className="text-[14px] text-[var(--sage)] leading-relaxed">
-              Auto Fill bookings and newly shared prep materials will appear here.
-            </p>
-          </div>
+          <RecentActivityCard />
         </div>
       </div>
     </motion.div>

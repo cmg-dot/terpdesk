@@ -14,6 +14,8 @@ import { logError } from "@/lib/logError";
 import { consumeResetToken, issueResetToken, RESET_LINK_PROBLEMS as LINK_PROBLEMS, RESET_TOKEN_SHAPE } from "@/lib/passwordReset";
 import type { ResetLinkProblem } from "@/lib/passwordReset";
 import { isPlaceholderEmail } from "@/lib/placeholderEmail";
+import { inviteForResetRequest } from "@/lib/rosterInvite";
+import { signupMailer } from "@/lib/signup/emails";
 import { passwordSchema } from "@/lib/validation/password";
 
 export type RequestPasswordResetResult = { success: true } | { success: false; error: string };
@@ -35,7 +37,8 @@ const HOURLY_MAX = 5;
 /**
  * Public: emails a reset link to an existing agency or interpreter login. The answer is always the same success, whether or not the
  * address has an account or the request was throttled, so the form never reveals who has an account. Self-triggered, so the email
- * skips the agency's per-interpreter switch and EMAIL_ALLOWLIST (silent mode still stops it).
+ * skips the agency's per-interpreter switch and EMAIL_ALLOWLIST (silent mode still stops it). An address with no login that belongs to a
+ * shadow profile on the roster is sent the agency's invitation instead (same account-email rules, its own pace as well).
  */
 export async function requestPasswordReset(input: { email: string }): Promise<RequestPasswordResetResult> {
   const parsed = requestSchema.safeParse(input);
@@ -63,7 +66,9 @@ export async function requestPasswordReset(input: { email: string }): Promise<Re
       .limit(1);
 
     if (!user || isPlaceholderEmail(email)) {
-      await writeAuditLog({ userId: null, userEmail: email, action: "password_reset_requested", details: "no account" });
+      // No login: a shadow profile on the roster with this address is sent the agency's invitation instead, so it can set a password.
+      const invite = isPlaceholderEmail(email) ? "none" : await inviteForResetRequest(email, { now: new Date(), mailer: signupMailer });
+      await writeAuditLog({ userId: null, userEmail: email, action: "password_reset_requested", details: invite === "none" ? "no account" : `no account; invite=${invite}` });
       return { success: true };
     }
 

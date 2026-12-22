@@ -1,5 +1,5 @@
 import { randomBytes } from "crypto";
-import { and, count, eq, gt, ne, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { agencyInterpreters, auditLogs, interpreters, users } from "@/db/schema";
 import { interpreterSignups } from "@/db/signupSchema";
@@ -62,8 +62,11 @@ async function sentSince(interpreterId: string, since: Date): Promise<number> {
   return Number(row?.total ?? 0);
 }
 
+/** Who sent an invitation: a staff member, or null when the app sent it itself (a reset request from a shadow profile). */
+type InviteActor = { id: string; email: string | null } | null;
+
 /** Invites someone the caller has just put on (or read from) the roster. */
-export async function inviteRosterMember(person: InviteTarget, actor: { id: string; email: string | null }, deps: Deps): Promise<RosterInviteResult> {
+export async function inviteRosterMember(person: InviteTarget, actor: InviteActor, deps: Deps): Promise<RosterInviteResult> {
   const email = person.email.trim().toLowerCase();
   if (person.userId) return { success: false, error: "They already have portal access." };
   if (isPlaceholderEmail(email)) return { success: false, error: "Add their email address first." };
@@ -110,7 +113,8 @@ export async function inviteRosterMember(person: InviteTarget, actor: { id: stri
       return { success: false, error: "We could not send the invitation. Try again." };
     }
 
-    await writeAuditLog({ userId: actor.id, userEmail: actor.email, action: "roster_invite_sent", details: `interpreterId=${person.id}` });
+    // `details` stays exactly `interpreterId=...`: the pace above counts invitations by it.
+    await writeAuditLog({ userId: actor?.id ?? null, userEmail: actor?.email ?? null, action: "roster_invite_sent", details: `interpreterId=${person.id}` });
     return { success: true, message: `Invitation sent to ${email}.` };
   } catch (err) {
     if (isMissingTable(err)) return { success: false, error: "Invitations aren't available yet." };
@@ -134,4 +138,21 @@ export async function sendRosterInvite(interpreterId: string, actor: { id: strin
     logError("sendRosterInvite", err);
     return { success: false, error: "We could not send the invitation. Try again." };
   }
+}
+
+/**
+ * A password reset asked for by an address that has no login (lib passwordReset): when a shadow profile on this agency's approved roster
+ * has that address, it gets the same invitation staff send ("Resend invite"), with the same pace and checks, and no staff sender. The
+ * caller answers the form the same way whatever this returns. "none": no such profile; "sent" / "not_sent": what the invitation did.
+ */
+export async function inviteForResetRequest(email: string, deps: Deps): Promise<"none" | "sent" | "not_sent"> {
+  const [person] = await db
+    .select({ id: interpreters.id, name: interpreters.name, email: interpreters.email, phone: interpreters.phone, userId: interpreters.userId })
+    .from(interpreters)
+    .innerJoin(agencyInterpreters, eq(agencyInterpreters.interpreterId, interpreters.id))
+    .where(and(sql`lower(${interpreters.email}) = ${email}`, isNull(interpreters.userId), eq(agencyInterpreters.agencyId, DEFAULT_AGENCY_ID), eq(agencyInterpreters.status, "approved")))
+    .orderBy(interpreters.createdAt)
+    .limit(1);
+  if (!person) return "none";
+  return (await inviteRosterMember(person, null, deps)).success ? "sent" : "not_sent";
 }
