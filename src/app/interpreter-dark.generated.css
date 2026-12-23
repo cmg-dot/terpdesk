@@ -1662,6 +1662,10 @@
   border-color: #0B3B32;
 }
 
+:root[data-scheme="dark"] .focus\:border-\[\#DCE5DF\]:focus:not(.keep-light, .keep-light *) {
+  border-color: #374151;
+}
+
 :root[data-scheme="dark"] .focus\:border-\[var\(--forest\)\]:focus:not(.keep-light, .keep-light *) {
   border-color: var(--forest);
 }
@@ -1672,6 +1676,10 @@
 
 :root[data-scheme="dark"] .hover\:border-\[\#C9D6CE\]:hover:not(.keep-light, .keep-light *) {
   border-color: #4B5563;
+}
+
+:root[data-scheme="dark"] .hover\:border-\[\#DCE5DF\]:hover:not(.keep-light, .keep-light *) {
+  border-color: #374151;
 }
 
 :root[data-scheme="dark"] .hover\:border-\[rgb\(var\(--forest-rgb\)\/0\.4\)\]:hover:not(.keep-light, .keep-light *) {

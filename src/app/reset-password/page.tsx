@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LoginLink, LoginShell } from "@/components/auth/LoginShell";
+import { LoginFooterNote, LoginLink, LoginShell } from "@/components/auth/LoginShell";
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 import { ResetRequestForm } from "@/components/auth/ResetRequestForm";
 import { logError } from "@/lib/logError";
@@ -44,11 +44,11 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
         </p>
       )}
       {choosing ? <ResetPasswordForm token={token} /> : <ResetRequestForm />}
-      <div className="mt-6 space-y-2 text-xs lg:text-sm leading-relaxed text-[var(--sage)]">
+      <LoginFooterNote>
         <p>
           Remembered it? <LoginLink href="/login/agency">Agency sign-in</LoginLink> · <LoginLink href="/login/interpreter">Interpreter sign-in</LoginLink>
         </p>
-      </div>
+      </LoginFooterNote>
     </LoginShell>
   );
 }

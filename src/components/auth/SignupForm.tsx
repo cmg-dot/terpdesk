@@ -1,5 +1,8 @@
 "use client";
 
+import { Mail, Phone, UserRound } from "lucide-react";
+import { FIELD, FIELD_ERROR, FIELD_LABEL as LABEL, FieldIcon } from "@/components/auth/authField";
+import { SUBMIT, SubmitLabel } from "@/components/auth/SubmitLabel";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -8,16 +11,11 @@ import { AgreementNotice } from "@/components/legal/LegalLinks";
 import { signupRequestSchema } from "@/lib/validation/signup";
 import type { SignupRequestInput } from "@/lib/validation/signup";
 
-const INPUT =
-  "w-full rounded-full bg-neutral-100 px-4 py-2.5 text-sm outline-none transition-colors focus:bg-neutral-200 focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.2)] disabled:opacity-60";
-const LABEL = "block text-xs lg:text-sm text-[var(--sage)]";
-const BUTTON =
-  "inline-flex w-full items-center justify-center rounded-full bg-[var(--forest)] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--forest-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.5)] focus:ring-offset-2 disabled:opacity-50";
 
 const FIELDS = [
-  { name: "name", label: "Full name", type: "text", autoComplete: "name" },
-  { name: "email", label: "Email", type: "email", autoComplete: "email" },
-  { name: "phone", label: "Phone number", type: "tel", autoComplete: "tel" },
+  { name: "name", label: "Full name", type: "text", autoComplete: "name", icon: UserRound },
+  { name: "email", label: "Email", type: "email", autoComplete: "email", icon: Mail },
+  { name: "phone", label: "Phone number", type: "tel", autoComplete: "tel", icon: Phone },
 ] as const;
 
 /** Step one of sign-up: name, email and phone. The password comes later, on the page the emailed link opens. */
@@ -60,21 +58,24 @@ export function SignupForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
       {FIELDS.map((field) => (
-        <div key={field.name} className="space-y-1">
+        <div key={field.name} className="space-y-1.5">
           <label htmlFor={`signup-${field.name}`} className={LABEL}>
             {field.label}
           </label>
-          <input
-            id={`signup-${field.name}`}
-            type={field.type}
-            autoComplete={field.autoComplete}
-            disabled={isSubmitting}
-            aria-invalid={Boolean(errors[field.name])}
-            aria-describedby={errors[field.name] ? `signup-${field.name}-error` : undefined}
-            className={INPUT}
-            {...register(field.name)}
-          />
-          {errors[field.name] && <p id={`signup-${field.name}-error`} className="text-xs text-red-700">{errors[field.name]?.message}</p>}
+          <div className="group relative">
+            <FieldIcon icon={field.icon} />
+            <input
+              id={`signup-${field.name}`}
+              type={field.type}
+              autoComplete={field.autoComplete}
+              disabled={isSubmitting}
+              aria-invalid={Boolean(errors[field.name])}
+              aria-describedby={errors[field.name] ? `signup-${field.name}-error` : undefined}
+              className={FIELD}
+              {...register(field.name)}
+            />
+          </div>
+          {errors[field.name] && <p id={`signup-${field.name}-error`} className={FIELD_ERROR}>{errors[field.name]?.message}</p>}
         </div>
       ))}
       {/* Never seen or reached by a person; a script that fills every field gives itself away. */}
@@ -85,10 +86,10 @@ export function SignupForm() {
 
       {formError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-2.5 text-xs text-red-700">{formError}</p>}
 
-      <button type="submit" disabled={isSubmitting} className={BUTTON}>
-        {isSubmitting ? "Sending..." : "Email me a sign-up link"}
+      <button type="submit" disabled={isSubmitting} className={`${SUBMIT} disabled:opacity-60`}>
+        <SubmitLabel busy={isSubmitting} idle="Email me a sign-up link" busyText="Sending..." />
       </button>
-      <AgreementNotice />
+      <AgreementNotice className="text-center [text-wrap:balance] [&_a]:whitespace-nowrap" />
     </form>
   );
 }

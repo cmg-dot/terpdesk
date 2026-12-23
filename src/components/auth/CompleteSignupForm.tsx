@@ -1,5 +1,8 @@
 "use client";
 
+import { Lock, Mail, Phone, UserRound } from "lucide-react";
+import { FIELD, FIELD_ERROR, FIELD_LABEL as LABEL, FIELD_READONLY, FieldIcon } from "@/components/auth/authField";
+import { SUBMIT, SubmitLabel } from "@/components/auth/SubmitLabel";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,11 +14,6 @@ import { PasswordRequirements } from "@/components/ui/PasswordRequirements";
 import { completeSignupSchema } from "@/lib/validation/signup";
 import type { CompleteSignupInput } from "@/lib/validation/signup";
 
-const INPUT =
-  "w-full rounded-full bg-neutral-100 px-4 py-2.5 text-sm outline-none transition-colors focus:bg-neutral-200 focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.2)] disabled:opacity-60";
-const LABEL = "block text-xs lg:text-sm text-[var(--sage)]";
-const BUTTON =
-  "inline-flex w-full items-center justify-center rounded-full bg-[var(--forest)] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--forest-hover)] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--forest-rgb)/0.5)] focus:ring-offset-2 disabled:opacity-50";
 const LEGAL = "underline underline-offset-2 hover:text-[var(--forest)]";
 
 const FIELDS = ["name", "phone", "password", "confirmPassword", "acceptTerms"] as const;
@@ -38,7 +36,7 @@ export function CompleteSignupForm({ token, email, name, phone }: { token: strin
   });
   const password = watch("password");
   const problem = (field: keyof CompleteSignupInput) =>
-    errors[field] && <p id={`confirm-${field}-error`} className="text-xs text-red-700">{errors[field]?.message}</p>;
+    errors[field] && <p id={`confirm-${field}-error`} className={FIELD_ERROR}>{errors[field]?.message}</p>;
   const described = (field: keyof CompleteSignupInput) => ({
     id: `confirm-${field}`,
     "aria-invalid": Boolean(errors[field]),
@@ -67,32 +65,47 @@ export function CompleteSignupForm({ token, email, name, phone }: { token: strin
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
       <input type="hidden" {...register("token")} />
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label htmlFor="confirm-email" className={LABEL}>Email</label>
-        <input id="confirm-email" type="email" value={email} readOnly autoComplete="username" className={`${INPUT} text-[var(--sage)]`} />
+        <div className="group relative">
+          <FieldIcon icon={Mail} />
+          <input id="confirm-email" type="email" value={email} readOnly autoComplete="username" className={`${FIELD} ${FIELD_READONLY}`} />
+        </div>
       </div>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label htmlFor="confirm-name" className={LABEL}>Full name</label>
-        <input type="text" autoComplete="name" disabled={isSubmitting} className={INPUT} {...described("name")} {...register("name")} />
+        <div className="group relative">
+          <FieldIcon icon={UserRound} />
+          <input type="text" autoComplete="name" disabled={isSubmitting} className={FIELD} {...described("name")} {...register("name")} />
+        </div>
         {problem("name")}
       </div>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label htmlFor="confirm-phone" className={LABEL}>Phone number</label>
-        <input type="tel" autoComplete="tel" disabled={isSubmitting} className={INPUT} {...described("phone")} {...register("phone")} />
+        <div className="group relative">
+          <FieldIcon icon={Phone} />
+          <input type="tel" autoComplete="tel" disabled={isSubmitting} className={FIELD} {...described("phone")} {...register("phone")} />
+        </div>
         {problem("phone")}
       </div>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label htmlFor="confirm-password" className={LABEL}>Password</label>
-        <PasswordInput autoComplete="new-password" disabled={isSubmitting} className={INPUT} {...described("password")} {...register("password")} />
+        <div className="group relative">
+          <FieldIcon icon={Lock} />
+          <PasswordInput autoComplete="new-password" disabled={isSubmitting} className={FIELD} {...described("password")} {...register("password")} />
+        </div>
         <PasswordRequirements password={password ?? ""} />
         {problem("password")}
       </div>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label htmlFor="confirm-confirmPassword" className={LABEL}>Confirm password</label>
-        <PasswordInput autoComplete="new-password" disabled={isSubmitting} className={INPUT} {...described("confirmPassword")} {...register("confirmPassword")} />
+        <div className="group relative">
+          <FieldIcon icon={Lock} />
+          <PasswordInput autoComplete="new-password" disabled={isSubmitting} className={FIELD} {...described("confirmPassword")} {...register("confirmPassword")} />
+        </div>
         {problem("confirmPassword")}
       </div>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <div className="flex items-start gap-3">
           <input type="checkbox" disabled={isSubmitting} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--forest)]" {...described("acceptTerms")} {...register("acceptTerms")} />
           <label htmlFor="confirm-acceptTerms" className="text-xs lg:text-sm leading-relaxed text-[var(--ink)]">
@@ -115,8 +128,8 @@ export function CompleteSignupForm({ token, email, name, phone }: { token: strin
         </div>
       )}
 
-      <button type="submit" disabled={isSubmitting || redirecting} className={BUTTON}>
-        {isSubmitting || redirecting ? "Creating account..." : "Create account"}
+      <button type="submit" disabled={isSubmitting || redirecting} className={`${SUBMIT} disabled:opacity-60`}>
+        <SubmitLabel busy={isSubmitting || redirecting} idle="Create account" busyText="Creating account..." />
       </button>
     </form>
   );

@@ -73,9 +73,9 @@ describe("the email and password step", () => {
     assert.ok(step.indexOf('id="password"') < step.indexOf('href="/reset-password"'), "the field comes first, so Tab goes email, password, then the link");
   });
   it("gives the fields Mail and Lock icons and the shared field style", () => {
-    assert.match(step, /<Mail\b/);
-    assert.match(step, /<Lock\b/);
-    assert.ok(step.includes("login-field"));
+    assert.match(step, /icon=\{Mail\}/);
+    assert.match(step, /icon=\{Lock\}/);
+    assert.ok(step.includes('from "@/components/auth/authField"') && read("components", "auth", "authField.tsx").includes("login-field"));
   });
   it("keeps the owl's focus and peek handlers", () => {
     for (const part of ['follow("email")', "follow(passwordMood)", "onVisibilityChange", 'follow(visible ? "passwordPeek" : "password")']) assert.ok(step.includes(part), part);

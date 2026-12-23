@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Lock, Mail } from "lucide-react";
+import { FIELD as INPUT, FIELD_ERROR, FIELD_LABEL as LABEL, FieldIcon } from "@/components/auth/authField";
 import { SUBMIT, SubmitLabel } from "@/components/auth/SubmitLabel";
 import type { ReactNode } from "react";
 import type { FieldErrors, UseFormRegister } from "react-hook-form";
@@ -29,12 +30,6 @@ interface LoginCredentialsStepProps {
   error: ReactNode;
 }
 
-// `login-field` also paints Chrome's autofill in the field's own colour (globals.css).
-const INPUT =
-  "login-field h-11 w-full rounded-xl border border-[#DCE5DF] bg-[#F7F9F7] pl-10 pr-3.5 text-sm text-[var(--ink)] caret-[#0B3B32] outline-none transition-[border-color,box-shadow] duration-150 hover:border-[#C9D6CE] focus:border-[#0B3B32] focus:ring-2 focus:ring-[#10B981]/25 disabled:opacity-60";
-const LABEL = "block text-xs font-medium text-[var(--ink)] lg:text-sm";
-// The leading icon: muted at rest, forest while its field has focus.
-const ICON = "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C8C86] transition-colors duration-150 group-focus-within:text-[#0B3B32]";
 
 /**
  * The first sign-in step: email and password. Focusing a field tells the owl (it glances at the email, covers its eyes for the
@@ -80,7 +75,7 @@ export const LoginCredentialsStep = ({ register, errors, isSubmitting, justRegis
           Email
         </label>
         <div className="group relative">
-          <Mail aria-hidden="true" className={ICON} strokeWidth={2} />
+          <FieldIcon icon={Mail} />
           <input
           id="email"
           type="email"
@@ -99,7 +94,7 @@ export const LoginCredentialsStep = ({ register, errors, isSubmitting, justRegis
           className={INPUT}
           />
         </div>
-        {errors.email && <p className="text-xs text-red-600">{errors.email.message}</p>}
+        {errors.email && <p className={FIELD_ERROR}>{errors.email.message}</p>}
       </div>
 
       {/* "Forgot password?" sits on the label's row but after the field in the markup, so Tab goes email, password, link, Sign in. */}
@@ -115,7 +110,7 @@ export const LoginCredentialsStep = ({ register, errors, isSubmitting, justRegis
           if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) follow("idle");
         }}
       >
-        <Lock aria-hidden="true" className={`${ICON} z-10`} strokeWidth={2} />
+        <FieldIcon icon={Lock} />
         <PasswordInput
           id="password"
           autoComplete="current-password"
@@ -138,7 +133,7 @@ export const LoginCredentialsStep = ({ register, errors, isSubmitting, justRegis
         >
           Forgot password?
         </Link>
-        {errors.password && <p className="col-span-2 text-xs text-red-600">{errors.password.message}</p>}
+        {errors.password && <p className={`col-span-2 ${FIELD_ERROR}`}>{errors.password.message}</p>}
       </div>
 
       {error}

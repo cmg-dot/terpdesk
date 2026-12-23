@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CompleteSignupForm } from "@/components/auth/CompleteSignupForm";
-import { LoginLink, LoginShell } from "@/components/auth/LoginShell";
+import { LoginFooterNote, LoginLink, LoginShell } from "@/components/auth/LoginShell";
 import { readPendingSignup } from "@/lib/signup/complete";
 
 // no-referrer: the link token in this page's address must never leave in a Referer header.
@@ -31,10 +31,11 @@ export default async function ConfirmSignupPage({ searchParams }: { searchParams
       ) : (
         <CompleteSignupForm token={token} email={pending.email} name={pending.name} phone={pending.phone} />
       )}
-      <p className="mt-6 space-x-3 text-xs lg:text-sm text-[var(--sage)]">
-        <LoginLink href="/signup/interpreter">Sign up again</LoginLink>
-        <LoginLink href="/login/interpreter">Sign in</LoginLink>
-      </p>
+      <LoginFooterNote>
+        <p>
+          <LoginLink href="/signup/interpreter">Sign up again</LoginLink> · <LoginLink href="/login/interpreter">Sign in</LoginLink>
+        </p>
+      </LoginFooterNote>
     </LoginShell>
   );
 }

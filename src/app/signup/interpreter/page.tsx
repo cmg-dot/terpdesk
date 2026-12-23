@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LoginLink, LoginShell } from "@/components/auth/LoginShell";
+import { LoginFooterNote, LoginLink, LoginShell } from "@/components/auth/LoginShell";
 import { SignupForm } from "@/components/auth/SignupForm";
 import { canSendAccountEmail } from "@/lib/signup/emails";
 
@@ -22,9 +22,11 @@ export default function InterpreterSignupPage() {
           Sign-up is not available right now.
         </p>
       )}
-      <p className="mt-6 text-xs lg:text-sm text-[var(--sage)]">
-        Already have an account? <LoginLink href="/login/interpreter">Sign in</LoginLink>
-      </p>
+      <LoginFooterNote>
+        <p>
+          Already have an account? <LoginLink href="/login/interpreter">Sign in</LoginLink>
+        </p>
+      </LoginFooterNote>
     </LoginShell>
   );
 }
